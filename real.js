@@ -1,0 +1,206 @@
+/* BASE FORTE · camada do sistema real: login, banco de dados (Supabase), tempo real, IA, ditado e downloads. */
+(() => {
+  const CFG = window.BF_CONFIG || {};
+  const PRIV = ['notas', 'consultas', 'consRasc', 'fotosCorpo'];
+  const RECOMP = [{id: 'r0', nome: 'Receita exclusiva de lanche pré-jogo', pts: 200}, {id: 'r1', nome: 'Adesivos e chaveiro BASE FORTE', pts: 300}, {id: 'r2', nome: 'Squeeze BASE FORTE', pts: 600}, {id: 'r3', nome: 'Camiseta BASE FORTE', pts: 1200}, {id: 'r4', nome: '10% de desconto na renovação', pts: 1500}];
+  const $r = () => document.getElementById('root');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const BFR = window.BFR = {db: null, ses: null, perfil: null, sb: null, pendente: false};
+  let sb, user, perfil, snap = {c: {}, p: {}}, timer = null, salvando = false, denovo = false, erroSeq = 0, iniciado = false;
+
+  /* ---------- telas antes do app ---------- */
+  const casca = (inner) => `<div class="bfauth"><div class="bfauth-box"><img src="logo.png" alt="BASE FORTE" class="bfauth-logo">${inner}</div></div>`;
+  function tela(html, bind) { $r().innerHTML = casca(html); bind && bind($r()); }
+  function msg(el, t, erro) { el.textContent = t; el.className = 'bfmsg' + (erro ? ' erro' : ''); }
+
+  function telaConfig() { tela(`<h1>Falta configurar</h1><p class="note">Preencha o arquivo <b>config.js</b> com o endereço e a chave pública do seu projeto no Supabase. O guia de instalação explica onde encontrar.</p>`); }
+
+  function telaLogin(aviso) {
+    tela(`<h1>Entrar</h1><p class="note">Use o e-mail e a senha que você recebeu do nutricionista.</p>
+      <form id="lf" class="form" autocomplete="on"><label class="full">E-mail<input id="le" type="email" autocomplete="username" required></label><label class="full">Senha<input id="lp" type="password" autocomplete="current-password" required></label><button class="pri full" id="lb">Entrar</button></form>
+      <p class="bfmsg" id="lm" role="status">${esc(aviso || '')}</p><button class="lnkb" id="lesq">Esqueci minha senha</button>`, r => {
+      r.querySelector('#lf').onsubmit = async e => { e.preventDefault(); const b = r.querySelector('#lb'), m = r.querySelector('#lm'); b.disabled = true; msg(m, 'Entrando…');
+        const {error} = await sb.auth.signInWithPassword({email: r.querySelector('#le').value.trim(), password: r.querySelector('#lp').value});
+        b.disabled = false; if (error) { msg(m, /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message, true); return; } iniciar(); };
+      r.querySelector('#lesq').onclick = () => tela(`<h1>Esqueci minha senha</h1><p class="note">Pacientes e responsáveis: peça ao nutricionista uma nova senha provisória pelo WhatsApp.</p><p class="note">Nutricionista: informe seu e-mail para receber o link de troca.</p>
+        <form id="rf" class="form"><label class="full">E-mail<input id="re" type="email" required></label><button class="pri full">Enviar link</button></form><p class="bfmsg" id="rm" role="status"></p><button class="lnkb" id="rv">Voltar</button>`, r2 => {
+        r2.querySelector('#rv').onclick = () => telaLogin();
+        r2.querySelector('#rf').onsubmit = async e => { e.preventDefault(); const m = r2.querySelector('#rm'); const {error} = await sb.auth.resetPasswordForEmail(r2.querySelector('#re').value.trim(), {redirectTo: location.origin + location.pathname});
+          msg(m, error ? 'Não foi possível enviar agora. Tente de novo em alguns minutos.' : 'Se o e-mail estiver cadastrado, o link chega em alguns minutos.', !!error); }; });
+    });
+  }
+
+  function telaSenha(primeira) {
+    return new Promise(ok => tela(`<h1>${primeira ? 'Crie sua senha' : 'Nova senha'}</h1><p class="note">${primeira ? 'Este é seu primeiro acesso. Troque a senha provisória por uma só sua.' : 'Escolha uma nova senha.'}</p>
+      <form id="sf" class="form"><label class="full">Nova senha<input id="s1" type="password" autocomplete="new-password" minlength="8" required></label><label class="full">Repita a senha<input id="s2" type="password" autocomplete="new-password" minlength="8" required></label><button class="pri full">Salvar senha</button></form><p class="bfmsg" id="sm" role="status">Mínimo de 8 caracteres.</p>`, r => {
+      r.querySelector('#sf').onsubmit = async e => { e.preventDefault(); const a = r.querySelector('#s1').value, b = r.querySelector('#s2').value, m = r.querySelector('#sm');
+        if (a.length < 8) return msg(m, 'A senha precisa ter pelo menos 8 caracteres.', true); if (a !== b) return msg(m, 'As senhas não são iguais.', true);
+        const {error} = await sb.auth.updateUser({password: a, data: {trocar_senha: false}}); if (error) return msg(m, 'Não foi possível salvar: ' + error.message, true); ok(); }; }));
+  }
+
+  function telaConsentimento() {
+    const menor = perfil.papel === 'resp';
+    return new Promise(ok => tela(`<h1>Seus dados</h1>
+      <div class="bftermo"><p>O BASE FORTE guarda dados de saúde, alimentação, treino, sono, fotos de refeições e exames para o acompanhamento nutricional feito por <b>Diogo Trindade (CRN9 35762/P)</b>.</p>
+      <ul><li>Os dados são usados só para o seu acompanhamento e ficam em servidor com acesso restrito.</li><li>Só você${menor ? ', o atleta' : ''} e o nutricionista veem as informações. ${menor ? 'O responsável vê um resumo mensal.' : ''}</li><li>Anotações clínicas e transcrições de consulta ficam só com o nutricionista.</li><li>Você pode pedir uma cópia ou a exclusão dos seus dados a qualquer momento pelo WhatsApp (32) 99126-0661, respeitado o prazo legal de guarda do prontuário.</li><li>A transcrição de consultas, quando usada, só acontece com a sua autorização no momento.</li></ul></div>
+      <label class="bfchk"><input type="checkbox" id="ck"><span>${menor ? 'Sou o responsável legal pelo atleta e autorizo o tratamento dos dados dele para o acompanhamento nutricional.' : 'Li e autorizo o tratamento dos meus dados de saúde para o acompanhamento nutricional. Se eu tiver menos de 18 anos, meu responsável também autorizou.'}</span></label>
+      <button class="pri" id="cb" disabled style="margin-top:12px;width:100%">Continuar</button><p class="bfmsg" id="cm" role="status"></p><button class="lnkb" id="csair">Sair</button>`, r => {
+      r.querySelector('#ck').onchange = e => { r.querySelector('#cb').disabled = !e.target.checked; };
+      r.querySelector('#csair').onclick = sair;
+      r.querySelector('#cb').onclick = async () => { const {error} = await sb.rpc('registrar_consentimento'); if (error) return msg(r.querySelector('#cm'), 'Não foi possível registrar. Tente de novo.', true); ok(); }; }));
+  }
+
+  /* ---------- carregar ---------- */
+  const est = o => { const m = {}; Object.keys(o).forEach(k => { if (k !== 'id' && o[k] !== undefined) m[k] = JSON.stringify(o[k]); }); return m; };
+  async function carregar() {
+    if (perfil.papel === 'nutri') {
+      const [c, ps, pv] = await Promise.all([sb.from('consultorio').select('dados').eq('nutri_id', user.id).maybeSingle(), sb.from('pacientes').select('id,dados').order('id'), sb.from('pacientes_priv').select('id,dados')]);
+      for (const r of [c, ps, pv]) if (r.error) throw r.error;
+      const priv = Object.fromEntries((pv.data || []).map(r => [r.id, r.dados]));
+      const base = c.data?.dados || {};
+      const db = {v: 21, recomp: RECOMP, leads: [], agenda: [], alimentosProprios: [], exVid: {}, exProprios: [], ...base, nutri: {nome: perfil.nome || 'Nutricionista', crn: 'CRN9 35762/P', ...(base.nutri || {})}};
+      snap.c = est(db);
+      db.pacientes = (ps.data || []).map(r => { const p = {...r.dados, ...(priv[r.id] || {}), id: r.id}; snap.p[r.id] = est(p); return p; });
+      BFR.db = db; BFR.ses = {role: 'nutri'};
+    } else {
+      const [r, pd] = await Promise.all([sb.from('pacientes').select('id,dados').eq('id', perfil.paciente_id).maybeSingle(), sb.rpc('dados_portal')]);
+      if (r.error) throw r.error; if (!r.data) throw new Error('Cadastro do paciente não encontrado.');
+      const p = {...r.data.dados, id: r.data.id}; snap.p[p.id] = est(p);
+      BFR.db = {v: 21, recomp: RECOMP, leads: [], agenda: [], alimentosProprios: [], exVid: {}, exProprios: [], ...(pd.data || {}), pacientes: [p]};
+      BFR.ses = {role: perfil.papel === 'resp' ? 'resp' : 'paciente', pid: p.id};
+    }
+  }
+
+  /* ---------- salvar (só o que mudou) ---------- */
+  BFR.save = () => { BFR.pendente = true; clearTimeout(timer); timer = setTimeout(flush, 700); return true; };
+  BFR.salvarAgora = async () => { clearTimeout(timer); await flush(); return !BFR.pendente; };
+  function diff(cur, old) { const patch = {}, rem = []; let n = 0; Object.keys(cur).forEach(k => { if (cur[k] !== old[k]) { patch[k] = JSON.parse(cur[k]); n++; } }); Object.keys(old).forEach(k => { if (!(k in cur)) { rem.push(k); n++; } }); return {patch, rem, n}; }
+  const parte = (d, keys, dentro) => ({patch: Object.fromEntries(Object.entries(d.patch).filter(([k]) => keys.includes(k) === dentro)), rem: d.rem.filter(k => keys.includes(k) === dentro)});
+  async function flush() {
+    if (salvando) { denovo = true; return; }
+    salvando = true; denovo = false; const db = BFR.db, nutri = perfil.papel === 'nutri', tarefas = [];
+    try {
+      if (nutri) { const cur = est(Object.fromEntries(Object.entries(db).filter(([k]) => k !== 'pacientes'))), d = diff(cur, snap.c);
+        if (d.n) tarefas.push(sb.rpc('salvar_consultorio', {p_patch: d.patch, p_remover: d.rem}).then(r => { if (r.error) throw r.error; snap.c = cur; })); }
+      const ids = new Set();
+      for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; const cur = est(p), old = snap.p[p.id] || {}, d = diff(cur, old); if (!d.n) continue;
+        const pub = parte(d, PRIV, false), pri = parte(d, PRIV, true), novo = !snap.p[p.id];
+        tarefas.push((async () => {
+          if (novo || Object.keys(pub.patch).length || pub.rem.length) { const r = await sb.rpc('salvar_paciente', {p_id: p.id, p_patch: nutri ? pub.patch : d.patch, p_remover: nutri ? pub.rem : []}); if (r.error) throw r.error; }
+          if (nutri && (Object.keys(pri.patch).length || pri.rem.length)) { const r = await sb.rpc('salvar_priv', {p_id: p.id, p_patch: pri.patch, p_remover: pri.rem}); if (r.error) throw r.error; }
+          snap.p[p.id] = cur; })()); }
+      if (nutri) Object.keys(snap.p).filter(id => !ids.has(id)).forEach(id => tarefas.push(sb.rpc('excluir_paciente', {p_id: id}).then(r => { if (r.error) throw r.error; delete snap.p[id]; })));
+      const res = await Promise.allSettled(tarefas), falha = res.find(r => r.status === 'rejected');
+      if (falha) throw falha.reason;
+      erroSeq = 0; BFR.pendente = denovo; aviso(null);
+    } catch (e) {
+      erroSeq++; BFR.pendente = true; aviso(navigator.onLine ? 'Não foi possível salvar. Tentando de novo…' : 'Sem internet. As mudanças serão salvas quando a conexão voltar.');
+      console.warn('BASE FORTE: erro ao salvar', e); clearTimeout(timer); timer = setTimeout(flush, Math.min(30000, 2000 * erroSeq));
+    } finally { salvando = false; if (denovo) { clearTimeout(timer); timer = setTimeout(flush, 300); } }
+  }
+  window.addEventListener('online', () => BFR.pendente && flush());
+  window.addEventListener('beforeunload', e => { if (BFR.pendente) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && BFR.pendente) flush(); });
+  function aviso(t) { let el = document.getElementById('bfsync'); if (!t) { el && el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'bfsync'; el.setAttribute('role', 'status'); document.body.appendChild(el); } el.textContent = t; }
+
+  /* ---------- tempo real ---------- */
+  let rerender = null;
+  function aplicarRemoto(row, tipo) {
+    const db = BFR.db; if (!db) return;
+    if (tipo === 'DELETE') { const id = row?.id; if (id && perfil.papel === 'nutri') { db.pacientes = db.pacientes.filter(p => p.id !== id); delete snap.p[id]; agendarRender(); } return; }
+    if (!row?.id) return; let p = db.pacientes.find(x => x.id === row.id), mudou = false;
+    if (!p) { if (perfil.papel !== 'nutri') return; p = {id: row.id}; db.pacientes.push(p); snap.p[row.id] = {}; }
+    const old = snap.p[row.id] || {};
+    Object.entries(row.dados || {}).forEach(([k, v]) => { if (PRIV.includes(k)) return; const s = JSON.stringify(v), local = p[k] === undefined ? undefined : JSON.stringify(p[k]);
+      if (s !== old[k] && local === old[k]) { p[k] = v; old[k] = s; mudou = true; } });
+    snap.p[row.id] = old; if (mudou) agendarRender();
+  }
+  function agendarRender() { clearTimeout(rerender); rerender = setTimeout(() => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) || document.querySelector('.modal')) { ae && ae.addEventListener('blur', agendarRender, {once: true}); return; } typeof render === 'function' && render(); }, 400); }
+  function ouvir() { try { sb.channel('bf-pacientes').on('postgres_changes', {event: '*', schema: 'public', table: 'pacientes'}, pl => aplicarRemoto(pl.eventType === 'DELETE' ? pl.old : pl.new, pl.eventType)).subscribe(); } catch (e) { console.warn(e); } }
+
+  /* ---------- IA, ditado e downloads (substituem os recursos do protótipo) ---------- */
+  const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({tipo: blob.type || 'image/jpeg', base64: String(r.result).split(',')[1]}); r.onerror = no; r.readAsDataURL(blob); });
+  function ditado() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
+    const d = {onPartial: null, onFinal: null, onState: null}; let rec = null, ativo = false;
+    d.start = () => { ativo = true; const novo = () => { rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = e => { let parc = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) d.onFinal && d.onFinal({text: r[0].transcript.trim()}); else parc += r[0].transcript; } d.onPartial && d.onPartial({text: parc}); };
+      rec.onerror = e => { if (['not-allowed', 'service-not-allowed'].includes(e.error)) { ativo = false; d.onState && d.onState({state: 'error', reason: 'not_granted'}); } };
+      rec.onend = () => { if (ativo) { try { novo(); } catch (e) {} } else d.onState && d.onState({state: 'stopped'}); };
+      rec.start(); }; novo(); d.onState && d.onState({state: 'listening'}); };
+    d.stop = async () => { ativo = false; try { rec && rec.stop(); } catch (e) {} };
+    return d;
+  }
+  async function erroFn(error) { try { const j = await error.context.json(); return j.erro || error.message; } catch (e) { return error.message || 'Erro'; } }
+  window.claude = {use: async nome => {
+    if (nome === 'downloads') return {save: async ({filename, data}) => { const tipo = /\.pdf$/i.test(filename) ? 'application/pdf' : /\.png$/i.test(filename) ? 'image/png' : 'application/octet-stream';
+      const url = URL.createObjectURL(new Blob([data], {type: tipo})), a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000); }};
+    if (nome === 'sample') { if (perfil?.papel !== 'nutri') return null; return async (prompt, o = {}) => {
+      const imagens = await Promise.all((o.images || []).map(b64)), {data, error} = await sb.functions.invoke('ia', {body: {prompt, imagens, nivel: o.modelTier || 'default'}});
+      if (error) throw new Error(await erroFn(error)); if (data?.erro) throw new Error(data.erro); return {text: data.text}; }; }
+    if (nome === 'dictation') return ditado();
+    return null; }};
+
+  /* ---------- acesso de pacientes (aba Gestão) ---------- */
+  async function chamarAcesso(body) { const {data, error} = await sb.functions.invoke('acesso', {body}); if (error) return {erro: await erroFn(error)}; return data || {erro: 'Sem resposta.'}; }
+  BFR.acessoCard = async (p, el) => {
+    if (!el) return; const tel = String(p.responsavel?.tel || p.tel || '').replace(/\D/g, ''), menor = p.nasc && (Date.now() - new Date(p.nasc)) / 3.156e10 < 18;
+    el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Consultando…</p>';
+    const pap = [['paciente', p.nome, p.email || ''], ...(p.responsavel?.nome || menor ? [['resp', p.responsavel?.nome || 'Responsável', p.responsavel?.email || '']] : [])];
+    if (!(await BFR.salvarAgora())) { el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Salvando o paciente… tente de novo em instantes.</p>'; return; }
+    const st = await Promise.all(pap.map(([papel]) => chamarAcesso({acao: 'status', paciente_id: p.id, papel})));
+    const link = location.origin + location.pathname;
+    const bloco = ([papel, nome, email], s) => `<div class="bfac" data-pap="${papel}"><b>${papel === 'resp' ? 'Responsável' : 'Paciente'}: ${esc(nome)}</b>
+      ${s.erro ? `<p class="note">${esc(s.erro)}</p>` : s.tem ? `<p class="note">Login: ${esc(s.email)} · ${s.ultimo ? 'último acesso ' + new Date(s.ultimo).toLocaleDateString('pt-BR') : 'ainda não entrou'}</p><div class="row"><button class="sm" data-ac="senha">Gerar nova senha</button><button class="sm ghost danger" data-ac="remover">Remover acesso</button></div>`
+        : `<div class="row"><input type="email" placeholder="E-mail de login" value="${esc(email)}" aria-label="E-mail de login" style="flex:1;min-width:180px"><button class="sm pri" data-ac="criar">Criar acesso</button></div>`}<div class="bfcred"></div></div>`;
+    el.innerHTML = `<h3>Acesso ao app</h3><p class="note">Cada um entra com o próprio login. A senha provisória vai pelo WhatsApp e é trocada no primeiro acesso.</p>${pap.map((x, i) => bloco(x, st[i])).join('')}
+      <div class="lock"><span>${esc(p.nome.split(' ')[0])} vê só os próprios dados. Lista de pacientes, CRM, agenda, financeiro, anotações e transcrições ficam só com você.</span></div>`;
+    el.querySelectorAll('.bfac').forEach(box => { const papel = box.dataset.pap, nome = pap.find(x => x[0] === papel)[1];
+      box.querySelectorAll('[data-ac]').forEach(b => b.onclick = async () => { const ac = b.dataset.ac, out = box.querySelector('.bfcred');
+        if (ac === 'remover' && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar: remover acesso'; return; }
+        const email = box.querySelector('input[type=email]')?.value.trim(); b.disabled = true; out.innerHTML = '<p class="note">Aguarde…</p>';
+        const r = await chamarAcesso({acao: ac, paciente_id: p.id, papel, email, nome}); b.disabled = false;
+        if (r.erro) { out.innerHTML = `<p class="note" style="color:var(--r)">${esc(r.erro)}</p>`; return; }
+        if (ac === 'criar') { if (papel === 'paciente') p.email = r.email; else p.responsavel = {...(p.responsavel || {}), nome, email: r.email}; BFR.save(); }
+        if (ac === 'remover') { BFR.acessoCard(p, el); return; }
+        if (ac === 'criar') { const rw = box.querySelector('.row'); rw && rw.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Login criado: ' + r.email})); }
+        const txt = `Olá, ${nome.split(' ')[0]}! Seu acesso ao app BASE FORTE:\n${link}\n\nE-mail: ${r.email}\nSenha provisória: ${r.senha}\n\nNo primeiro acesso você cria a sua senha. Para instalar no celular, abra o link no Chrome (Android) ou no Safari (iPhone) e toque em "Adicionar à tela inicial".`;
+        out.innerHTML = `<div class="bfcredbox"><p style="margin:0 0 6px"><b>Senha provisória:</b> <code>${esc(r.senha)}</code></p><p class="note" style="margin:0 0 8px">Ela não aparece de novo. Envie agora:</p><div class="row">${tel ? `<a class="btn pri sm" target="_blank" rel="noopener" href="https://wa.me/55${tel}?text=${encodeURIComponent(txt)}">Enviar pelo WhatsApp</a>` : ''}<button class="sm" data-cp>Copiar mensagem</button></div></div>`;
+        out.querySelector('[data-cp]').onclick = async e => { try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiada'; } catch (er) { e.target.textContent = 'Não foi possível copiar'; } }; }); });
+  };
+
+  /* ---------- sair ---------- */
+  async function sair() { if (BFR.pendente) await BFR.salvarAgora(); await sb.auth.signOut(); location.hash = ''; location.reload(); }
+  BFR.sair = sair;
+  BFR.backup = () => { const d = new Date().toISOString().slice(0, 10), url = URL.createObjectURL(new Blob([JSON.stringify(BFR.db)], {type: 'application/json'})), x = document.createElement('a'); x.href = url; x.download = `baseforte-backup-${d}.json`; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(url); x.remove(); }, 4000); };
+  BFR.trocarSenha = async () => { await telaSenha(false); location.reload(); };
+
+  /* ---------- início ---------- */
+  async function iniciar() {
+    if (iniciado) return;
+    const {data: {session}} = await sb.auth.getSession(); if (!session) return telaLogin();
+    user = session.user;
+    if (['recovery', 'invite'].includes(LINK_TIPO)) { await telaSenha(LINK_TIPO === 'invite'); history.replaceState(null, '', location.pathname); }
+    const {data: pf, error} = await sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
+    if (error || !pf) { tela(`<h1>Acesso não liberado</h1><p class="note">Seu login existe, mas ainda não está ligado a um cadastro. Fale com o nutricionista.</p><button class="pri" id="xs">Sair</button>`, r => r.querySelector('#xs').onclick = sair); return; }
+    perfil = BFR.perfil = pf;
+    if (user.user_metadata?.trocar_senha) await telaSenha(true);
+    if (pf.papel !== 'nutri' && !pf.consentimento) await telaConsentimento();
+    tela('<p class="note">Carregando…</p>');
+    try { await carregar(); } catch (e) { tela(`<h1>Não foi possível carregar</h1><p class="note">${esc(e.message || e)}</p><button class="pri" id="xr">Tentar de novo</button>`, r => r.querySelector('#xr').onclick = () => location.reload()); return; }
+    iniciado = true;
+    const h = location.hash.slice(1); if (BFR.ses.role === 'resp') location.hash = 'pais'; else if (BFR.ses.role === 'paciente' && !h.startsWith('portal')) location.hash = 'portal-hoje'; else if (BFR.ses.role === 'nutri' && (!h || h.startsWith('portal') || h === 'pais')) location.hash = 'painel';
+    $r().innerHTML = ''; const src = document.getElementById('bfapp'), s = document.createElement('script'); s.textContent = src.textContent; document.body.appendChild(s);
+    ouvir();
+  }
+  const LINK_TIPO = new URLSearchParams(location.hash.slice(1)).get('type');
+  async function boot() {
+    if (!CFG.url || !CFG.anonKey || /COLE_AQUI/.test(CFG.url + CFG.anonKey)) return telaConfig();
+    if (!window.supabase?.createClient) { tela('<h1>Sem conexão</h1><p class="note">Não foi possível carregar o sistema. Confira a internet e tente de novo.</p>'); return; }
+    sb = BFR.sb = window.supabase.createClient(CFG.url, CFG.anonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+    sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && iniciado) location.reload(); });
+    iniciar();
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
+})();
