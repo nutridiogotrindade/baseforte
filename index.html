@@ -2164,6 +2164,8 @@ function agendaPush(p) {
 window.agendaPush = agendaPush;
 window.pendHoje = p => { try { return pendencias(p).map(x => x.t); } catch (e) { return []; } };
 window.NOTIF_CAT = NOTIF_CAT;
+window.nomeForm = fid => (typeof FORMS !== 'undefined' && FORMS[fid]?.nome) || 'Questionário';
+window.nomeRec = t => (typeof RECT !== 'undefined' && RECT[t]?.nome) || 'Recordatório';
 
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
@@ -2366,14 +2368,17 @@ function pacienteForm(pre = {}) {
   <label class="full">Nome completo<input id="n" required value="${esc(pre.nome || '')}"></label><label>Nascimento<input id="d" type="date" required value="${ano ? ano + '-01-01' : ''}"></label><label>Sexo<select id="s"><option value="M">Masculino</option><option value="F">Feminino</option></select></label>
   <label>Atleta de futebol?<select id="at"><option value="1">Sim</option><option value="0">Não</option></select></label><label>Modalidade<select id="mo"><option>Campo</option><option>Futsal</option><option>Society</option><option>Outra</option></select></label><label>Clube<input id="c"></label><label>Posição<select id="po"><option></option>${['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'].map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Responsável (se menor)<input id="r" value="${esc(pre.resp || '')}"></label><label>WhatsApp<input id="t" value="${esc(pre.tel || '')}"></label><label>E-mail de acesso<input id="e" type="email" required></label>
-  <p class="note full">A senha provisória vai por WhatsApp. No primeiro acesso o paciente troca a senha. Peso, estatura e demais medidas entram na primeira avaliação.</p><button class="pri full">Cadastrar e abrir</button></form>`, m => {
+  <p class="note full">Ao cadastrar, o login é criado e a senha provisória aparece aqui para você enviar pelo WhatsApp. No primeiro acesso o paciente troca a senha. Peso, estatura e demais medidas entram na primeira avaliação.</p><button class="pri full">Cadastrar e enviar acesso</button></form>`, m => {
     m.querySelector('#f').onsubmit = e => {
       e.preventDefault(); const g = id => m.querySelector('#' + id).value; const id = 'p' + uid();
-      if (DB.pacientes.some(p => p.email.toLowerCase() === g('e').toLowerCase())) { alertBox('Este e-mail já está em uso por outro paciente.'); return; }
+      if (DB.pacientes.some(p => (p.email || '').toLowerCase() === g('e').trim().toLowerCase())) { alertBox('Este e-mail já está em uso por outro paciente.'); return; }
       DB.pacientes.push({id, nome: g('n'), nasc: g('d'), sexo: g('s'), atleta: g('at') === '1', modalidade: g('mo'), clube: g('c'), posicao: g('po'), tel: g('t'), responsavel: g('r') ? {nome: g('r'), tel: g('t'), email: ''} : null, email: g('e'), objetivo: '', tags: [], status: 'Ativo',
         avaliacoes: [],
         micro: [{d: 'Seg', t: 'treino'}, {d: 'Ter', t: 'treino'}, {d: 'Qua', t: 'treino'}, {d: 'Qui', t: 'treino'}, {d: 'Sex', t: 'md1'}, {d: 'Sáb', t: 'jogo'}, {d: 'Dom', t: 'folga'}], planos: [{id: uid(), liberado: false, nome: 'Plano 1', tipos: [g('at') === '1' ? 'treino' : 'folga'], refeicoes: []}], reg: {wellness: [], hidrat: [], peso: []}, fotos: [], avisos: [], lembretes: {wellness: true, peso: true, hidrat: g('at') === '1', fotos: true}, agua: 2000, aguaReg: {}, habitos: [], checks: {}, suplementos: [], supl: [], metas2: [], ci: {}, resg: [], forms: ['adesao', 'sono', 'gi', 'satisf'].map(f => ({fid: f, ativo: true, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)})), resp: [], contrato: {pacote: 'Acompanhamento 3 meses', inicio: dAdd(0), fim: dAdd(90)}, orientacoes: [], exames: [], anamnese: {}, notas: [], fin: []});
-      save(); closeModal(); go('p-' + id + '-resumo');
+      save(); const np = DB.pacientes.find(x => x.id === id), cd = m.querySelector('.card'), abrir = () => { closeModal(); go('p-' + id + '-resumo'); };
+      cd.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>${esc(np.nome.split(' ')[0])} cadastrado</h2><button class="ghost sm" id="bffx">Fechar</button></div><div id="bfnovoac"></div><button class="pri full" id="bfabrir" style="margin-top:14px">Abrir ficha</button>`;
+      cd.querySelector('#bffx').onclick = abrir; cd.querySelector('#bfabrir').onclick = abrir;
+      window.BFR.acessoCard(np, cd.querySelector('#bfnovoac'), true);
     };
   });
 }

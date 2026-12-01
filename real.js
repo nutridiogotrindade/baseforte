@@ -85,8 +85,10 @@
       const ids = new Set();
       for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; atualizarAgenda(p); const cur = est(p), old = snap.p[p.id] || {}, d = diff(cur, old); if (!d.n) continue;
         const pub = parte(d, PRIV, false), pri = parte(d, PRIV, true), novo = !snap.p[p.id];
+        const avisar = nutri ? novidades(p, old) : [];
         tarefas.push((async () => {
           if (novo || Object.keys(pub.patch).length || pub.rem.length) { const r = await sb.rpc('salvar_paciente', {p_id: p.id, p_patch: nutri ? pub.patch : d.patch, p_remover: nutri ? pub.rem : []}); if (r.error) throw r.error; }
+          if (avisar.length) notificarAgora(p, avisar);
           if (nutri && (Object.keys(pri.patch).length || pri.rem.length)) { const r = await sb.rpc('salvar_priv', {p_id: p.id, p_patch: pri.patch, p_remover: pri.rem}); if (r.error) throw r.error; }
           snap.p[p.id] = cur; })()); }
       if (nutri) Object.keys(snap.p).filter(id => !ids.has(id)).forEach(id => tarefas.push(sb.rpc('excluir_paciente', {p_id: id}).then(r => { if (r.error) throw r.error; delete snap.p[id]; })));
@@ -111,6 +113,21 @@
     if (agSnap[p.id] === base && fim > Date.now() + 7 * 864e5) return;
     agSnap[p.id] = base; try { p.pushAgenda = window.agendaPush(p); } catch (e) { console.warn('agenda', e); }
   }
+
+  // o que o nutricionista acabou de mandar (questionário, recordatório ou aviso) vira notificação na hora
+  function novidades(p, old) {
+    const hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10), ant = k => { try { return JSON.parse(old[k] || '[]').map(x => JSON.stringify(x)); } catch (e) { return []; } }, out = [];
+    const fr = new Set(ant('formReq')); (p.formReq || []).filter(x => !fr.has(JSON.stringify(x)) && x.d <= hoje).forEach(x => out.push({ti: 'Novo questionário: ' + window.nomeForm?.(x.fid), co: 'Responda no app. Leva menos de 2 minutos.', url: '#portal-form-' + x.fid}));
+    const rr = new Set(ant('recReq')); (p.recReq || []).filter(x => !rr.has(JSON.stringify(x)) && !x.feito && x.d <= hoje).forEach(x => out.push({ti: 'Novo registro: ' + window.nomeRec?.(x.tipo), co: 'Preencha no app quando puder.', url: '#portal-rec-' + x.id}));
+    const av = new Set(ant('avisos')); (p.avisos || []).filter(x => !av.has(JSON.stringify(x)) && !x.lido && !(old.avisos || '').includes(JSON.stringify(x.id))).forEach(x => out.push({ti: 'Mensagem do seu nutricionista', co: String(x.t || '').slice(0, 140), url: '#portal-hoje'}));
+    return out.slice(0, 10);
+  }
+  async function notificarAgora(p, itens) {
+    try { const {data, error} = await sb.functions.invoke('lembretes', {body: {acao: 'agora', paciente_id: p.id, itens}});
+      const nome = (p.nome || '').split(' ')[0];
+      toast(error || data?.erro ? 'Salvo no app, mas a notificação não foi enviada.' : data.aparelhos ? `Notificação enviada para o celular de ${nome}.` : `Salvo no app. ${nome} ainda não ativou os lembretes no celular.`);
+    } catch (e) { console.warn(e); } }
+  let toastT; function toast(t) { aviso(t); clearTimeout(toastT); toastT = setTimeout(() => aviso(null), 4500); }
 
   /* ---------- lembretes no celular ---------- */
   const b64u = s => { const pad = '='.repeat((4 - s.length % 4) % 4), b = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
@@ -190,7 +207,7 @@
 
   /* ---------- acesso de pacientes (aba Gestão) ---------- */
   async function chamarAcesso(body) { const {data, error} = await sb.functions.invoke('acesso', {body}); if (error) return {erro: await erroFn(error)}; return data || {erro: 'Sem resposta.'}; }
-  BFR.acessoCard = async (p, el) => {
+  BFR.acessoCard = async (p, el, auto) => {
     if (!el) return; const tel = String(p.responsavel?.tel || p.tel || '').replace(/\D/g, ''), menor = p.nasc && (Date.now() - new Date(p.nasc)) / 3.156e10 < 18;
     el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Consultando…</p>';
     const pap = [['paciente', p.nome, p.email || ''], ...(p.responsavel?.nome || menor ? [['resp', p.responsavel?.nome || 'Responsável', p.responsavel?.email || '']] : [])];
@@ -214,6 +231,7 @@
         const txt = `Olá, ${nome.split(' ')[0]}! Seu acesso ao app BASE FORTE:\n${link}\n\nE-mail: ${r.email}\nSenha provisória: ${r.senha}\n\nNo primeiro acesso você cria a sua senha. Para instalar no celular, abra o link no Chrome (Android) ou no Safari (iPhone) e toque em "Adicionar à tela inicial".`;
         out.innerHTML = `<div class="bfcredbox"><p style="margin:0 0 6px"><b>Senha provisória:</b> <code>${esc(r.senha)}</code></p><p class="note" style="margin:0 0 8px">Ela não aparece de novo. Envie agora:</p><div class="row">${tel ? `<a class="btn pri sm" target="_blank" rel="noopener" href="https://wa.me/55${tel}?text=${encodeURIComponent(txt)}">Enviar pelo WhatsApp</a>` : ''}<button class="sm" data-cp>Copiar mensagem</button></div></div>`;
         out.querySelector('[data-cp]').onclick = async e => { try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiada'; } catch (er) { e.target.textContent = 'Não foi possível copiar'; } }; }); });
+    if (auto) el.querySelector('.bfac[data-pap="paciente"] [data-ac="criar"]')?.click();
   };
 
   /* ---------- sair ---------- */
