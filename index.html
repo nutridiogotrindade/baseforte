@@ -638,6 +638,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .bfchk{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:12px;border-radius:10px;background:var(--sf2);cursor:pointer}.bfchk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--pri)}
 #bfsync{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .bfac{padding:12px 0;border-top:1px solid var(--line)}.bfac .note{margin:4px 0 8px}
+.bfnotif{display:grid;gap:6px}.bfnotif .bfchk{padding:8px 10px}.bfpush:empty{display:none}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -2140,6 +2141,29 @@ function composicao(t, p) { const S = compSerie(p), lab = S.map(x => dBR(x.d).sl
       if (!save()) { p.fotosCorpo = p.fotosCorpo.filter(f => !novos.includes(f)); m.querySelector('#cfmsg').textContent = 'O navegador ficou sem espaço para fotos (limite do protótipo).'; return; } CMPB = d; closeModal(); render(); }; });
 }
 function reduzImg(file, max) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .78)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); }); }
+
+/* ---------- agenda de lembretes no celular (calculada no app, enviada pelo servidor) ---------- */
+const NOTIF_CAT = [['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários (18:30 do dia)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água (15:00)'], ['semana', 'Plano da semana (segunda, 08:00)']];
+function hhmmDesl(h, dm) { const [a, b] = String(h).split(':').map(Number), t = a * 60 + (b || 0) + dm, tt = Math.max(0, Math.min(1439, t)); return `${String(Math.floor(tt / 60)).padStart(2, '0')}:${String(tt % 60).padStart(2, '0')}`; }
+function agendaPush(p) {
+  if (!p || !contrato(p).ok || p.status === 'Inativo') return [];
+  const N = {bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
+  for (let i = 0; i < 14; i++) {
+    const d = addD(hoje, i), at = (h, ti, co, url, k) => out.push({t: `${d}T${h}:00-03:00`, ti, co, url, k: `${k}-${d}`});
+    if (N.bem && p.lembretes?.wellness) at('07:30', 'Bom dia! Como você acordou?', 'Responda 4 perguntas rápidas no app.', '#portal-hoje', 'bem');
+    if (N.metas) (p.metas2 || []).filter(m => m.lemb && metaDevida(m, d) && m.freq === 'dia').forEach(m => at(m.hora || '08:00', `Meta: ${m.t}`, `Faça o check-in no app e ganhe ${m.pontos || 10} pontos.`, '#portal-metas', 'meta-' + m.id));
+    if (N.forms) (p.forms || []).filter(c => c.ativo && FORMS[c.fid] && formJanela(p, c, d) === d).forEach(c => at('18:30', `Questionário: ${FORMS[c.fid].nome}`, 'Leva menos de 2 minutos.', '#portal-form-' + c.fid, 'form-' + c.fid));
+    if (N.treino && p.atleta) atividades(p, d).forEach((a, j) => { const h = a.hora; if (!h) return;
+      at(hhmmDesl(h, -60), a.k === 'jogo' ? 'Dia de jogo!' : 'Antes do treino', 'Como você está chegando hoje? Responda no app em 20 segundos.', `#portal-sess-${d}-${j}-pre`, 'pre' + j);
+      at(hhmmDesl(h, (a.min || 90) + 30), a.k === 'jogo' ? 'Como foi o jogo?' : 'Como foi o treino?', 'Marque o esforço (Borg) e como você terminou.', `#portal-sess-${d}-${j}-pos`, 'pos' + j); });
+    if (N.agua && p.agua) at('15:00', 'Hora da água', 'Já bebeu metade da sua meta de hoje? Marque os copos no app.', '#portal-hoje', 'agua');
+    if (N.semana && new Date(d + 'T12:00').getDay() === 1 && p.acao?.[d]?.lib) at('08:00', 'Seu plano da semana chegou', 'Veja o que fazer em cada dia.', '#portal-acao', 'acao');
+  }
+  return out.filter(x => Date.parse(x.t) > agora - 10 * 60000).sort((a, b) => a.t.localeCompare(b.t)).slice(0, 300);
+}
+window.agendaPush = agendaPush;
+window.pendHoje = p => { try { return pendencias(p).map(x => x.t); } catch (e) { return []; } };
+window.NOTIF_CAT = NOTIF_CAT;
 
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
@@ -4258,10 +4282,12 @@ function portal(h) {
   else if (k.dias !== null && k.dias <= 7) b = `<div class="cban o"><b>${k.dias === 0 ? 'Seu acompanhamento termina hoje.' : `Seu acompanhamento termina em ${k.dias} dia${k.dias === 1 ? '' : 's'}.`}</b><span>Depois disso o plano fica bloqueado. Fale com o Diogo para renovar.</span><a class="btn" href="https://wa.me/5532991260661" target="_blank" rel="noopener">Falar no WhatsApp</a></div>`;
   else if (tab === 'plano' && !planosVis(p).length) b = '<div class="cban"><b>Seu plano está sendo preparado.</b><span>Ele aparece aqui assim que o nutricionista liberar.</span></div>';
   if (tab === 'hoje' && k.ok && Object.values(p.acao || {}).some(a => a.lib)) b += `<a class="card acaolink" href="#portal-acao"><span><b>Minha semana</b><span class="note">Tudo o que você precisa fazer nesta semana, dia a dia.</span></span><span class="pill b">Abrir</span></a>`;
+  if (tab === 'hoje' && window.BFR) b += '<div id="bfpush"></div>';
   if (tab === 'hoje') { const vg = (p.viagens || []).find(x => x.lib && (x.volta || x.ida) >= dAdd(0) && diasEntre(dAdd(0), x.ida) <= 14); if (vg) b += `<a class="card acaolink" href="#portal-viagem"><span><b>${esc(vg.nome)}</b><span class="note">Viagem em ${dBR(vg.ida).slice(0, 5)}: veja o que levar e o que comer em cada horário.</span></span><span class="pill b">Abrir</span></a>`;
     if (p.sexo === 'F' && ageAt(p.nasc, TODAY) >= 9) b += `<div class="card acaolink"><span><b>Ciclo menstrual</b><span class="note">Menstruou? Registre o primeiro dia. Só o nutricionista vê.</span></span><button class="sm" id="pcic">Registrar</button></div>`; }
   if (tab === 'hoje' && k.ok && (p.fichas || []).some(f => f.lib && f.itens.length)) { const hj = (p.fichas || []).filter(f => f.lib && f.dias.includes(TODAY.getDay())); b += `<a class="card acaolink" href="#portal-treino"><span><b>Meu treino</b><span class="note">${hj.length ? 'Hoje: ' + hj.map(f => esc(f.nome)).join(' e ') : 'Suas fichas de academia e funcional, com vídeos.'}</span></span><span class="pill b">Abrir</span></a>`; }
   const top = $('#view .top'); b && top && top.insertAdjacentHTML('afterend', b);
+  window.BFR?.pushCard?.($('#bfpush'), p);
   const pc = $('#pcic'); pc && (pc.onclick = () => cicloModal(p, () => { pc.textContent = 'Registrado ✓'; pc.disabled = true; }));
 }
 
@@ -4274,11 +4300,11 @@ function prontuario(t, p) {
 }
 function acesso(t, p) { acesso0(t, p); t.insertAdjacentHTML('beforeend', paisCard(p)); paisBind(t, p); }
 function acesso0(t, p) {
-  t.innerHTML = `<div class="grid g2">${gestaoContrato(p)}<div class="card" id="acessoReal"></div>
+  t.innerHTML = `<div class="grid g2">${gestaoContrato(p)}<div class="card" id="acessoReal"></div><div class="card" id="bfnotif"></div>
   <div class="card"><h3>Financeiro</h3><table><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>Status</th></tr></thead><tbody>${p.fin.map(f => `<tr><td>${dBR(f.d)}</td><td>${esc(f.desc)}</td><td class="n">${money(f.v)}</td><td><button class="sm ${f.pago ? 'ghost' : 'pri'}" data-pg="${f.id}">${f.pago ? 'Pago' : 'Marcar pago'}</button></td></tr>`).join('')}</tbody></table>
   <form id="ff" class="form" style="margin-top:12px"><label>Descrição<select id="ds"><option>Acompanhamento 3 meses</option><option>Consulta avulsa</option><option>Renovação 3 meses</option><option>Ebook de cardápios</option></select></label><label>Valor (R$)<input id="vl" type="number" value="597" step="0.01"></label><button class="ghost full">Lançar cobrança</button></form></div></div>`;
   bindContrato(t, p);
-  window.BFR.acessoCard(p, $('#acessoReal'));
+  window.BFR.acessoCard(p, $('#acessoReal')); window.BFR.notifCard(p, $('#bfnotif'));
   t.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const f = p.fin.find(x => x.id === b.dataset.pg); f.pago = !f.pago; save(); render(); });
   $('#ff').onsubmit = e => { e.preventDefault(); p.fin.push({id: uid(), d: dAdd(0), desc: $('#ds').value, v: +$('#vl').value, pago: false}); save(); render(); };
 }

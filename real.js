@@ -83,7 +83,7 @@
       if (nutri) { const cur = est(Object.fromEntries(Object.entries(db).filter(([k]) => k !== 'pacientes'))), d = diff(cur, snap.c);
         if (d.n) tarefas.push(sb.rpc('salvar_consultorio', {p_patch: d.patch, p_remover: d.rem}).then(r => { if (r.error) throw r.error; snap.c = cur; })); }
       const ids = new Set();
-      for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; const cur = est(p), old = snap.p[p.id] || {}, d = diff(cur, old); if (!d.n) continue;
+      for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; atualizarAgenda(p); const cur = est(p), old = snap.p[p.id] || {}, d = diff(cur, old); if (!d.n) continue;
         const pub = parte(d, PRIV, false), pri = parte(d, PRIV, true), novo = !snap.p[p.id];
         tarefas.push((async () => {
           if (novo || Object.keys(pub.patch).length || pub.rem.length) { const r = await sb.rpc('salvar_paciente', {p_id: p.id, p_patch: nutri ? pub.patch : d.patch, p_remover: nutri ? pub.rem : []}); if (r.error) throw r.error; }
@@ -102,6 +102,53 @@
   window.addEventListener('beforeunload', e => { if (BFR.pendente) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && BFR.pendente) flush(); });
   function aviso(t) { let el = document.getElementById('bfsync'); if (!t) { el && el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'bfsync'; el.setAttribute('role', 'status'); document.body.appendChild(el); } el.textContent = t; }
+
+  // agenda de lembretes: recalcula quando o paciente mudou ou quando faltam menos de 7 dias programados
+  const semAgenda = o => { const {pushAgenda, ...r} = o; return JSON.stringify(r); }, agSnap = {};
+  function atualizarAgenda(p) {
+    if (typeof window.agendaPush !== 'function') return;
+    const base = semAgenda(p), ag = p.pushAgenda || [], fim = ag.length ? Date.parse(ag[ag.length - 1].t) : 0;
+    if (agSnap[p.id] === base && fim > Date.now() + 7 * 864e5) return;
+    agSnap[p.id] = base; try { p.pushAgenda = window.agendaPush(p); } catch (e) { console.warn('agenda', e); }
+  }
+
+  /* ---------- lembretes no celular ---------- */
+  const b64u = s => { const pad = '='.repeat((4 - s.length % 4) % 4), b = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent), instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  BFR.pushCard = async (el, p) => {
+    if (!el || perfil?.papel !== 'paciente') return;
+    const card = (h) => { el.innerHTML = `<div class="card acaolink bfpush">${h}</div>`; };
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      if (ehIOS() && !instalado()) card('<span><b>Receba lembretes no iPhone</b><span class="note">Toque em compartilhar e em "Adicionar à Tela de Início". Depois abra o app pelo ícone e ative os lembretes.</span></span>');
+      return; }
+    if (Notification.permission === 'denied') { card('<span><b>Lembretes bloqueados</b><span class="note">Libere as notificações deste site nas configurações do navegador para receber os lembretes.</span></span>'); return; }
+    let reg; try { reg = await navigator.serviceWorker.ready; } catch (e) { return; }
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') { sb.rpc('salvar_push', {p_sub: sub.toJSON(), p_aparelho: navigator.userAgent}); el.innerHTML = ''; return; }
+    card('<span><b>Ative os lembretes</b><span class="note">Receba no celular os avisos de questionários, treino, água e metas.</span></span><button class="sm pri" id="bfpushb">Ativar</button>');
+    el.querySelector('#bfpushb').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Ativando…';
+      try { const perm = await Notification.requestPermission(); if (perm !== 'granted') { card('<span><b>Lembretes não ativados</b><span class="note">Você pode ativar depois nas configurações do navegador.</span></span>'); return; }
+        const {data, error} = await sb.functions.invoke('lembretes', {body: {acao: 'chave'}}); if (error || !data?.chave) throw new Error('sem chave');
+        const s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(data.chave)});
+        const r = await sb.rpc('salvar_push', {p_sub: s.toJSON(), p_aparelho: navigator.userAgent}); if (r.error) throw r.error;
+        card('<span><b>Lembretes ativados ✓</b><span class="note">Você vai receber os avisos neste celular.</span></span>'); setTimeout(() => { el.innerHTML = ''; }, 4000);
+      } catch (er) { console.warn(er); b.disabled = false; b.textContent = 'Tentar de novo'; } };
+  };
+  BFR.notifCard = async (p, el) => {
+    if (!el) return; const N = {bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, cats = window.NOTIF_CAT || [];
+    const {data: subs} = await sb.from('push_subs').select('aparelho,criado_em').eq('paciente_id', p.id);
+    const prox = (typeof window.agendaPush === 'function' ? window.agendaPush(p) : []).slice(0, 4), pend = typeof window.pendHoje === 'function' ? window.pendHoje(p) : [];
+    const tel = String(p.responsavel?.tel || p.tel || '').replace(/\D/g, ''), nome = (p.nome || '').split(' ')[0];
+    const msgW = `Oi, ${nome}! Passando para lembrar do que falta no app BASE FORTE hoje:\n${pend.slice(0, 6).map(x => '• ' + x).join('\n')}\n\nLeva poucos minutos. Qualquer dúvida, me chama!`;
+    const disp = a => /iphone|ipad/i.test(a || '') ? 'iPhone' : /android/i.test(a || '') ? 'Android' : 'computador';
+    el.innerHTML = `<h3>Lembretes no celular</h3><p class="note" style="margin-top:0">${subs?.length ? `Ativos em ${subs.length} aparelho${subs.length > 1 ? 's' : ''}: ${subs.map(s => disp(s.aparelho)).join(', ')}.` : `${esc(nome)} ainda não ativou os lembretes. O botão aparece na tela Hoje do app.`}</p>
+      <div class="bfnotif">${cats.map(([k, n]) => `<label class="bfchk"><input type="checkbox" data-nf="${k}" ${N[k] ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
+      ${prox.length ? `<p class="note" style="margin:12px 0 4px"><b>Próximos:</b> ${prox.map(x => `${new Date(x.t).toLocaleString('pt-BR', {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${esc(x.ti)}`).join('<br>')}</p>` : ''}
+      <div class="row" style="margin-top:12px">${subs?.length ? '<button class="sm" id="bfteste">Enviar teste</button>' : ''}${tel && pend.length ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/55${tel}?text=${encodeURIComponent(msgW)}">Lembrar pelo WhatsApp (${pend.length})</a>` : ''}</div><p class="note" id="bftm" role="status"></p>`;
+    el.querySelectorAll('[data-nf]').forEach(i => i.onchange = () => { p.notif = {...N, ...(p.notif || {}), [i.dataset.nf]: i.checked}; BFR.save(); });
+    const t = el.querySelector('#bfteste'); t && (t.onclick = async () => { t.disabled = true; const {data, error} = await sb.functions.invoke('lembretes', {body: {acao: 'teste', paciente_id: p.id}}); t.disabled = false;
+      el.querySelector('#bftm').textContent = error ? 'Não foi possível enviar.' : data?.erro ? data.erro : `Teste enviado para ${data.aparelhos} aparelho${data.aparelhos === 1 ? '' : 's'}.`; });
+  };
 
   /* ---------- tempo real ---------- */
   let rerender = null;
@@ -192,6 +239,7 @@
     const h = location.hash.slice(1); if (BFR.ses.role === 'resp') location.hash = 'pais'; else if (BFR.ses.role === 'paciente' && !h.startsWith('portal')) location.hash = 'portal-hoje'; else if (BFR.ses.role === 'nutri' && (!h || h.startsWith('portal') || h === 'pais')) location.hash = 'painel';
     $r().innerHTML = ''; const src = document.getElementById('bfapp'), s = document.createElement('script'); s.textContent = src.textContent; document.body.appendChild(s);
     ouvir();
+    setTimeout(() => BFR.save(), 4000);
   }
   const LINK_TIPO = new URLSearchParams(location.hash.slice(1)).get('type');
   async function boot() {
