@@ -1,5 +1,5 @@
 // BASE FORTE · guarda os arquivos do app para abrir rápido e funcionar com internet fraca.
-const V = 'bf-v2';
+const V = 'bf-v3';
 const ARQ = ['./', 'index.html', 'real.js', 'config.js', 'foods.json', 'logo.png', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

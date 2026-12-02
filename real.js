@@ -267,6 +267,16 @@
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && iniciado) location.reload(); });
     iniciar();
   }
+  /* ---------- versão nova: recarrega sozinho quando for seguro ---------- */
+  const VERSAO = document.querySelector('meta[name=bf-versao]')?.content;
+  async function checarVersao() {
+    if (!VERSAO || document.visibilityState !== 'visible') return;
+    try { const v = (await (await fetch('versao.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
+      if (!v || v === VERSAO) return;
+      const ae = document.activeElement, ocupado = document.querySelector('.modal') || (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName));
+      if (ocupado) return; if (BFR.pendente && !(await BFR.salvarAgora())) return;
+      location.reload(); } catch (e) {} }
+  document.addEventListener('visibilitychange', checarVersao); setInterval(checarVersao, 5 * 60 * 1000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
 })();
