@@ -116,7 +116,7 @@
 
   // o que o nutricionista acabou de mandar (questionário, recordatório ou aviso) vira notificação na hora
   function novidades(p, old) {
-    const hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10), ant = k => { try { return JSON.parse(old[k] || '[]').map(x => JSON.stringify(x)); } catch (e) { return []; } }, out = [];
+    const hj = new Date(); hj.setMinutes(hj.getMinutes() - hj.getTimezoneOffset()); const hoje = hj.toISOString().slice(0, 10), ant = k => { try { return JSON.parse(old[k] || '[]').map(x => JSON.stringify(x)); } catch (e) { return []; } }, out = [];
     const fr = new Set(ant('formReq')); (p.formReq || []).filter(x => !fr.has(JSON.stringify(x)) && x.d <= hoje).forEach(x => out.push({ti: 'Novo questionário: ' + window.nomeForm?.(x.fid), co: 'Responda no app. Leva menos de 2 minutos.', url: '#portal-form-' + x.fid}));
     const rr = new Set(ant('recReq')); (p.recReq || []).filter(x => !rr.has(JSON.stringify(x)) && !x.feito && x.d <= hoje).forEach(x => out.push({ti: 'Novo registro: ' + window.nomeRec?.(x.tipo), co: 'Preencha no app quando puder.', url: '#portal-rec-' + x.id}));
     const av = new Set(ant('avisos')); (p.avisos || []).filter(x => !av.has(JSON.stringify(x)) && !x.lido && !(old.avisos || '').includes(JSON.stringify(x.id))).forEach(x => out.push({ti: 'Mensagem do seu nutricionista', co: String(x.t || '').slice(0, 140), url: '#portal-hoje'}));

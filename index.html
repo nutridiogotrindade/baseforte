@@ -648,7 +648,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796173530"><script src="real.js?v=1796173530" defer></script>
+<meta name="bf-versao" content="1796174532"><script src="real.js?v=1796174532" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -665,7 +665,7 @@ const f0 = v => Math.round(v).toLocaleString('pt-BR');
 const f1 = v => (Math.round(v * 10) / 10).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const uid = () => Math.random().toString(36).slice(2, 9);
 const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
-const dAdd = n => { const d = new Date(TODAY); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const dAdd = n => { const d = new Date(TODAY); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const dBR = s => { const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
 const ageAt = (dob, at) => (new Date(at) - new Date(dob)) / (365.25 * 864e5);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
