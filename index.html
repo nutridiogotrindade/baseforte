@@ -639,6 +639,8 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 #bfsync{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .bfac{padding:12px 0;border-top:1px solid var(--line)}.bfac .note{margin:4px 0 8px}
 .bfnotif{display:grid;gap:6px}.bfnotif .bfchk{padding:8px 10px}.bfpush:empty{display:none}
+.bfresumo{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 6px}.bfresumo span{background:var(--sf2);padding:8px 10px;border-radius:10px;font-size:14px}
+#fh{grid-template-columns:1fr 1fr}details>summary.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;background:#fff;font-weight:500;cursor:pointer;font-size:14px;list-style:none}details>summary::-webkit-details-marker{display:none}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -648,7 +650,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796174532"><script src="real.js?v=1796174532" defer></script>
+<meta name="bf-versao" content="1796314295"><script src="real.js?v=1796314295" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2143,25 +2145,96 @@ function composicao(t, p) { const S = compSerie(p), lab = S.map(x => dBR(x.d).sl
 function reduzImg(file, max) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .78)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); }); }
 
 /* ---------- agenda de lembretes no celular (calculada no app, enviada pelo servidor) ---------- */
-const NOTIF_CAT = [['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários (18:30 do dia)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água (15:00)'], ['semana', 'Plano da semana (segunda, 08:00)']];
+// Cada lembrete pode levar uma condição (c). O servidor confere na hora de enviar e não manda o que já foi feito.
+const NOTIF_CAT = [['motiv', 'Mensagem de motivação (06:00)'], ['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários pendentes (10:00 e 19:00, com o nome)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água ao longo do dia (10h, 13h, 16h e 18h30)'], ['semana', 'Plano da semana (segunda, 08:00)']];
+const AGUA_HORAS = ['10:00', '13:00', '16:00', '18:30'];
 function hhmmDesl(h, dm) { const [a, b] = String(h).split(':').map(Number), t = a * 60 + (b || 0) + dm, tt = Math.max(0, Math.min(1439, t)); return `${String(Math.floor(tt / 60)).padStart(2, '0')}:${String(tt % 60).padStart(2, '0')}`; }
+const listaNomes = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+
+/* mensagens de motivação: mudam todo dia e seguem o objetivo de cada paciente */
+const MOTIV = {
+  crescimento: [
+    'Seu corpo está crescendo e o treino cobra energia em dobro. Café da manhã completo hoje: é ele que segura você até o almoço.',
+    'Craque não pula refeição. Coloque um lanche na mochila e coma antes do treino.',
+    'O estirão acontece com comida no prato e sono na cama. Meta de hoje: deitar cedo.',
+    'Proteína em todas as refeições ajuda seus músculos a acompanharem o crescimento. Ovo, carne, frango ou feijão: escolha o seu.',
+    'Quem come bem de manhã rende mais na escola e no campo. Comece o dia direito.',
+    'Fruta é energia rápida e vitamina. Leve uma na mochila hoje.',
+    'Os grandes jogadores construíram a base na categoria de base. A sua está sendo construída hoje, refeição por refeição.',
+    'Beba água antes de sentir sede. Comece agora com um copo.',
+    'Comer bem não é dieta, é parte do treino. Hoje você treina também no prato.',
+    'Pular o café da manhã é entrar em campo com o tanque vazio. Abasteça.'],
+  performance: [
+    'Treino forte começa no prato. Carboidrato nas refeições antes do treino de hoje.',
+    'Recuperar faz parte do treino. Depois da atividade, proteína e carboidrato em até 2 horas.',
+    'Desidratação derruba o rendimento antes de você perceber. Saia de casa com a garrafa cheia.',
+    'Constância ganha de intensidade. Siga o plano hoje, inclusive nos detalhes.',
+    'O jogo do fim de semana se ganha na alimentação da semana.',
+    'Dormir bem é o suplemento mais barato que existe. Meta de hoje: deitar no horário.',
+    'Quem chega bem alimentado no treino aguenta o ritmo até o fim. Não treine em jejum.',
+    'Pequenos ajustes todo dia viram vantagem em campo. Qual vai ser o seu hoje?'],
+  hipertrofia: [
+    'Músculo se constrói com treino, comida e descanso. Não pule nenhuma refeição hoje.',
+    'Proteína distribuída no dia rende mais do que tudo de uma vez. Uma porção em cada refeição.',
+    'Ganhar massa exige comer mesmo sem muita fome. Siga as quantidades do plano.',
+    'O resultado aparece na soma dos dias. Hoje é mais um tijolo.',
+    'Treinou pesado? A recuperação começa na próxima refeição.',
+    'Durma bem esta noite: é no sono que o músculo cresce.'],
+  emagrecimento: [
+    'Não é sobre um dia perfeito, é sobre muitos dias bons. Faça o de hoje valer.',
+    'Prato colorido, com metade de vegetais. Simples e funciona.',
+    'Pense agora no lanche da tarde e evite chegar com fome no jantar.',
+    'Água ajuda a controlar a fome. Comece com um copo agora.',
+    'Saiu do plano ontem? A próxima refeição já é a chance de voltar.',
+    'Comer devagar ajuda o corpo a perceber a saciedade. Teste hoje no almoço.',
+    'Constância vence pressa. Um dia de cada vez.'],
+  manutencao: [
+    'Saúde se faz no básico bem feito: comida de verdade, água e sono.',
+    'Hoje: mais comida de verdade, menos ultraprocessado.',
+    'Movimente-se hoje, nem que seja uma caminhada de 20 minutos.',
+    'Uma fruta a mais e um copo de água a mais já fazem diferença.',
+    'Cuide do jantar para dormir melhor: leve e sem pressa.']
+};
+const MOTIV_TIT = ['Bom dia, {n}!', '{n}, bora?', 'Novo dia, {n}', 'Foco de hoje, {n}', 'Bom dia, {n}'];
+function motivacao(p, d) {
+  const n = (p.nome || '').split(' ')[0] || 'campeão', dn = Math.round(Date.parse(d + 'T12:00:00Z') / 864e5);
+  let h = 0; for (const ch of String(p.id)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const idx = dn + h, tit = MOTIV_TIT[idx % MOTIV_TIT.length].replace('{n}', n);
+  const age = p.nasc ? ageAt(p.nasc, d) : 30, obj = MOTIV[objDe(p, age)] ? objDe(p, age) : 'manutencao', L = MOTIV[obj];
+  if (p.atleta) { const at = atividades(p, d), am = atividades(p, addD(d, 1));
+    if (at.some(a => a.k === 'jogo')) return {ti: `Dia de jogo, ${n}!`, co: 'Café da manhã com carboidrato, última refeição 3 horas antes e garrafa cheia. Vai pra cima!'};
+    if (am.some(a => a.k === 'jogo')) return {ti: `Amanhã tem jogo, ${n}`, co: 'Hoje é dia de carregar energia: carboidrato nas refeições, bastante água e dormir cedo.'}; }
+  const metas = (p.metas2 || []).filter(m => m.t && metaDevida(m, d));
+  if (idx % 4 === 1 && metas.length) { const m = metas[Math.floor(idx / 4) % metas.length]; return {ti: tit, co: `Sua meta de hoje: ${m.t}. Faça o check-in no app quando cumprir.`}; }
+  if (idx % 7 === 3 && p.objetivo) return {ti: tit, co: `Lembre do seu objetivo: ${String(p.objetivo).replace(/\.$/, '').slice(0, 110)}. Cada refeição conta.`};
+  return {ti: tit, co: L[idx % L.length]};
+}
+
 function agendaPush(p) {
   if (!p || !contrato(p).ok || p.status === 'Inativo') return [];
-  const N = {bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
+  const N = {motiv: true, bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
   for (let i = 0; i < 14; i++) {
-    const d = addD(hoje, i), at = (h, ti, co, url, k) => out.push({t: `${d}T${h}:00-03:00`, ti, co, url, k: `${k}-${d}`});
-    if (N.bem && p.lembretes?.wellness) at('07:30', 'Bom dia! Como você acordou?', 'Responda 4 perguntas rápidas no app.', '#portal-hoje', 'bem');
+    const d = addD(hoje, i), at = (h, ti, co, url, k, c) => out.push({t: `${d}T${h}:00-03:00`, ti, co, url, k: `${k}-${d}`, ...(c ? {c} : {})});
+    if (N.motiv) { const m = motivacao(p, d); at('06:00', m.ti, m.co, '#portal-hoje', 'motiv'); }
+    if (N.bem && p.lembretes?.wellness) at('07:30', 'Como você acordou?', 'Responda 4 perguntas rápidas sobre sono e cansaço.', '#portal-reg', 'bem', {tipo: 'bem', d});
     if (N.metas) (p.metas2 || []).filter(m => m.lemb && metaDevida(m, d) && m.freq === 'dia').forEach(m => at(m.hora || '08:00', `Meta: ${m.t}`, `Faça o check-in no app e ganhe ${m.pontos || 10} pontos.`, '#portal-metas', 'meta-' + m.id));
-    if (N.forms) (p.forms || []).filter(c => c.ativo && FORMS[c.fid] && formJanela(p, c, d) === d).forEach(c => at('18:30', `Questionário: ${FORMS[c.fid].nome}`, 'Leva menos de 2 minutos.', '#portal-form-' + c.fid, 'form-' + c.fid));
+    if (N.forms) {
+      // questionários pendentes do dia (programados ou enviados agora), com o nome; o servidor tira os já respondidos
+      const pend = formsPend(p, d).filter(x => FORMS[x.fid] && diasEntre(x.desde, d) <= 2), novo = pend.filter(x => x.desde === d), velho = pend.filter(x => x.desde < d);
+      const grupo = (h, lst, k) => { if (!lst.length) return; const nm = lst.map(x => FORMS[x.fid].nome);
+        at(h, lst.length > 1 ? `${lst.length} questionários para responder` : `Questionário: ${nm[0]}`, lst.length > 1 ? `${listaNomes(nm)}. Leva poucos minutos.` : 'Leva menos de 2 minutos. Responda no app.', lst.length > 1 ? '#portal-hoje' : '#portal-form-' + lst[0].fid, k, {tipo: 'forms', itens: lst.map(x => ({fid: x.fid, desde: x.desde, nome: FORMS[x.fid].nome}))}); };
+      grupo('10:00', novo, 'form'); grupo('12:00', velho, 'formv'); grupo('19:00', pend, 'formn');
+    }
     if (N.treino && p.atleta) atividades(p, d).forEach((a, j) => { const h = a.hora; if (!h) return;
       at(hhmmDesl(h, -60), a.k === 'jogo' ? 'Dia de jogo!' : 'Antes do treino', 'Como você está chegando hoje? Responda no app em 20 segundos.', `#portal-sess-${d}-${j}-pre`, 'pre' + j);
       at(hhmmDesl(h, (a.min || 90) + 30), a.k === 'jogo' ? 'Como foi o jogo?' : 'Como foi o treino?', 'Marque o esforço (Borg) e como você terminou.', `#portal-sess-${d}-${j}-pos`, 'pos' + j); });
-    if (N.agua && p.agua) at('15:00', 'Hora da água', 'Já bebeu metade da sua meta de hoje? Marque os copos no app.', '#portal-hoje', 'agua');
+    if (N.agua && p.agua) AGUA_HORAS.forEach((h, j) => at(h, 'Hora da água', `Sua meta de hoje é ${(p.agua / 1000).toLocaleString('pt-BR')} L. Beba um copo agora e marque no app.`, '#portal-hoje', 'agua' + j, {tipo: 'agua', d, meta: p.agua, parte: (j + 1) / AGUA_HORAS.length}));
     if (N.semana && new Date(d + 'T12:00').getDay() === 1 && p.acao?.[d]?.lib) at('08:00', 'Seu plano da semana chegou', 'Veja o que fazer em cada dia.', '#portal-acao', 'acao');
   }
-  return out.filter(x => Date.parse(x.t) > agora - 10 * 60000).sort((a, b) => a.t.localeCompare(b.t)).slice(0, 300);
+  return out.filter(x => Date.parse(x.t) > agora - 10 * 60000).sort((a, b) => a.t.localeCompare(b.t)).slice(0, 400);
 }
 window.agendaPush = agendaPush;
+window.motivacao = motivacao;
 window.pendHoje = p => { try { return pendencias(p).map(x => x.t); } catch (e) { return []; } };
 window.NOTIF_CAT = NOTIF_CAT;
 window.nomeForm = fid => (typeof FORMS !== 'undefined' && FORMS[fid]?.nome) || 'Questionário';
@@ -4427,18 +4500,45 @@ function portal0(h) {
     <div class="card"><h3>${age < 19 ? 'Seu crescimento na curva da OMS' : 'Seu peso'}</h3><div class="fig" id="c1"></div>${age < 19 ? '<p class="note">A linha do meio é a média para a sua idade. Estar entre as linhas tracejadas é normal.</p>' : ''}</div>`;
     if (age < 19) growthChart($('#c1'), p, 'h'); else $('#c1').outerHTML = bars(p.avaliacoes.map(a => ({l: dBR(a.data).slice(0, 5), v: a.peso})), {fmt: v => f1(v) + ' kg', h: 240});
   } else {
-    const sc = (id, lo, hi) => `<div class="scale" data-sc="${id}">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button type="button" data-v="${n}" aria-label="${n}">${n}</button>`).join('')}</div><div class="row note" style="justify-content:space-between"><span>${lo}</span><span>${hi}</span></div>`;
     const urc = ['#fdf6c3', '#f8ef9f', '#f3e56c', '#ecd93f', '#e1c42a', '#cfa91f', '#b48a1a', '#8c6a17'];
-    const feito = p.reg.wellness.some(w => w.d === dAdd(0));
-    v.innerHTML = `<div class="top"><div><h1>Registrar</h1><p>Leva menos de 1 minuto. O Diogo vê na hora.</p></div></div><div class="grid g2">
-    <form class="card" id="fw"><h3>Como você acordou hoje?${feito ? ' <span class="pill g">respondido</span>' : ''}</h3><div class="form" style="margin-bottom:6px"><label>Que horas foi dormir?<input id="wdt" type="time" value="23:00"></label><label>Quantas horas dormiu?<input id="whr" type="number" step="0.5" min="0" max="16" placeholder="ex.: 8,5" required></label></div><p><b>Qualidade do sono</b></p>${sc('sono', 'dormi muito bem', 'muito mal')}<p><b>Cansaço</b></p>${sc('fad', 'descansado', 'muito cansado')}<p><b>Estresse</b></p>${sc('est', 'tranquilo', 'muito estressado')}<p><b>Dor muscular</b></p>${sc('dor', 'sem dor', 'muita dor')}<button class="pri" style="margin-top:12px;width:100%">Enviar</button><p class="err" id="ew"></p></form>
-    <div class="grid" style="align-content:start">${p.atleta ? `<form class="card form" id="fh"><h3 class="full">Treino de hoje</h3><label>Peso antes (kg)<input id="pre" type="number" step="0.1" required></label><label>Peso depois (kg)<input id="pos" type="number" step="0.1" required></label><label>Quanto bebeu (ml)<input id="ing" type="number" step="50" value="500"></label><label>Duração (min)<input id="min" type="number" value="90"></label><div class="full"><p style="margin:0 0 6px"><b>Cor do xixi</b></p><div class="scale uc" data-sc="ur">${urc.map((c, i) => `<button type="button" data-v="${i + 1}" style="background:${c}" aria-label="Cor ${i + 1}">${i + 1}</button>`).join('')}</div></div><button class="pri full">Enviar treino</button><p class="full" id="rh"></p></form>` : ''}
-    <form class="card form" id="fp"><h3 class="full">Peso da semana</h3><label>Peso em jejum (kg)<input id="pp" type="number" step="0.1" required></label><button class="pri">Enviar</button><p class="full note" id="rp"></p></form></div></div>`;
-    const val = {};
+    const hj = dAdd(0), RS = (window.__bfReg = window.__bfReg || {val: {}}), W = p.reg.wellness.find(w => w.d === hj), edW = RS.edW === p.id + hj;
+    const val = RS.val[p.id + hj] = RS.val[p.id + hj] || (W ? {sono: W.sono, fad: W.fad, est: W.est, dor: W.dor} : {});
+    const sc = (id, lo, hi) => `<div class="scale" data-sc="${id}">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button type="button" data-v="${n}" aria-label="${n}" class="${val[id] === n ? 'on' : ''}">${n}</button>`).join('')}</div><div class="row note" style="justify-content:space-between"><span>${lo}</span><span>${hi}</span></div>`;
+    const ultW = [...p.reg.wellness].sort((a, b) => a.d.localeCompare(b.d)).pop();
+    const pesos = [...p.reg.peso].sort((a, b) => a.d.localeCompare(b.d)), ultP = pesos[pesos.length - 1], pesoOk = ultP && diasEntre(ultP.d, hj) < 7, edP = RS.edP === p.id;
+    const suor = p.atleta && p.lembretes?.hidrat, H = p.reg.hidrat.filter(x => x.d === hj).pop(), edH = RS.edH === p.id;
+    const resH = h => { const perda = (h.pre - h.pos) / h.pre * 100, taxa = ((h.pre - h.pos) + (h.ing || 0)) / ((h.min || 60) / 60);
+      return `<b class="${perda >= 2 ? 'down' : 'up'}">Você perdeu ${f1(perda)}% do peso no treino.</b> ${perda >= 2 ? `Beba cerca de ${f1((h.pre - h.pos) * 1.5)} L nas próximas horas e leve mais água no próximo treino.` : 'Boa hidratação!'} Você perde cerca de ${f1(taxa)} L de suor por hora.`; };
+    const escala = (v, bom) => v ? `<b>${v}</b>/7${v <= 2 ? ` <span class="pill g">${bom}</span>` : v >= 6 ? ' <span class="pill r">atenção</span>' : ''}` : '–';
+
+    const cardW = W && !edW
+      ? `<div class="card" id="fw"><h3>Como você acordou hoje? <span class="pill g">enviado</span></h3>
+        <div class="bfresumo"><span>Sono ${escala(W.sono, 'bom')}</span><span>Cansaço ${escala(W.fad, 'descansado')}</span><span>Estresse ${escala(W.est, 'tranquilo')}</span><span>Dor muscular ${escala(W.dor, 'sem dor')}</span>${W.horas ? `<span>Dormiu <b>${String(W.horas).replace('.', ',')} h</b></span>` : ''}</div>
+        <p class="note">O Diogo já recebeu. Amanhã cedo tem de novo.</p><button class="sm" id="wed">Corrigir resposta</button></div>`
+      : `<form class="card" id="fw"><h3>Como você acordou hoje?</h3><p class="note" style="margin-top:-4px">Toque em um número em cada pergunta. 1 é o melhor.</p>
+        <p><b>Qualidade do sono</b></p>${sc('sono', 'dormi muito bem', 'muito mal')}<p><b>Cansaço</b></p>${sc('fad', 'descansado', 'muito cansado')}<p><b>Estresse</b></p>${sc('est', 'tranquilo', 'muito estressado')}<p><b>Dor muscular</b></p>${sc('dor', 'sem dor', 'muita dor')}
+        <div class="form" style="margin-top:10px"><label>Quantas horas dormiu? <span class="note">(opcional)</span><input id="whr" type="number" step="0.5" min="0" max="16" inputmode="decimal" placeholder="ex.: 8,5" value="${W?.horas || ''}"></label><label>Foi dormir que horas? <span class="note">(opcional)</span><input id="wdt" type="time" value="${esc(W?.deitou || ultW?.deitou || '')}"></label></div>
+        <button class="pri" style="margin-top:12px;width:100%">${W ? 'Salvar correção' : 'Enviar'}</button>${W ? '<button type="button" class="ghost" id="wcan" style="width:100%;margin-top:6px">Cancelar</button>' : ''}<p class="err" id="ew"></p></form>`;
+
+    const cardP = pesoOk && !edP
+      ? `<div class="card"><h3>Peso da semana <span class="pill g">enviado</span></h3><p class="num" style="font-size:26px;margin:4px 0">${nf(ultP.v, 1)} kg</p><p class="note">Registrado em ${dBR(ultP.d).slice(0, 5)}. O próximo é na semana que vem: em jejum, ao acordar, depois de ir ao banheiro.</p><button class="sm ghost" id="ped">Corrigir</button></div>`
+      : `<form class="card form" id="fp"><h3 class="full">Peso da semana</h3><p class="note full" style="margin-top:-4px">Uma vez por semana, em jejum, ao acordar e depois de ir ao banheiro. Sempre na mesma balança.${ultP ? ` Último: ${nf(ultP.v, 1)} kg em ${dBR(ultP.d).slice(0, 5)}.` : ''}</p><label>Peso em jejum (kg)<input id="pp" type="number" step="0.1" min="15" max="250" inputmode="decimal" required></label><button class="pri">Enviar peso</button></form>`;
+
+    const formH = `<form class="form" id="fh" style="margin-top:10px"><label>Peso antes do treino (kg)<input id="pre" type="number" step="0.1" inputmode="decimal" required></label><label>Peso depois do treino (kg)<input id="pos" type="number" step="0.1" inputmode="decimal" required></label><label>Quanto bebeu no treino (ml)<input id="ing" type="number" step="50" inputmode="numeric" value="500"></label><label>Duração do treino (min)<input id="min" type="number" inputmode="numeric" value="90"></label><div class="full"><p style="margin:0 0 6px"><b>Cor do xixi depois do treino</b></p><div class="scale uc" data-sc="ur">${urc.map((c, i) => `<button type="button" data-v="${i + 1}" style="background:${c}" aria-label="Cor ${i + 1}">${i + 1}</button>`).join('')}</div></div><button class="pri full">Calcular e enviar</button></form>`;
+    const cardH = !suor ? '' : `<div class="card"><h3>Teste de suor no treino</h3><p class="note">Faça só quando o Diogo pedir. Pese-se com o mínimo de roupa antes e depois do treino: o app calcula quanto você perde de líquido.</p>
+      ${H && !edH ? `<p>${resH(H)}</p><button class="sm ghost" id="hed">Fazer de novo</button>` : `<details${edH ? ' open' : ''}><summary class="btn sm">Fiz o teste hoje</summary>${formH}</details>`}</div>`;
+
+    v.innerHTML = `<div class="top"><div><h1>Registrar</h1><p>O Diogo vê na hora. O que já foi enviado fica marcado aqui.</p></div></div><div class="grid g2">${cardW}<div class="grid" style="align-content:start">${cardP}${cardH}</div></div>`;
     v.querySelectorAll('[data-sc]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); val[g.dataset.sc] = +b.dataset.v; }));
-    $('#fw').onsubmit = e => { e.preventDefault(); if (!['sono', 'fad', 'est', 'dor'].every(k => val[k])) { $('#ew').textContent = 'Responda as 4 perguntas.'; return; } p.reg.wellness = p.reg.wellness.filter(x => x.d !== dAdd(0)); p.reg.wellness.push({d: dAdd(0), horas: +$('#whr').value, deitou: $('#wdt').value, sono: val.sono, fad: val.fad, est: val.est, dor: val.dor}); save(); render(); };
-    $('#fh') && ($('#fh').onsubmit = e => { e.preventDefault(); const pre = +$('#pre').value, pos = +$('#pos').value, ing = +$('#ing').value / 1000, min = +$('#min').value || 60; p.reg.hidrat.push({d: dAdd(0), pre, pos, ing, min, ur: val.ur || 3}); save(); const perda = (pre - pos) / pre * 100, taxa = ((pre - pos) + ing) / (min / 60); $('#rh').innerHTML = `<b class="${perda >= 2 ? 'down' : 'up'}">Você perdeu ${f1(perda)}% do peso.</b> ${perda >= 2 ? `Beba cerca de ${f1((pre - pos) * 1.5)} L nas próximas horas e leve mais água no próximo treino.` : 'Boa hidratação!'} Sua sudorese foi de ${f1(taxa)} L/h.`; });
-    $('#fp').onsubmit = e => { e.preventDefault(); p.reg.peso.push({d: dAdd(0), v: +$('#pp').value}); save(); $('#rp').textContent = 'Registrado.'; };
+    $('#wed') && ($('#wed').onclick = () => { RS.edW = p.id + hj; render(); });
+    $('#wcan') && ($('#wcan').onclick = () => { RS.edW = null; render(); });
+    $('#ped') && ($('#ped').onclick = () => { RS.edP = p.id; render(); });
+    $('#hed') && ($('#hed').onclick = () => { RS.edH = p.id; render(); });
+    $('form#fw') && ($('form#fw').onsubmit = e => { e.preventDefault(); if (!['sono', 'fad', 'est', 'dor'].every(k => val[k])) { $('#ew').textContent = 'Toque em um número nas 4 perguntas.'; return; }
+      const hr = $('#whr').value.replace(',', '.'); p.reg.wellness = p.reg.wellness.filter(x => x.d !== hj); p.reg.wellness.push({d: hj, horas: hr ? +hr : null, deitou: $('#wdt').value || null, sono: val.sono, fad: val.fad, est: val.est, dor: val.dor}); RS.edW = null; save(); render(); });
+    $('#fp') && ($('#fp').onsubmit = e => { e.preventDefault(); const kg = +String($('#pp').value).replace(',', '.'); if (!kg) return; p.reg.peso = p.reg.peso.filter(x => x.d !== hj); p.reg.peso.push({d: hj, v: kg}); RS.edP = null; save(); render(); });
+    $('#fh') && ($('#fh').onsubmit = e => { e.preventDefault(); const pre = +$('#pre').value, pos = +$('#pos').value; if (!pre || !pos) return;
+      p.reg.hidrat = p.reg.hidrat.filter(x => x.d !== hj); p.reg.hidrat.push({d: hj, pre, pos, ing: +$('#ing').value / 1000, min: +$('#min').value || 60, ur: val.ur || 3}); RS.edH = null; save(); render(); });
   }
 }
 
