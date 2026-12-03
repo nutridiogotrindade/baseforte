@@ -641,6 +641,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .bfnotif{display:grid;gap:6px}.bfnotif .bfchk{padding:8px 10px}.bfpush:empty{display:none}
 .bfresumo{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 6px}.bfresumo span{background:var(--sf2);padding:8px 10px;border-radius:10px;font-size:14px}
 #fh{grid-template-columns:1fr 1fr}details>summary.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;background:#fff;font-weight:500;cursor:pointer;font-size:14px;list-style:none}details>summary::-webkit-details-marker{display:none}
+.bfsem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.bfsem div{background:var(--sf2);border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;display:grid;gap:2px}.bfsem em{font-style:normal;color:var(--pri);font-size:11px}.bfurc{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:4px;font-size:12px;font-weight:600}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -650,7 +651,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796314295"><script src="real.js?v=1796314295" defer></script>
+<meta name="bf-versao" content="1796318377"><script src="real.js?v=1796318377" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2146,9 +2147,17 @@ function reduzImg(file, max) { return new Promise((ok, no) => { const r = new Fi
 
 /* ---------- agenda de lembretes no celular (calculada no app, enviada pelo servidor) ---------- */
 // Cada lembrete pode levar uma condição (c). O servidor confere na hora de enviar e não manda o que já foi feito.
-const NOTIF_CAT = [['motiv', 'Mensagem de motivação (06:00)'], ['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários pendentes (10:00 e 19:00, com o nome)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água ao longo do dia (10h, 13h, 16h e 18h30)'], ['semana', 'Plano da semana (segunda, 08:00)']];
+const NOTIF_CAT = [['motiv', 'Mensagem de motivação (06:00)'], ['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários pendentes (10:00 e 19:00, com o nome)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água ao longo do dia (10h, 13h, 16h e 18h30)'], ['urina', 'Cor do xixi (11:00)'], ['semana', 'Plano da semana (segunda, 08:00)']];
 const AGUA_HORAS = ['10:00', '13:00', '16:00', '18:30'];
 function hhmmDesl(h, dm) { const [a, b] = String(h).split(':').map(Number), t = a * 60 + (b || 0) + dm, tt = Math.max(0, Math.min(1439, t)); return `${String(Math.floor(tt / 60)).padStart(2, '0')}:${String(tt % 60).padStart(2, '0')}`; }
+const URINA_MSG = [
+  'Xixi claro, cor de palha, é sinal de boa hidratação. Escuro é o corpo pedindo água. Olhe agora e marque no app.',
+  'A cor do xixi é o jeito mais fácil de saber se você está hidratado. Leva 5 segundos: olhe e marque no app.',
+  'Perder 2% do peso em suor já reduz força, velocidade e atenção. Confira a cor do xixi e marque no app.',
+  'Cor escura? Beba 2 copos de água agora. Clarinho? Siga assim. Marque a cor no app.',
+  'Sede já é sinal de que faltou água. A cor do xixi avisa antes: olhe e marque no app.',
+  'Suplementos e vitaminas podem deixar o xixi mais amarelo. Mesmo assim, compare com a escala no app.',
+  'Hidratação boa ajuda na recuperação e no sono. Como está a cor do seu xixi agora?'];
 const listaNomes = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 
 /* mensagens de motivação: mudam todo dia e seguem o objetivo de cada paciente */
@@ -2212,7 +2221,7 @@ function motivacao(p, d) {
 
 function agendaPush(p) {
   if (!p || !contrato(p).ok || p.status === 'Inativo') return [];
-  const N = {motiv: true, bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
+  const N = {urina: true, motiv: true, bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
   for (let i = 0; i < 14; i++) {
     const d = addD(hoje, i), at = (h, ti, co, url, k, c) => out.push({t: `${d}T${h}:00-03:00`, ti, co, url, k: `${k}-${d}`, ...(c ? {c} : {})});
     if (N.motiv) { const m = motivacao(p, d); at('06:00', m.ti, m.co, '#portal-hoje', 'motiv'); }
@@ -2228,7 +2237,8 @@ function agendaPush(p) {
     if (N.treino && p.atleta) atividades(p, d).forEach((a, j) => { const h = a.hora; if (!h) return;
       at(hhmmDesl(h, -60), a.k === 'jogo' ? 'Dia de jogo!' : 'Antes do treino', 'Como você está chegando hoje? Responda no app em 20 segundos.', `#portal-sess-${d}-${j}-pre`, 'pre' + j);
       at(hhmmDesl(h, (a.min || 90) + 30), a.k === 'jogo' ? 'Como foi o jogo?' : 'Como foi o treino?', 'Marque o esforço (Borg) e como você terminou.', `#portal-sess-${d}-${j}-pos`, 'pos' + j); });
-    if (N.agua && p.agua) AGUA_HORAS.forEach((h, j) => at(h, 'Hora da água', `Sua meta de hoje é ${(p.agua / 1000).toLocaleString('pt-BR')} L. Beba um copo agora e marque no app.`, '#portal-hoje', 'agua' + j, {tipo: 'agua', d, meta: p.agua, parte: (j + 1) / AGUA_HORAS.length}));
+    if (N.agua) { const am = aguaMeta(p, d).ml; AGUA_HORAS.forEach((h, j) => at(h, 'Hora da água', `Sua meta de hoje é ${(am / 1000).toLocaleString('pt-BR')} L. Beba um copo agora e marque no app.`, '#portal-hoje', 'agua' + j, {tipo: 'agua', d, meta: am, parte: (j + 1) / AGUA_HORAS.length})); }
+    if (N.urina) at('11:00', 'Olhe a cor do xixi', URINA_MSG[Math.round(Date.parse(d + 'T12:00:00Z') / 864e5) % URINA_MSG.length], '#portal-hoje', 'urina', {tipo: 'urina', d});
     if (N.semana && new Date(d + 'T12:00').getDay() === 1 && p.acao?.[d]?.lib) at('08:00', 'Seu plano da semana chegou', 'Veja o que fazer em cada dia.', '#portal-acao', 'acao');
   }
   return out.filter(x => Date.parse(x.t) > agora - 10 * 60000).sort((a, b) => a.t.localeCompare(b.t)).slice(0, 400);
@@ -2239,6 +2249,58 @@ window.pendHoje = p => { try { return pendencias(p).map(x => x.t); } catch (e) {
 window.NOTIF_CAT = NOTIF_CAT;
 window.nomeForm = fid => (typeof FORMS !== 'undefined' && FORMS[fid]?.nome) || 'Questionário';
 window.nomeRec = t => (typeof RECT !== 'undefined' && RECT[t]?.nome) || 'Recordatório';
+
+/* ---------- hidratação: meta do dia pelo peso e pelo treino, e cor do xixi ---------- */
+const URINA_COR = ['#fdf6c3', '#f8ef9f', '#f3e56c', '#ecd93f', '#e1c42a', '#cfa91f', '#b48a1a', '#8c6a17'];
+const URINA_TXT = v => v <= 3 ? ['g', 'Bem hidratado. Siga assim.'] : v <= 5 ? ['o', 'Precisa beber mais. Tome 1 a 2 copos agora e continue ao longo do dia.'] : ['r', 'Sinal de desidratação. Beba 2 copos de água agora e confira de novo daqui a 2 horas.'];
+const aguaAuto = p => p.aguaModo ? p.aguaModo === 'auto' : (!p.agua || p.agua === 2000);
+function pesoRef(p) { // peso mais recente entre o peso da semana e as avaliações
+  const l = [...(p.reg?.peso || []).map(x => ({d: x.d, v: x.v})), ...(p.avaliacoes || []).filter(a => a.peso).map(a => ({d: a.data, v: a.peso}))].filter(x => x.v > 0).sort((a, b) => String(a.d).localeCompare(String(b.d)));
+  return l[l.length - 1] || null;
+}
+function taxaSuor(p) { // L/h a partir dos testes de suor; sem teste, valor de referência
+  const t = (p.reg?.hidrat || []).filter(h => h.pre && h.pos && h.min).slice(-5).map(h => ((h.pre - h.pos) + (h.ing || 0)) / (h.min / 60)).filter(x => x > 0.1 && x < 3.5);
+  if (t.length) return {lh: t.reduce((a, b) => a + b, 0) / t.length, teste: t.length};
+  const age = p.nasc ? ageAt(p.nasc, dAdd(0)) : 30; return {lh: age < 14 ? 0.4 : 0.6, teste: 0};
+}
+function aguaMeta(p, d = dAdd(0)) {
+  if (!aguaAuto(p)) return {ml: p.agua || 2000, manual: true, base: p.agua || 2000, treino: 0};
+  const pr = pesoRef(p); if (!pr) return {ml: 2000, semPeso: true, base: 2000, treino: 0};
+  const kg = pr.v, age = p.nasc ? ageAt(p.nasc, d) : 30;
+  // base: 35 ml/kg a partir de 14 anos; abaixo disso, Holliday-Segar (100/50/20 ml por kg)
+  const hs = Math.min(kg, 10) * 100 + Math.max(0, Math.min(kg - 10, 10)) * 50 + Math.max(0, kg - 20) * 20;
+  const base = Math.max(1200, Math.min(4500, age >= 14 ? kg * 35 : hs)), regra = age >= 14 ? '35 ml/kg' : 'pela idade e peso';
+  const at = p.atleta ? atividades(p, d) : [], min = at.reduce((a, x) => a + (x.min || 60), 0), sw = taxaSuor(p);
+  const treino = min ? sw.lh * 1000 * min / 60 : 0;
+  return {ml: Math.round((base + treino) / 250) * 250, base: Math.round(base), treino: Math.round(treino), kg, pesoD: pr.d, regra, min, lh: sw.lh, teste: sw.teste, jogo: at.some(x => x.k === 'jogo')};
+}
+const litrosTxt = ml => (ml / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' L';
+function aguaExplica(m, nutri) {
+  if (m.manual) return 'Meta fixa definida pelo nutricionista.';
+  if (m.semPeso) return 'Meta provisória: registre o peso para calcular a sua.';
+  return `${litrosTxt(m.base)} pelo ${nutri ? '' : 'seu '}peso (${nf(m.kg, 1)} kg)${m.treino ? ` + ${litrosTxt(m.treino)} pelo ${m.jogo ? 'jogo' : 'treino'} de ${m.min} min` : ''}.`;
+}
+function urinaHoje(p) { return (p.reg?.urina || []).filter(x => x.d === dAdd(0)).pop(); }
+function urinaCard(p) {
+  const u = urinaHoje(p), t = u ? URINA_TXT(u.v) : null;
+  return `<div class="bfur"><p style="margin:12px 0 6px"><b>Cor do xixi agora</b> <span class="note">compare e toque na cor mais parecida</span></p>
+    <div class="scale uc" data-ur>${URINA_COR.map((c, i) => `<button type="button" data-urv="${i + 1}" style="background:${c}" aria-label="Cor ${i + 1}" class="${u?.v === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>
+    ${u ? `<p class="note" style="margin:6px 0 0"><span class="pill ${t[0]}">${u.h || 'hoje'}</span> ${t[1]}</p>` : '<p class="note" style="margin:6px 0 0">1 a 3: hidratado · 4 e 5: beba mais · 6 a 8: desidratado.</p>'}</div>`;
+}
+function bindUrina(v, p) { v.querySelectorAll('[data-urv]').forEach(b => b.onclick = () => { const n = new Date(); p.reg.urina = (p.reg.urina || []).filter(x => x.d !== dAdd(0)); p.reg.urina.push({d: dAdd(0), v: +b.dataset.urv, h: `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`}); save(); render(); }); }
+function aguaCardNutri(p) {
+  const m = aguaMeta(p), auto = aguaAuto(p), sem = Array.from({length: 7}, (_, i) => { const d = addD(dAdd(0), i), x = aguaMeta(p, d); return `<div><b>${WD[new Date(d + 'T12:00').getDay()]}</b><span>${litrosTxt(x.ml)}</span>${x.treino ? `<em>${x.jogo ? 'jogo' : 'treino'}</em>` : ''}</div>`; }).join('');
+  const ur = (p.reg?.urina || []).slice(-7), sw = taxaSuor(p);
+  return `<div class="card" style="grid-column:1/-1"><h3 style="margin-top:0">Meta de água</h3>
+    <form id="fw" class="row"><select id="wm" style="width:auto"><option value="auto"${auto ? ' selected' : ''}>Automática: peso + treino do dia</option><option value="manual"${auto ? '' : ' selected'}>Fixa</option></select>
+    <input id="wa" type="number" step="50" value="${p.agua || 2000}" style="width:120px;${auto ? 'display:none' : ''}" aria-label="ml por dia"><button>Salvar</button></form>
+    ${auto ? `<p class="note">Hoje: <b>${litrosTxt(m.ml)}</b>. ${aguaExplica(m, true)} ${m.semPeso ? '' : `Treino calculado com ${f1(sw.lh)} L/h de suor (${sw.teste ? `média de ${sw.teste} teste${sw.teste > 1 ? 's' : ''} de suor` : 'valor de referência até o primeiro teste de suor'}). Peso de ${dBR(m.pesoD).slice(0, 5)}; muda sozinho a cada peso da semana.`}</p><div class="bfsem">${sem}</div>` : ''}
+    <p class="note" style="margin-top:10px"><b>Cor do xixi (últimos registros):</b> ${ur.length ? ur.map(x => `<span class="bfurc" style="background:${URINA_COR[x.v - 1]}" title="${dBR(x.d)} ${x.h || ''}">${x.v}</span>`).join('') : 'ainda sem registros'}</p></div>`;
+}
+function bindAguaNutri(t, p) {
+  const wm = t.querySelector('#wm'), wa = t.querySelector('#wa'); wm.onchange = () => { wa.style.display = wm.value === 'auto' ? 'none' : ''; };
+  t.querySelector('#fw').onsubmit = e => { e.preventDefault(); p.aguaModo = wm.value; if (wm.value === 'manual') p.agua = +wa.value || 2000; else p.agua = aguaMeta(p).ml; save(); render(); };
+}
 
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
@@ -2341,6 +2403,7 @@ function bindViewbar() {
 }
 let LASTH = null;
 function render() {
+  try { (DB.pacientes || []).forEach(p => { if (p.status !== 'Inativo' && aguaAuto(p)) { p.aguaModo = 'auto'; const ml = aguaMeta(p).ml; if (p.agua !== ml) p.agua = ml; } }); } catch (e) { console.warn('agua', e); }
   const hraw = route(), keep = hraw === LASTH, y = scrollY, psY = $('#pside')?.scrollTop || 0, ae = document.activeElement;
   const fk = ae && ae !== document.body ? (ae.dataset?.dk ? `[data-dk="${ae.dataset.dk}"][data-f="${ae.dataset.f}"]${ae.dataset.u ? `[data-u="${ae.dataset.u}"]` : ''}` : ae.id ? '#' + ae.id : null) : null;
   LASTH = hraw;
@@ -3851,12 +3914,12 @@ function diario(t, p) {
 
 /* ---------- prescrições, exames e anamnese ---------- */
 function prescricoes(t, p) {
-  t.innerHTML = `${metasNutri(p)}<div class="grid g2"><div class="card" style="grid-column:1/-1"><h3 style="margin-top:0">Meta de água</h3><form id="fw" class="row"><input id="wa" type="number" step="50" value="${p.agua || 2000}" style="width:140px"><span class="note">ml por dia · ${lastAv(p) ? `sugerido ${f0(lastAv(p).peso * (p.atleta ? 45 : 35))} ml (${p.atleta ? 45 : 35} ml/kg)` : 'sugestão pelo peso depois da avaliação'}</span><button>Salvar</button></form></div>
+  t.innerHTML = `${metasNutri(p)}<div class="grid g2">${aguaCardNutri(p)}
   <div class="card" style="grid-column:1/-1"><h3>Orientações nutricionais</h3><div class="grid g3">${p.orientacoes.map(o => `<div class="ori"><div class="row" style="justify-content:space-between"><b>${esc(o.titulo)}</b><button class="sm ghost danger" data-do="${o.id}">Remover</button></div><p>${esc(o.t)}</p></div>`).join('')}</div>
   <form id="fo" class="form" style="margin-top:14px"><label>Título<input id="ot" required></label><label class="full">Texto<textarea id="ox" required></textarea></label><button class="ghost full">Adicionar orientação</button></form></div></div>`;
   const del = (k, attr) => t.querySelectorAll(`[${attr}]`).forEach(b => b.onclick = () => { p[k] = p[k].filter(x => x.id !== b.getAttribute(attr)); save(); render(); });
   del('orientacoes', 'data-do'); bindMetasNutri(t, p);
-  $('#fw').onsubmit = e => { e.preventDefault(); p.agua = +$('#wa').value; save(); render(); };
+  bindAguaNutri(t, p);
   $('#fo').onsubmit = e => { e.preventDefault(); p.orientacoes.push({id: uid(), titulo: $('#ot').value, t: $('#ox').value}); save(); render(); };
 }
 const ANAM = [['queixa', 'Queixa principal e objetivo'], ['rotina', 'Rotina (escola, trabalho, treinos)'], ['pref', 'Preferências alimentares'], ['avers', 'Aversões'], ['alerg', 'Alergias e intolerâncias'], ['intestino', 'Funcionamento intestinal'], ['sono', 'Sono'], ['meds', 'Medicamentos e suplementos em uso']];
@@ -4446,12 +4509,12 @@ function portal0(h) {
     v.innerHTML = `<div class="top"><div><h1>Oi, ${esc(first)}!</h1><p>${WD[TODAY.getDay()]}, ${dBR(dAdd(0))}${p.atleta ? ` · hoje é dia de <b>${TIPOS[hojeT].nome.replace(' (MD-1)', '').toLowerCase()}</b>${mdCodes(p.micro)[di] ? ` (${mdCodes(p.micro)[di]})` : ''}${p.micro[di]?.dia ? ` · ${esc(resumoDia(p.micro[di].dia))}` : ''}` : ''}</p></div>${seq > 1 ? `<span class="pill g" style="font-size:13px;padding:6px 10px">${seq} dias seguidos registrando</span>` : ''}</div>
     <div class="card" style="margin-bottom:16px"><h3>${pend.length ? `Para fazer hoje (${pend.length})` : 'Tudo em dia'}</h3>${pend.length ? `<div class="list">${pend.map(x => `<a class="item task ${x.k}" href="#${x.href}" ${x.k === 'aviso' ? `data-lido="${x.id}"` : ''}><span class="dot"></span><div style="flex:1"><b>${esc(x.t)}</b><div class="note">${esc(x.s)}</div></div><span class="note">${x.k === 'aviso' ? 'Marcar como lido' : 'Fazer →'}</span></a>`).join('')}</div>` : '<p class="note" style="margin:0">Você preencheu tudo. Continue assim!</p>'}</div>
     ${p.atleta ? `<div class="card" style="margin-bottom:16px"><h3>Sua semana</h3><div class="week">${(() => { const cs = mdCodes(p.micro); return p.micro.map((d, i) => `<div class="${i === di ? 'on' : ''}"><b>${d.d}</b>${cs[i] ? `<div class="wmd">${cs[i]}</div>` : ''}<div style="font-size:11px">${({jogo: 'Jogo', md1: 'Véspera', treino: 'Treino', leve: 'Leve', folga: 'Folga'})[d.t]}</div></div>`).join(''); })()}</div></div>` : ''}
-    <div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="row" style="justify-content:space-between"><h3>Água</h3><span class="note">${f1(((p.aguaReg || {})[dAdd(0)] || 0) * 0.25)} de ${f1((p.agua || 2000) / 1000)} L</span></div><div class="cups">${Array.from({length: Math.round((p.agua || 2000) / 250)}, (_, i) => `<button class="cup ${i < ((p.aguaReg || {})[dAdd(0)] || 0) ? 'on' : ''}" data-cup="${i}" aria-label="Copo ${i + 1}"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3h18l-2.2 21H5.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14l-1.5 12h-11z" fill="currentColor" class="w"/></svg></button>`).join('')}</div><p class="note" style="margin:8px 0 0">Cada copo = 250 ml. Toque para marcar.</p></div>
+    <div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="row" style="justify-content:space-between"><h3>Água</h3><span class="note">${f1(((p.aguaReg || {})[dAdd(0)] || 0) * 0.25)} de ${f1((p.agua || 2000) / 1000)} L</span></div><div class="cups">${Array.from({length: Math.round((p.agua || 2000) / 250)}, (_, i) => `<button class="cup ${i < ((p.aguaReg || {})[dAdd(0)] || 0) ? 'on' : ''}" data-cup="${i}" aria-label="Copo ${i + 1}"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3h18l-2.2 21H5.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14l-1.5 12h-11z" fill="currentColor" class="w"/></svg></button>`).join('')}</div><p class="note" style="margin:8px 0 0">Cada copo = 250 ml. ${esc(aguaExplica(aguaMeta(p)))}</p>${urinaCard(p)}</div>
     ${metasHojeCard(p)}</div>
     <div class="grid g2"><div class="card"><h3>Próxima refeição${opc.length > 1 ? ` · ${esc(pl.nome)}` : ''}</h3>${prox ? planoPaciente([prox]) : '<p class="note">Plano ainda não liberado.</p>'}<div class="row"><a href="#portal-plano">Ver o dia inteiro →</a><a href="#portal-diario" style="margin-left:auto">Enviar foto</a></div></div>
     <div class="card"><h3>Hoje</h3>${en ? `<p class="num" style="font-size:24px">${f0(en.kcal)} kcal</p><p class="note">é o que o seu corpo precisa hoje, em média.</p>` : ''}${opc.length > 1 ? `<p style="margin-top:12px">Você tem <b>${opc.length} opções de cardápio</b> para hoje. Escolha a que preferir em Meu plano.</p>` : ''}${p.atleta ? '<p class="note">Leve sua garrafa para o treino e beba sempre que tiver sede.</p>' : ''}</div></div>`;
     v.querySelectorAll('[data-lido]').forEach(a => a.onclick = e => { e.preventDefault(); const x = p.avisos.find(y => y.id === a.dataset.lido); x.lido = true; save(); render(); });
-    v.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { p.aguaReg = p.aguaReg || {}; const i = +b.dataset.cup, cur = p.aguaReg[dAdd(0)] || 0; p.aguaReg[dAdd(0)] = i < cur ? i : i + 1; save(); render(); });
+    bindUrina(v, p); v.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { p.aguaReg = p.aguaReg || {}; const i = +b.dataset.cup, cur = p.aguaReg[dAdd(0)] || 0; p.aguaReg[dAdd(0)] = i < cur ? i : i + 1; save(); render(); });
     bindCk(v, p);
   } else if (tab === 'plano') {
     const vis = planosVis(p), ord = [...opc, ...vis.filter(x => !opc.includes(x))];
