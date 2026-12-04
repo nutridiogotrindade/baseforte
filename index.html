@@ -653,7 +653,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796412984"><script src="real.js?v=1796412984" defer></script>
+<meta name="bf-versao" content="1796425540"><script src="real.js?v=1796425540" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2339,8 +2339,10 @@ function hidratTreinoCard(p) {
 const AV = 'À vontade';
 const ehAV = c => !!c && c.m?.[0] === AV;
 const miAV = f => f.m.findIndex(x => x[0] === AV);
-const favs = () => (DB.favAlim = DB.favAlim || []);
-const ehFav = id => (DB.favAlim || []).includes(id);
+// favoritos: do nutricionista (consultório) ou, no app do paciente, do próprio paciente
+const favDono = () => { const r = window.BFR?.ses?.role; return r && r !== 'nutri' ? (DB.pacientes || []).find(x => x.id === window.BFR.ses.pid) || DB : DB; };
+const favs = () => { const o = favDono(); return (o.favAlim = o.favAlim || []); };
+const ehFav = id => favs().includes(id);
 function togFav(id) { const l = favs(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.unshift(id); save(); }
 const nmP = f => /^(Salada|Mix|Vinagrete)/.test(f.n) || f.proprio ? f.n : f.n.split(',')[0];
 const nmD = f => /^(Salada|Mix|Vinagrete)/.test(f.n) || f.proprio ? '' : f.n.split(',').slice(1).join(',').trim();
@@ -2361,9 +2363,20 @@ function alimentoForm(onSave) {
   <label class="full chk"><input type="checkbox" id="aav"> Pode ser prescrito à vontade (verduras e legumes)</label><button class="pri full">Salvar alimento</button></form>`, m => {
     m.querySelector('#fa').onsubmit = e => { e.preventDefault(); const g = id => +String(m.querySelector(id).value).replace(',', '.') || 0;
       const f = {id: 'np' + uid(), n: m.querySelector('#an').value.trim(), c: m.querySelector('#ac').value, src: m.querySelector('#as').value.trim() || 'Cadastrado pelo nutricionista', proprio: true, kcal: g('#akcal'), p: g('#ap'), cho: g('#acho'), l: g('#al'), fib: g('#afib'), na: g('#ana'), ca: 0, fe: 0, k: 0, mg: 0, zn: 0, vc: 0, fos: 0, mn: 0, cu: 0, rae: 0, b1: 0, b2: 0, b6: 0, b3: 0, m: []};
-      const mn = m.querySelector('#amn').value.trim(), mg = g('#amg'); if (mn && mg) f.m.push([mn, mg]); f.m.push(['Grama', 1]); if (m.querySelector('#aav').checked) f.m.push([AV, 80]);
+      const mn = m.querySelector('#amn').value.trim(), mg = g('#amg'); if (mn && mg) f.m.push([mn, mg]); f.m.push(['Grama', 1]); if (m.querySelector('#aav').checked) f.m.push([AV, 0]);
       (DB.alimentosProprios = DB.alimentosProprios || []).push(f); FOODS.push(f); FOODMAP[f.id] = f; favs().includes(f.id) || favs().unshift(f.id); save(); closeModal(); onSave?.(f); };
   });
+}
+
+/* busca do recordatório: favoritos primeiro e estrela para favoritar */
+function bindBuscaRec(s, res, onAdd) {
+  const mostrar = () => { mesclarProprios(); const q = s.value.trim(); let r = q ? searchFoods(q, 30) : favs().map(id => FOODMAP[id]).filter(Boolean);
+    if (q) r = [...r.filter(f => ehFav(f.id)), ...r.filter(f => !ehFav(f.id))].slice(0, 10);
+    res.hidden = !!q && !r.length;
+    res.innerHTML = (q ? '' : `<div class="reshd">${r.length ? 'Favoritos · digite para buscar' : 'Digite para buscar. Toque na ☆ de um alimento para ele aparecer aqui.'}</div>`) + r.map(f => linhaBusca(f).replace(/<small>[^<]*<\/small>/, `<small>${f0(f.kcal)} kcal/100 g</small>`)).join('');
+    res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); const f = FOODMAP[b.dataset.add], cp = f.m.findIndex(x => x[0] === 'Copo 200 ml'); onAdd({fid: f.id, mi: cp >= 0 ? cp : 0, q: 1}); });
+    res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); togFav(b.dataset.fav); mostrar(); }); };
+  s.oninput = mostrar; s.onfocus = mostrar; s.onblur = () => setTimeout(() => res.hidden = true, 200);
 }
 
 let DB = window.BFR.db;
@@ -2554,7 +2567,7 @@ function crm(v) {
   v.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const l = DB.leads.find(x => x.id === b.dataset.mv); l.etapa = +b.dataset.to; save(); render(); });
   v.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { const l = DB.leads.find(x => x.id === b.dataset.cv); pacienteForm({nome: l.atleta, resp: l.resp, tel: l.tel, idade: l.idade}); });
 }
-function modal(html, bind) { $('#modal').innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`; const m = $('#modal .modal'); m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) $('#modal').innerHTML = ''; }; bind && bind(m); const f = m.querySelector('input,select'); f && f.focus(); }
+function modal(html, bind) { $('#modal').innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`; const m = $('#modal .modal'); m.onclick = e => { if (e.target.closest('[data-x]')) $('#modal').innerHTML = ''; }; bind && bind(m); const f = m.querySelector('input,select'); f && f.focus(); }
 const closeModal = () => $('#modal').innerHTML = '';
 function leadForm() {
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Novo lead</h2><button class="ghost sm" data-x>Fechar</button></div><form id="f" class="form">
@@ -3109,9 +3122,9 @@ function plano(t, p) {
 }
 function mealHTML(m, mi) {
   const s = sumItems(m.itens);
-  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · P ${f0(s.p)} · G ${f0(s.l)}</span><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
+  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · P ${f0(s.p)} · G ${f0(s.l)}</span><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
-  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(c.f.n)}">${esc(c.f.n)}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? '~' : ''}${f0(c.g)} g</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
+  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(c.f.n)}">${esc(c.f.n)}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
   <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
@@ -3121,6 +3134,7 @@ function bindMeals(t, p, meals) {
     const m = meals[+sec.dataset.meal];
     sec.querySelectorAll('[data-mf]').forEach(i => i.onchange = () => { m[i.dataset.mf] = i.value; save(); if (i.dataset.mf === 'hora') { meals.sort((a, b) => a.hora.localeCompare(b.hora)); render(); } });
     sec.querySelector('[data-rmm]').onclick = () => { meals.splice(+sec.dataset.meal, 1); save(); render(); };
+    sec.querySelector('[data-dupm]').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.nome = (m.nome || 'Refeição') + ' (cópia)'; meals.splice(+sec.dataset.meal + 1, 0, c); save(); render(); };
     sec.querySelectorAll('[data-it]').forEach(row => {
       const it = m.itens[+row.dataset.it];
       row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; save(); render(); };
@@ -3568,8 +3582,7 @@ function bindRecEditor(el, p, R, redraw) {
     sec.querySelectorAll('[data-im]').forEach(i => i.onchange = () => { m.itens[+i.dataset.im].mi = +i.value; redraw(); });
     sec.querySelectorAll('[data-ix]').forEach(b => b.onclick = () => { m.itens.splice(+b.dataset.ix, 1); redraw(); });
     const s = sec.querySelector('[data-rs]'), res = sec.querySelector('.res');
-    s.oninput = () => { const r = searchFoods(s.value, 10); res.hidden = !r.length; res.innerHTML = r.map(f => `<button type="button" data-add="${f.id}"><span>${esc(f.n)}</span><small>${esc(f.m[0][0])}</small></button>`).join(''); res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); m.itens.push({fid: b.dataset.add, mi: 0, q: 1}); redraw(); setTimeout(() => el.querySelector(`[data-rm="${sec.dataset.rm}"] [data-rs]`)?.focus(), 30); }); };
-    s.onblur = () => setTimeout(() => res.hidden = true, 200); });
+    bindBuscaRec(s, res, item => { m.itens.push(item); redraw(); setTimeout(() => el.querySelector(`[data-rm="${sec.dataset.rm}"] [data-rs]`)?.focus(), 30); }); });
   el.querySelector('[data-addm]').onclick = () => { D.refeicoes.push({nome: 'Outra refeição', hora: '18:00', itens: []}); redraw(); };
 }
 function recNovo(p, tipo, reqId) { const R = {id: uid(), tipo, req: reqId, diaSel: 0}; if (tipo === 'qfa') R.qfa = {}; else { const ont = dAdd(-1); R.dias = tipo === 'r3d' ? [novoDia(ont, atividades(p, ont).length ? 'treino' : 'folga'), novoDia(dAdd(-2), atividades(p, dAdd(-2)).length ? 'treino' : 'folga'), novoDia(addD(segDe(dAdd(0)), -1), 'folga')] : [novoDia(ont, atividades(p, ont).some(a => a.k === 'jogo') ? 'jogo' : atividades(p, ont).length ? 'treino' : 'folga')]; } return R; }
