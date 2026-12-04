@@ -642,6 +642,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .bfresumo{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 6px}.bfresumo span{background:var(--sf2);padding:8px 10px;border-radius:10px;font-size:14px}
 #fh{grid-template-columns:1fr 1fr}details>summary.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;background:#fff;font-weight:500;cursor:pointer;font-size:14px;list-style:none}details>summary::-webkit-details-marker{display:none}
 .bfsem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.bfsem div{background:var(--sf2);border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;display:grid;gap:2px}.bfsem em{font-style:normal;color:var(--pri);font-size:11px}.bfurc{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:4px;font-size:12px;font-weight:600}
+.resrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}.res .resrow>button[data-add]{flex:1;border-bottom:0}.res .favb,.favb{width:auto;flex:0 0 auto;border:0;background:none;font-size:18px;line-height:1;color:var(--mute);cursor:pointer;padding:6px 10px;min-height:0}.favb.on,.favm{color:#c9a227}.reshd{padding:8px 12px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}.linkb{border:0;background:none;color:var(--pri);padding:0;min-height:0;font-size:13px;cursor:pointer;text-decoration:underline}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -651,7 +652,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796409110"><script src="real.js?v=1796409110" defer></script>
+<meta name="bf-versao" content="1796410016"><script src="real.js?v=1796410016" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2302,6 +2303,34 @@ function bindAguaNutri(t, p) {
   const wm = t.querySelector('#wm'), wa = t.querySelector('#wa'); wm.onchange = () => { wa.style.display = wm.value === 'auto' ? 'none' : ''; };
   t.querySelector('#fw').onsubmit = e => { e.preventDefault(); p.aguaModo = wm.value; if (wm.value === 'manual') p.agua = +wa.value || 2000; else p.agua = aguaMeta(p).ml; save(); render(); };
 }
+/* ---------- alimentos: favoritos, "à vontade" e alimentos cadastrados pelo nutricionista ---------- */
+const AV = 'À vontade';
+const ehAV = c => !!c && c.m?.[0] === AV;
+const miAV = f => f.m.findIndex(x => x[0] === AV);
+const favs = () => (DB.favAlim = DB.favAlim || []);
+const ehFav = id => (DB.favAlim || []).includes(id);
+function togFav(id) { const l = favs(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.unshift(id); save(); }
+const nmP = f => /^(Salada|Mix|Vinagrete)/.test(f.n) || f.proprio ? f.n : f.n.split(',')[0];
+const nmD = f => /^(Salada|Mix|Vinagrete)/.test(f.n) || f.proprio ? '' : f.n.split(',').slice(1).join(',').trim();
+function mesclarProprios() { if (!FOODS.length || !DB) return; (DB.alimentosProprios || []).forEach(f => { if (!FOODMAP[f.id]) FOODS.push(f); FOODMAP[f.id] = f; }); }
+function linhaBusca(f) { const on = ehFav(f.id); return `<div class="resrow"><button type="button" data-add="${f.id}"><span>${on ? '<b class="favm">★</b> ' : ''}${esc(f.n)}</span><small>${f0(f.kcal)} kcal/100 g · ${miAV(f) >= 0 ? 'à vontade' : esc(f.m[0][0])}</small></button><button type="button" class="favb${on ? ' on' : ''}" data-fav="${f.id}" aria-label="${on ? 'Tirar dos favoritos' : 'Favoritar'}" title="${on ? 'Tirar dos favoritos' : 'Favoritar'}">${on ? '★' : '☆'}</button></div>`; }
+function listaBusca(q, n = 14) { mesclarProprios(); const r = q ? searchFoods(q, n) : favs().map(id => FOODMAP[id]).filter(Boolean); return q ? [...r.filter(f => ehFav(f.id)), ...r.filter(f => !ehFav(f.id))] : r; }
+function novoItem(f) { const av = miAV(f); return av >= 0 ? {fid: f.id, mi: av, q: 1} : {fid: f.id, mi: 0, q: f.m[0][1] === 1 ? 100 : 1}; }
+function alimentoForm(onSave) {
+  const CATS = [...new Set(FOODS.map(f => f.c))].sort();
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Cadastrar alimento</h2><button class="ghost sm" data-x>Fechar</button></div>
+  <p class="note">Use para cortes ou produtos que não estão na tabela, com os valores do rótulo ou de outra tabela. Valores por 100 g. Fica disponível só para você.</p>
+  <form id="fa" class="form"><label class="full">Nome<input id="an" required placeholder="ex.: Porco, filé mignon, grelhado"></label>
+  <label>Grupo<select id="ac">${CATS.map(c => `<option${c === 'Carnes e derivados' ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Fonte<input id="as" placeholder="ex.: rótulo, USDA, TBCA"></label>
+  <label>Energia (kcal)<input id="akcal" type="number" step="0.1" required></label><label>Proteína (g)<input id="ap" type="number" step="0.1" required></label><label>Carboidrato (g)<input id="acho" type="number" step="0.1" required></label><label>Gordura (g)<input id="al" type="number" step="0.1" required></label><label>Fibra (g)<input id="afib" type="number" step="0.1" value="0"></label><label>Sódio (mg)<input id="ana" type="number" step="1" value="0"></label>
+  <label>Medida caseira<input id="amn" placeholder="ex.: Filé médio"></label><label>Gramas da medida<input id="amg" type="number" step="1" placeholder="ex.: 100"></label>
+  <label class="full chk"><input type="checkbox" id="aav"> Pode ser prescrito à vontade (verduras e legumes)</label><button class="pri full">Salvar alimento</button></form>`, m => {
+    m.querySelector('#fa').onsubmit = e => { e.preventDefault(); const g = id => +String(m.querySelector(id).value).replace(',', '.') || 0;
+      const f = {id: 'np' + uid(), n: m.querySelector('#an').value.trim(), c: m.querySelector('#ac').value, src: m.querySelector('#as').value.trim() || 'Cadastrado pelo nutricionista', proprio: true, kcal: g('#akcal'), p: g('#ap'), cho: g('#acho'), l: g('#al'), fib: g('#afib'), na: g('#ana'), ca: 0, fe: 0, k: 0, mg: 0, zn: 0, vc: 0, fos: 0, mn: 0, cu: 0, rae: 0, b1: 0, b2: 0, b6: 0, b3: 0, m: []};
+      const mn = m.querySelector('#amn').value.trim(), mg = g('#amg'); if (mn && mg) f.m.push([mn, mg]); f.m.push(['Grama', 1]); if (m.querySelector('#aav').checked) f.m.push([AV, 80]);
+      (DB.alimentosProprios = DB.alimentosProprios || []).push(f); FOODS.push(f); FOODMAP[f.id] = f; favs().includes(f.id) || favs().unshift(f.id); save(); closeModal(); onSave?.(f); };
+  });
+}
 
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
@@ -2404,6 +2433,7 @@ function bindViewbar() {
 }
 let LASTH = null;
 function render() {
+  try { mesclarProprios(); } catch (e) {}
   try { (DB.pacientes || []).forEach(p => { if (p.status !== 'Inativo' && aguaAuto(p)) { p.aguaModo = 'auto'; const ml = aguaMeta(p).ml; if (p.agua !== ml) p.agua = ml; } }); } catch (e) { console.warn('agua', e); }
   const hraw = route(), keep = hraw === LASTH, y = scrollY, psY = $('#pside')?.scrollTop || 0, ae = document.activeElement;
   const fk = ae && ae !== document.body ? (ae.dataset?.dk ? `[data-dk="${ae.dataset.dk}"][data-f="${ae.dataset.f}"]${ae.dataset.u ? `[data-u="${ae.dataset.u}"]` : ''}` : ae.id ? '#' + ae.id : null) : null;
@@ -3047,7 +3077,7 @@ function mealHTML(m, mi) {
   const s = sumItems(m.itens);
   return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · P ${f0(s.p)} · G ${f0(s.l)}</span><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
-  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(c.f.n)}">${esc(c.f.n)}</span><input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade"><select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${f0(c.g)} g</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
+  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(c.f.n)}">${esc(c.f.n)}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? '~' : ''}${f0(c.g)} g</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
   <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
@@ -3060,12 +3090,17 @@ function bindMeals(t, p, meals) {
     sec.querySelectorAll('[data-it]').forEach(row => {
       const it = m.itens[+row.dataset.it];
       row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; save(); render(); };
-      row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = nm === 1 ? Math.round(old) : Math.max(0.5, Math.round(old / nm * 2) / 2); save(); render(); };
+      row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = f.m[it.mi][0] === AV ? 1 : nm === 1 ? Math.round(old) : Math.max(0.5, Math.round(old / nm * 2) / 2); save(); render(); };
       row.querySelector('[data-rm]').onclick = () => { m.itens.splice(+row.dataset.it, 1); save(); render(); };
-      row.querySelector('[data-sub]').onclick = () => subs(p, it);
+      row.querySelector('[data-sub]').onclick = () => subs(p, it); row.querySelector('[data-favi]').onclick = () => { togFav(it.fid); render(); };
     });
     const s = sec.querySelector('[data-s]'), res = sec.querySelector('.res');
-    s.oninput = () => { const r = searchFoods(s.value); res.hidden = !r.length; res.innerHTML = r.map(f => `<button type="button" data-add="${f.id}"><span>${esc(f.n)}</span><small>${f0(f.kcal)} kcal/100 g · ${esc(f.m[0][0])}</small></button>`).join(''); res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { m.itens.push({fid: b.dataset.add, mi: 0, q: FOODMAP[b.dataset.add].m[0][1] === 1 ? 100 : 1}); save(); render(); }); };
+    const mostrar = () => { const q = s.value.trim(), r = listaBusca(q); res.hidden = !!q && !r.length;
+      res.innerHTML = (q ? '' : `<div class="reshd">${r.length ? 'Favoritos · digite para buscar' : 'Digite para buscar. Toque na ☆ de um alimento para ele aparecer aqui.'}</div>`) + r.map(linhaBusca).join('') + (q ? `<div class="reshd"><button type="button" class="linkb" data-novo>Não achou? Cadastrar alimento</button></div>` : '');
+      res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); m.itens.push(novoItem(FOODMAP[b.dataset.add])); save(); render(); });
+      res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); togFav(b.dataset.fav); mostrar(); });
+      res.querySelector('[data-novo]') && (res.querySelector('[data-novo]').onmousedown = e => { e.preventDefault(); res.hidden = true; alimentoForm(f => { m.itens.push(novoItem(f)); save(); render(); }); }); };
+    s.oninput = mostrar; s.onfocus = mostrar;
     s.onblur = () => setTimeout(() => res.hidden = true, 200);
   });
 }
@@ -3081,7 +3116,7 @@ function subs(p, it) {
   <div class="scroll"><table><thead><tr><th>Alimento</th><th>Quantidade</th><th class="n">kcal</th><th></th></tr></thead><tbody>${cand.map((s, i) => `<tr><td>${esc(s.x.n)}</td><td>${s.mm[1] === 1 ? s.q + ' g' : String(s.q).replace('.', ',') + ' ' + esc(s.mm[0].toLowerCase()) + ` (${f0(s.g)} g)`}</td><td class="n">${f0(s.kcal)}</td><td><button class="sm" data-sw="${i}">Trocar</button></td></tr>`).join('')}</tbody></table></div><p class="note">No plano do paciente você pode deixar os substitutos visíveis como "opções de troca".</p>`, m => m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const s = cand[+b.dataset.sw]; it.fid = s.x.id; it.mi = 0; it.q = s.q; save(); closeModal(); render(); }));
 }
 function planoPaciente(meals) {
-  return meals.map(m => `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(c.m[0].toLowerCase())} de ${esc(c.f.n.split(',')[0].toLowerCase())}${c.f.n.includes(',') ? ` <span class="note">(${esc(c.f.n.split(',').slice(1).join(',').trim())})</span>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
+  return meals.map(m => `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(c.m[0].toLowerCase())} de ${esc(nmP(c.f).toLowerCase())}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
 }
 
 /* ---------- monitoramento ---------- */
@@ -4463,10 +4498,14 @@ function financeiro(v) {
 
 /* ---------- alimentos ---------- */
 function alimentos(v) {
-  v.innerHTML = `<div class="top"><div><h1>Alimentos e medidas caseiras</h1><p>${FOODS.length} alimentos: TACO (UNICAMP) completa + itens esportivos. Valores por 100 g.</p></div></div>
-  <input id="q" placeholder="Buscar alimento" style="max-width:420px;margin-bottom:14px" value="banana"><div class="card scroll"><table><thead><tr><th>Alimento</th><th>Grupo</th><th class="n">kcal</th><th class="n">CHO</th><th class="n">PTN</th><th class="n">LIP</th><th class="n">Fibra</th><th>Medidas caseiras</th></tr></thead><tbody id="tb"></tbody></table></div>`;
-  const draw = () => { const r = $('#q').value ? searchFoods($('#q').value, 40) : FOODS.slice(0, 40); $('#tb').innerHTML = r.map(f => `<tr><td>${esc(f.n)}</td><td class="note">${esc(f.c)}</td><td class="n">${f0(f.kcal)}</td><td class="n">${f1(f.cho)}</td><td class="n">${f1(f.p)}</td><td class="n">${f1(f.l)}</td><td class="n">${f1(f.fib)}</td><td class="note">${f.m.filter(m => m[1] !== 1).map(m => `${esc(m[0])} ${m[1]} g`).join(' · ') || 'gramas'}</td></tr>`).join(''); };
-  $('#q').oninput = draw; draw();
+  mesclarProprios();
+  v.innerHTML = `<div class="top"><div><h1>Alimentos e medidas caseiras</h1><p>${FOODS.length} alimentos: TACO (UNICAMP) completa, peixes da TBCA (USP), saladas montadas a partir da TACO, itens esportivos e os que você cadastrar. Valores por 100 g.</p></div><button class="pri" id="anovo">Cadastrar alimento</button></div>
+  <div class="row" style="margin-bottom:14px"><input id="q" placeholder="Buscar alimento" style="max-width:420px"><label class="chk"><input type="checkbox" id="sofav"> Só favoritos (${favs().length})</label></div><div class="card scroll"><table><thead><tr><th></th><th>Alimento</th><th>Grupo</th><th class="n">kcal</th><th class="n">CHO</th><th class="n">PTN</th><th class="n">LIP</th><th class="n">Fibra</th><th>Medidas caseiras</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw = () => { const q = $('#q').value.trim(), so = $('#sofav').checked; let r = q ? searchFoods(q, 60) : [...favs().map(id => FOODMAP[id]).filter(Boolean), ...FOODS.filter(f => !ehFav(f.id))];
+    if (so) r = r.filter(f => ehFav(f.id)); r = r.slice(0, 60);
+    $('#tb').innerHTML = r.map(f => `<tr><td><button class="favb${ehFav(f.id) ? ' on' : ''}" data-fv="${f.id}" aria-label="Favoritar">${ehFav(f.id) ? '★' : '☆'}</button></td><td>${esc(f.n)}${f.proprio ? ' <span class="pill">seu</span>' : ''}<div class="note">${esc(f.src || '')}</div></td><td class="note">${esc(f.c)}</td><td class="n">${f0(f.kcal)}</td><td class="n">${f1(f.cho)}</td><td class="n">${f1(f.p)}</td><td class="n">${f1(f.l)}</td><td class="n">${f1(f.fib)}</td><td class="note">${f.m.filter(m => m[1] !== 1 || m[0] === AV).map(m => m[0] === AV ? 'à vontade' : `${esc(m[0])} ${m[1]} g`).join(' · ') || 'gramas'}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Nada encontrado. Use "Cadastrar alimento".</td></tr>';
+    $('#tb').querySelectorAll('[data-fv]').forEach(b => b.onclick = () => { togFav(b.dataset.fv); draw(); $('label.chk[for], #sofav').parentElement && ($('#sofav').parentElement.lastChild.textContent = ` Só favoritos (${favs().length})`); }); };
+  $('#q').oninput = draw; $('#sofav').onchange = draw; $('#anovo').onclick = () => alimentoForm(() => render()); draw();
 }
 
 /* ---------- portal do paciente ---------- */
