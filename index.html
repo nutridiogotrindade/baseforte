@@ -651,7 +651,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796318377"><script src="real.js?v=1796318377" defer></script>
+<meta name="bf-versao" content="1796345517"><script src="real.js?v=1796345517" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2270,9 +2270,10 @@ function aguaMeta(p, d = dAdd(0)) {
   // base: 35 ml/kg a partir de 14 anos; abaixo disso, Holliday-Segar (100/50/20 ml por kg)
   const hs = Math.min(kg, 10) * 100 + Math.max(0, Math.min(kg - 10, 10)) * 50 + Math.max(0, kg - 20) * 20;
   const base = Math.max(1200, Math.min(4500, age >= 14 ? kg * 35 : hs)), regra = age >= 14 ? '35 ml/kg' : 'pela idade e peso';
-  const at = p.atleta ? atividades(p, d) : [], min = at.reduce((a, x) => a + (x.min || 60), 0), sw = taxaSuor(p);
-  const treino = min ? sw.lh * 1000 * min / 60 : 0;
-  return {ml: Math.round((base + treino) / 250) * 250, base: Math.round(base), treino: Math.round(treino), kg, pesoD: pr.d, regra, min, lh: sw.lh, teste: sw.teste, jogo: at.some(x => x.k === 'jogo')};
+  // treino: repõe 75% do suor (o resto vem da comida e das refeições), suor limitado a 0,4–1,0 L/h e no máximo 1,2 L a mais no dia
+  const at = p.atleta ? atividades(p, d) : [], min = at.reduce((a, x) => a + (x.min || 60), 0), sw = taxaSuor(p), lhUso = Math.max(0.4, Math.min(1.0, sw.lh));
+  const treino = min ? Math.min(1200, 0.75 * lhUso * 1000 * min / 60) : 0, teto = age >= 14 ? 4000 : 3000;
+  return {ml: Math.min(teto, Math.round((base + treino) / 250) * 250), limitado: sw.lh > 1.0 || (base + treino) > teto, base: Math.round(base), treino: Math.round(treino), kg, pesoD: pr.d, regra, min, lh: sw.lh, teste: sw.teste, jogo: at.some(x => x.k === 'jogo')};
 }
 const litrosTxt = ml => (ml / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' L';
 function aguaExplica(m, nutri) {
@@ -2294,7 +2295,7 @@ function aguaCardNutri(p) {
   return `<div class="card" style="grid-column:1/-1"><h3 style="margin-top:0">Meta de água</h3>
     <form id="fw" class="row"><select id="wm" style="width:auto"><option value="auto"${auto ? ' selected' : ''}>Automática: peso + treino do dia</option><option value="manual"${auto ? '' : ' selected'}>Fixa</option></select>
     <input id="wa" type="number" step="50" value="${p.agua || 2000}" style="width:120px;${auto ? 'display:none' : ''}" aria-label="ml por dia"><button>Salvar</button></form>
-    ${auto ? `<p class="note">Hoje: <b>${litrosTxt(m.ml)}</b>. ${aguaExplica(m, true)} ${m.semPeso ? '' : `Treino calculado com ${f1(sw.lh)} L/h de suor (${sw.teste ? `média de ${sw.teste} teste${sw.teste > 1 ? 's' : ''} de suor` : 'valor de referência até o primeiro teste de suor'}). Peso de ${dBR(m.pesoD).slice(0, 5)}; muda sozinho a cada peso da semana.`}</p><div class="bfsem">${sem}</div>` : ''}
+    ${auto ? `<p class="note">Hoje: <b>${litrosTxt(m.ml)}</b>. ${aguaExplica(m, true)} ${m.semPeso ? '' : `Suor: ${f1(sw.lh)} L/h (${sw.teste ? `média de ${sw.teste} teste${sw.teste > 1 ? 's' : ''} de suor` : 'referência até o primeiro teste de suor'}); na meta do dia entram 75% do suor (o resto vem da comida), com no máximo 1,2 L pelo treino com teto de ${m.kg && (p.nasc ? ageAt(p.nasc, dAdd(0)) : 30) < 14 ? '3' : '4'} L por dia.${sw.lh > 1.5 ? ' <b>Taxa de suor alta: confira os testes.</b>' : ''} Peso de ${dBR(m.pesoD).slice(0, 5)}; muda sozinho a cada peso da semana.`}</p><div class="bfsem">${sem}</div>` : ''}
     <p class="note" style="margin-top:10px"><b>Cor do xixi (últimos registros):</b> ${ur.length ? ur.map(x => `<span class="bfurc" style="background:${URINA_COR[x.v - 1]}" title="${dBR(x.d)} ${x.h || ''}">${x.v}</span>`).join('') : 'ainda sem registros'}</p></div>`;
 }
 function bindAguaNutri(t, p) {
@@ -4600,7 +4601,10 @@ function portal0(h) {
     $('form#fw') && ($('form#fw').onsubmit = e => { e.preventDefault(); if (!['sono', 'fad', 'est', 'dor'].every(k => val[k])) { $('#ew').textContent = 'Toque em um número nas 4 perguntas.'; return; }
       const hr = $('#whr').value.replace(',', '.'); p.reg.wellness = p.reg.wellness.filter(x => x.d !== hj); p.reg.wellness.push({d: hj, horas: hr ? +hr : null, deitou: $('#wdt').value || null, sono: val.sono, fad: val.fad, est: val.est, dor: val.dor}); RS.edW = null; save(); render(); });
     $('#fp') && ($('#fp').onsubmit = e => { e.preventDefault(); const kg = +String($('#pp').value).replace(',', '.'); if (!kg) return; p.reg.peso = p.reg.peso.filter(x => x.d !== hj); p.reg.peso.push({d: hj, v: kg}); RS.edP = null; save(); render(); });
-    $('#fh') && ($('#fh').onsubmit = e => { e.preventDefault(); const pre = +$('#pre').value, pos = +$('#pos').value; if (!pre || !pos) return;
+    $('#fh') && ($('#fh').onsubmit = e => { e.preventDefault(); const pre = +String($('#pre').value).replace(',', '.'), pos = +String($('#pos').value).replace(',', '.'); if (!pre || !pos) return;
+      const perda = (pre - pos) / pre * 100, lh = ((pre - pos) + (+$('#ing').value / 1000 || 0)) / ((+$('#min').value || 60) / 60), eh = $('#fh .err') || $('#fh').appendChild(Object.assign(document.createElement('p'), {className: 'err full'}));
+      if (pos > pre + 0.3) { eh.textContent = 'O peso depois ficou maior que o de antes. Confira os dois valores.'; return; }
+      if ((perda > 4 || lh > 3) && !$('#fh').dataset.ok) { $('#fh').dataset.ok = 1; eh.textContent = `Isso daria uma perda de ${f1(perda)}% do peso, muito acima do comum. Confira se usou a mesma balança, com o mínimo de roupa, e se o tempo está certo. Se estiver certo, toque em Calcular de novo.`; return; }
       p.reg.hidrat = p.reg.hidrat.filter(x => x.d !== hj); p.reg.hidrat.push({d: hj, pre, pos, ing: +$('#ing').value / 1000, min: +$('#min').value || 60, ur: val.ur || 3}); RS.edH = null; save(); render(); });
   }
 }
