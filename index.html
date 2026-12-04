@@ -653,7 +653,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796425540"><script src="real.js?v=1796425540" defer></script>
+<meta name="bf-versao" content="1796425797"><script src="real.js?v=1796425797" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2349,7 +2349,14 @@ const nmD = f => /^(Salada|Mix|Vinagrete)/.test(f.n) || f.proprio ? '' : f.n.spl
 function mesclarProprios() { if (!FOODS.length || !DB) return; (DB.alimentosProprios || []).forEach(f => { if (!FOODMAP[f.id]) FOODS.push(f); FOODMAP[f.id] = f; }); }
 function linhaBusca(f) { const on = ehFav(f.id); return `<div class="resrow"><button type="button" data-add="${f.id}"><span>${on ? '<b class="favm">★</b> ' : ''}${esc(f.n)}</span><small>${f0(f.kcal)} kcal/100 g · ${miAV(f) >= 0 ? 'à vontade' : esc(f.m[0][0])}</small></button><button type="button" class="favb${on ? ' on' : ''}" data-fav="${f.id}" aria-label="${on ? 'Tirar dos favoritos' : 'Favoritar'}" title="${on ? 'Tirar dos favoritos' : 'Favoritar'}">${on ? '★' : '☆'}</button></div>`; }
 // na prescrição, arroz, feijão, macarrão e carnes aparecem só cozidos/prontos (os crus continuam na tela Alimentos e no recordatório)
-const cruOculto = f => /\b(cru|crua|crus|cruas)\b/i.test(f.n) && !/broto/i.test(f.n) && (/^(Arroz|Feijão|Macarrão|Lasanha)/.test(f.n) || /^(Carnes|Pescados)/.test(f.c));
+// alimentos que só se comem cozidos não aparecem na forma crua em nenhuma busca (os cozidos ficam)
+const cruOculto = f => !f.proprio && /\b(cru|crua|crus|cruas)\b/i.test(f.n) && !/broto/i.test(f.n) && (/^(Arroz|Feijão|Macarrão|Lasanha|Lentilha|Grão-de-bico|Ervilha, seca|Soja|Batata|Mandioca|Inhame|Cará|Ovo, de)/.test(f.n) || /^(Carnes|Pescados)/.test(f.c));
+function diaRefTreino(p) { // dia de referência fixo para o cálculo energético: o próximo treino do calendário (ou o último)
+  if (!p.atleta || !p.period) return null; const md = mdPeriodo(p), W = lastAv(p)?.peso || 60, ds = Object.keys(p.period.dias).sort(), hj = dAdd(0);
+  const ord = [...ds.filter(d => d >= hj), ...ds.filter(d => d < hj).reverse()], cl = d => classeDia(p.period.dias[d], md[d]);
+  const d = ord.find(x => cl(x) === 'treino') || ord.find(x => cl(x) !== 'folga') || ord[0]; if (!d) return null; const dia = p.period.dias[d];
+  return {d: WD[new Date(d + 'T12:00').getDay()], date: d, dia, md: md[d] || '', t: cl(d), exN: exDia(dia, W, false), exG: exDia(dia, W, true)};
+}
 function listaBusca(q, n = 14) { mesclarProprios(); const r = q ? searchFoods(q, 80).filter(f => !cruOculto(f)).slice(0, n) : favs().map(id => FOODMAP[id]).filter(Boolean); return q ? [...r.filter(f => ehFav(f.id)), ...r.filter(f => !ehFav(f.id))] : r; }
 function novoItem(f) { const av = miAV(f), cp = f.m.findIndex(x => x[0] === 'Copo 200 ml'); return av >= 0 ? {fid: f.id, mi: av, q: 1} : cp >= 0 ? {fid: f.id, mi: cp, q: 1} : {fid: f.id, mi: 0, q: f.m[0][1] === 1 ? 100 : 1}; }
 function alimentoForm(onSave) {
@@ -2904,7 +2911,7 @@ function energiaTab(t, p) {
   const B = baseCalc(p); if (!B) { t.innerHTML = '<div class="empty">Registre uma avaliação com peso e estatura primeiro.</div>'; return; }
   const {c, a, age, mlg, x, key, F} = B;
   const tipos = p.atleta ? Object.keys(TIPOS) : ['folga'];
-  const e0 = energia(p, p.atleta ? (p.micro.find(m => m.t === 'treino') ? 'treino' : p.micro[0]?.t || 'treino') : 'folga');
+  const ref = diaRefTreino(p), e0 = ref ? energia(p, ref.t, ref) : energia(p, p.atleta ? (p.micro.find(m => m.t === 'treino') ? 'treino' : p.micro[0]?.t || 'treino') : 'folga');
   const fora = k => age < FORM[k].idade[0] || age > FORM[k].idade[1];
   const comp = Object.entries(FORM).filter(([k, f]) => f.tipo === 'tmb' && !k.startsWith('manual') && (!f.mlg || mlg)).map(([k, f]) => [k, f.f(x, c)]).sort((p1, p2) => p2[1] - p1[1]);
   const cmx = Math.max(...comp.map(v => v[1]));
@@ -2933,10 +2940,10 @@ function energiaTab(t, p) {
    <h3 style="margin-top:20px">${F.tipo === 'tmb' ? '4' : '3'}. Ajustes</h3>
    <div class="form"><label>Meta de peso (kg)<input id="vp" type="number" step="0.1" value="${c.venta?.peso || ''}" placeholder="sem meta"></label><label>Prazo (semanas)<input id="vs" type="number" value="${c.venta?.semanas || 12}"></label><label>Adicional (kcal/dia)<input id="cx" type="number" value="${c.extra || 0}"></label>${age < 18 && !F.cresc ? `<label class="chk full"><input type="checkbox" id="ccr" ${c.cresc ? 'checked' : ''}>Custo de crescimento (+25 kcal)</label>` : ''}</div></div>
   <div class="grid" style="align-content:start">
-   <div class="card eres"><h3>Resultado</h3><div class="enums"><div><span>${F.tipo === 'tmb' ? 'TMB' : 'Fórmula'}</span><b>${e0.tmb != null ? f0(e0.tmb) : '–'}</b><small>${F.tipo === 'tmb' ? 'kcal/dia' : 'gasto total direto'}</small></div><div><span>GET${p.atleta ? ' em dia de treino' : ''}</span><b>${f0(e0.get)}</b><small>${f1(e0.get / a.peso)} kcal/kg</small></div><div class="hi"><span>Meta</span><b>${f0(e0.get + e0.venta)}</b><small>${e0.venta ? `${e0.venta > 0 ? '+' : ''}${f0(e0.venta)} kcal/dia para ${f1(c.venta.peso)} kg` : 'sem ajuste de peso'}</small></div></div>
+   <div class="card eres"><h3>Resultado</h3><div class="enums"><div><span>${F.tipo === 'tmb' ? 'TMB' : 'Fórmula'}</span><b>${e0.tmb != null ? f0(e0.tmb) : '–'}</b><small>${F.tipo === 'tmb' ? 'kcal/dia' : 'gasto total direto'}</small></div><div><span>GET${p.atleta ? (ref ? (ref.t === 'folga' ? ' (sem treino marcado)' : ` no treino de ${dBR(ref.date).slice(0, 5)}`) : ' em dia de treino') : ''}</span><b>${f0(e0.get)}</b><small>${f1(e0.get / a.peso)} kcal/kg</small></div><div class="hi"><span>Meta</span><b>${f0(e0.get + e0.venta)}</b><small>${e0.venta ? `${e0.venta > 0 ? '+' : ''}${f0(e0.venta)} kcal/dia para ${f1(c.venta.peso)} kg` : 'sem ajuste de peso'}</small></div></div>
    <p class="note" style="margin:12px 0 0">${F.tipo === 'get' ? `${esc(F.nome)}${key === 'nasem' || key === 'eer' ? ` · categoria ${NIVEIS.find(n => n[0] === c.nivelEER)[1].toLowerCase()}` : ''}: média de ${f0(e0.base)} kcal/dia${p.atleta && Math.round(e0.get - e0.base) ? `, ${e0.get > e0.base ? '+' : ''}${f0(e0.get - e0.base)} kcal no dia de treino pela diferença de carga` : ''}.` : ''}${F.tipo === 'get' ? '<span hidden>' : ''}${esc(F.nome)}${e0.naf ? ` × FA ${String(e0.naf).replace('.', ',')}` : ''}${e0.eta ? ` × ETA ${String(e0.eta).replace('.', ',')}` : ''}${e0.ex ? ` + atividade ${f0(e0.ex)} kcal` : ''}${e0.cresc ? ' + crescimento 25 kcal' : ''}${c.extra ? ` + ${f0(c.extra)} kcal` : ''}.${F.tipo === 'get' ? '</span>' : ''}</p>
    ${p.atleta && e0.ea != null ? `<div class="ea ${eaCls(e0.ea)}"><b>Disponibilidade energética: ${f1(e0.ea)} kcal/kg MLG</b><span>${e0.ea < 30 ? 'Baixa. Risco de RED-S: prejuízo de crescimento, ossos, hormônios e rendimento.' : e0.ea < 45 ? 'Abaixo do ideal. Bom para ajuste fino, não para fase de crescimento.' : 'Adequada (45 kcal/kg MLG ou mais).'}</span></div>` : ''}
-   <div class="row" style="margin-top:14px"><button class="pri" id="csv">Salvar cálculo</button><span class="note" id="cmsg"></span></div></div>
+   <div class="row" style="margin-top:14px"><button class="pri" id="csv">Salvar cálculo</button><span class="note" id="cmsg">${p.calcHist?.length ? `Último salvo em ${dBR(p.calcHist[p.calcHist.length - 1].d)}: GET ${f0(p.calcHist[p.calcHist.length - 1].get)} kcal, ${esc(p.calcHist[p.calcHist.length - 1].formula)}.` : ''}</span></div>${ref ? `<p class="note" style="margin-top:10px">Com a periodização montada, o GET acima usa ${ref.t === 'folga' ? 'um dia sem treino, porque ainda não há treino marcado no calendário' : `o treino de ${dBR(ref.date).slice(0, 5)} (${esc(resumoDia(ref.dia))})`}. Ele só muda quando você muda a avaliação, a fórmula, a atividade ou esse treino. As calorias de cada dia ficam na Periodização nutricional.</p>` : ''}</div>
    ${F.tipo === 'tmb' ? `<div class="card"><h3>Comparar fórmulas de TMB</h3><p class="note" style="margin-top:-6px">Toque numa fórmula para usá-la. Passe o mouse em "evitar" para ver o motivo.</p>${comp.sort((u, v2) => (v2[0] === R.best) - (u[0] === R.best) || R.alts.includes(v2[0]) - R.alts.includes(u[0])).map(([k, v]) => `<button class="frow ${k === key ? 'on' : ''}" data-fk="${k}" title="${esc(R.avoid[k] || '')}"><span>${FORM[k].nome} ${tag(k)}</span><div class="ftrk"><i style="width:${v / cmx * 100}%"></i></div><b>${f0(v)}</b></button>`).join('')}</div>` : ''}
    ${age < 19 ? (() => { const gs = [['nasem', FORM.nasem.f(x, c)], ['faotee', FORM.faotee.f(x, c)], ['eer', FORM.eer.f(x, c)]]; const mx = Math.max(...gs.map(g2 => g2[1])); return `<div class="card"><h3>Comparar gasto total para crianças e adolescentes</h3><p class="note" style="margin-top:-6px">Já com o adicional de crescimento de ${p.sexo === 'M' ? 'meninos' : 'meninas'}. Toque para usar.</p>${gs.map(([k, v]) => `<button class="frow ${k === key ? 'on' : ''}" data-fk="${k}"><span>${FORM[k].nome} ${tag(k)}</span><div class="ftrk"><i style="width:${v / mx * 100}%"></i></div><b>${f0(v)}</b></button>`).join('')}<p class="note">Valores de média diária${p.atleta ? '; no atleta o sistema distribui pelos tipos de dia' : ''}.</p></div>`; })() : ''}
    ${(p.calcHist || []).length ? `<div class="card"><h3>Cálculos salvos</h3>${p.calcHist.slice().reverse().map(h => `<div class="lrow row" style="justify-content:space-between"><span><b>${dBR(h.d)}</b> · ${esc(h.formula)}</span><span class="note">GET ${f0(h.get)} · meta ${f0(h.meta)} kcal</span></div>`).join('')}</div>` : ''}
@@ -3039,7 +3046,7 @@ function painelNut(p, rows, W) {
 function periodizacao(t, p) {
   if (!p.atleta) { t.innerHTML = '<div class="empty">A periodização do treino é usada para atletas.</div>'; return; }
   const pad = () => ageAt(p.nasc, TODAY) < 12 ? PADRAO_KIDS : PADRAO;
-  if (!p.period) { t.innerHTML = `<div class="empty"><p>Nenhuma periodização ainda.</p><button class="pri" id="pnew">Criar 4 semanas a partir desta segunda</button></div>`; $('#pnew').onclick = () => { p.period = criaPeriodo(segDe(dAdd(0)), 4, pad()); save(); render(); }; return; }
+  if (!p.period) { t.innerHTML = `<div class="empty"><p>Nenhuma periodização ainda.</p><button class="pri" id="pnew">Criar 4 semanas em branco a partir desta segunda</button></div>`; $('#pnew').onclick = () => { p.period = criaPeriodo(segDe(dAdd(0)), 4, Array.from({length: 7}, () => ({tipo: 'descanso'}))); save(); render(); }; return; }
   const P = p.period, md = mdPeriodo(p), w0 = segDe(P.inicio), sel = semanaSel(p);
   const semanas = []; for (let w = w0; w <= P.fim; w = addD(w, 7)) semanas.push(w);
   const ws = Array.from({length: 7}, (_, i) => P.dias[addD(sel, i)]);
@@ -3060,7 +3067,7 @@ function periodizacao(t, p) {
   t.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => editaDia(p, b.dataset.dt));
   $('#ppad').onclick = () => { Object.keys(P.dias).forEach(d => P.dias[d] = JSON.parse(JSON.stringify(pad()[(new Date(d + 'T12:00').getDay() + 6) % 7]))); save(); render(); };
   $('#pcopy').onclick = () => { const base = Array.from({length: 7}, (_, i) => P.dias[addD(sel, i)]); Object.keys(P.dias).forEach(d => { const k = (new Date(d + 'T12:00').getDay() + 6) % 7; if (base[k]) P.dias[d] = JSON.parse(JSON.stringify(base[k])); }); save(); render(); };
-  const ajusta = () => { const i0 = $('#pi').value, f1_ = $('#pf').value; if (!i0 || !f1_ || f1_ < i0) return; const nd = {}; for (let d = i0; d <= f1_; d = addD(d, 1)) nd[d] = P.dias[d] || JSON.parse(JSON.stringify(pad()[(new Date(d + 'T12:00').getDay() + 6) % 7])); P.inicio = i0; P.fim = f1_; P.dias = nd; save(); render(); };
+  const ajusta = () => { const i0 = $('#pi').value, f1_ = $('#pf').value; if (!i0 || !f1_ || f1_ < i0) return; const nd = {}; for (let d = i0; d <= f1_; d = addD(d, 1)) nd[d] = P.dias[d] || {tipo: 'descanso'}; P.inicio = i0; P.fim = f1_; P.dias = nd; save(); render(); };
   $('#pi').onchange = ajusta; $('#pf').onchange = ajusta;
 }
 function editaDia(p, date) {
@@ -3128,7 +3135,7 @@ function mealHTML(m, mi) {
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
   <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
-function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean); if (!ws.length) return []; return FOODS.filter(f => { const s = norm(f.n); return ws.every(w => s.includes(w)); }).sort((a, b) => (norm(a.n).startsWith(ws[0]) ? 0 : 1) - (norm(b.n).startsWith(ws[0]) ? 0 : 1) || a.n.length - b.n.length).slice(0, n); }
+function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean); if (!ws.length) return []; return FOODS.filter(f => { if (cruOculto(f)) return false; const s = norm(f.n); return ws.every(w => s.includes(w)); }).sort((a, b) => (norm(a.n).startsWith(ws[0]) ? 0 : 1) - (norm(b.n).startsWith(ws[0]) ? 0 : 1) || a.n.length - b.n.length).slice(0, n); }
 function bindMeals(t, p, meals) {
   t.querySelectorAll('.meal').forEach(sec => {
     const m = meals[+sec.dataset.meal];
@@ -3462,7 +3469,7 @@ const POSQ = [['sens', 'Como você se sente agora, depois do treino?', ['destru�
 function atividades(p, d) {
   const dia = p.period?.dias?.[d];
   if (dia) { if (dia.tipo === 'jogo') return [{k: 'jogo', nome: 'Jogo', min: dia.min || 70, hora: dia.hora}]; if (dia.tipo === 'treino') return (dia.sessoes || []).map(s => ({k: s.k, nome: SESS[s.k]?.nome || 'Treino', min: s.min || SESS[s.k]?.min || 60, hora: dia.hora})); return []; }
-  if (!p.atleta || !p.micro) return []; const t = p.micro[wdi(d)]?.t; return t === 'jogo' ? [{k: 'jogo', nome: 'Jogo', min: 70}] : ['treino', 'md1'].includes(t) ? [{k: 'campo', nome: 'Treino', min: t === 'md1' ? 60 : 90}] : [];
+  return []; // sem dia marcado no calendário da periodização, não há treino
 }
 const sessReg = (p, d, i) => ((p.sess || {})[d] || [])[i] || {};
 const prontidao = pre => pre && pre.en != null ? Math.round(avg(PREQ.map(([k, , , b]) => pre[k] == null ? null : (b > 0 ? pre[k] - 1 : 5 - pre[k]) / 4 * 100)) - (pre.comeu === 0 ? 10 : 0)) : null;
@@ -4548,7 +4555,7 @@ function alimentos(v) {
   mesclarProprios();
   v.innerHTML = `<div class="top"><div><h1>Alimentos e medidas caseiras</h1><p>${FOODS.length} alimentos: TACO (UNICAMP) completa, peixes da TBCA (USP), saladas montadas a partir da TACO, itens esportivos e os que você cadastrar. Valores por 100 g.</p></div><button class="pri" id="anovo">Cadastrar alimento</button></div>
   <div class="row" style="margin-bottom:14px"><input id="q" placeholder="Buscar alimento" style="max-width:420px"><label class="chk"><input type="checkbox" id="sofav"> Só favoritos (${favs().length})</label></div><div class="card scroll"><table><thead><tr><th></th><th>Alimento</th><th>Grupo</th><th class="n">kcal</th><th class="n">CHO</th><th class="n">PTN</th><th class="n">LIP</th><th class="n">Fibra</th><th>Medidas caseiras</th></tr></thead><tbody id="tb"></tbody></table></div>`;
-  const draw = () => { const q = $('#q').value.trim(), so = $('#sofav').checked; let r = q ? searchFoods(q, 60) : [...favs().map(id => FOODMAP[id]).filter(Boolean), ...FOODS.filter(f => !ehFav(f.id))];
+  const draw = () => { const q = $('#q').value.trim(), so = $('#sofav').checked; let r = q ? searchFoods(q, 60) : [...favs().map(id => FOODMAP[id]).filter(Boolean), ...FOODS.filter(f => !ehFav(f.id) && !cruOculto(f))];
     if (so) r = r.filter(f => ehFav(f.id)); r = r.slice(0, 60);
     $('#tb').innerHTML = r.map(f => `<tr><td><button class="favb${ehFav(f.id) ? ' on' : ''}" data-fv="${f.id}" aria-label="Favoritar">${ehFav(f.id) ? '★' : '☆'}</button></td><td>${esc(f.n)}${f.proprio ? ' <span class="pill">seu</span>' : ''}<div class="note">${esc(f.src || '')}</div></td><td class="note">${esc(f.c)}</td><td class="n">${f0(f.kcal)}</td><td class="n">${f1(f.cho)}</td><td class="n">${f1(f.p)}</td><td class="n">${f1(f.l)}</td><td class="n">${f1(f.fib)}</td><td class="note">${f.m.filter(m => m[1] !== 1 || m[0] === AV).map(m => m[0] === AV ? 'à vontade' : `${esc(m[0])} ${m[1]} g`).join(' · ') || 'gramas'}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Nada encontrado. Use "Cadastrar alimento".</td></tr>';
     $('#tb').querySelectorAll('[data-fv]').forEach(b => b.onclick = () => { togFav(b.dataset.fv); draw(); $('label.chk[for], #sofav').parentElement && ($('#sofav').parentElement.lastChild.textContent = ` Só favoritos (${favs().length})`); }); };
