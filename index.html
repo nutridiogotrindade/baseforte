@@ -646,6 +646,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .resrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}.res .resrow>button[data-add]{flex:1;border-bottom:0}.res .favb,.favb{width:auto;flex:0 0 auto;border:0;background:none;font-size:18px;line-height:1;color:var(--mute);cursor:pointer;padding:6px 10px;min-height:0}.favb.on,.favm{color:#c9a227}.reshd{padding:8px 12px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}.linkb{border:0;background:none;color:var(--pri);padding:0;min-height:0;font-size:13px;cursor:pointer;text-decoration:underline}
 .sesd{grid-column:1/-1;display:grid;grid-template-columns:120px 90px minmax(0,1fr);gap:8px;align-items:end}.sesd .note{padding-bottom:8px}.sesadd{display:flex;flex-wrap:wrap;gap:6px}.sesc{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:6px 10px!important;font-size:14px;cursor:pointer}
 .res .resrow{display:flex;flex-direction:row;align-items:stretch}.res .resrow>button[data-add]{flex:1 1 auto;min-width:0;width:auto;display:flex;flex-direction:column;align-items:flex-start}.res .resrow>button[data-add] span{white-space:normal;word-break:normal}.res .resrow>.favb{flex:0 0 44px;width:44px;align-items:center;justify-content:center}
+.ptncard{border-top:1px solid var(--line);margin-top:12px}.ptncard select{margin:4px 0 8px}.ctab{width:100%;font-size:13px;border-collapse:collapse}.ctab td,.ctab th{padding:4px 2px;border-bottom:1px solid var(--line)}.ctab th{font-weight:500;color:var(--mute);font-size:12px}.ctab .n{text-align:right;white-space:nowrap}.pill.r{background:#fde8e8;color:#b91c1c}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -655,7 +656,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796596826"><script src="real.js?v=1796596826" defer></script>
+<meta name="bf-versao" content="1796597710"><script src="real.js?v=1796597710" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -998,10 +999,10 @@ function energia(p, tipo, dia) {
   if (!dia && p.atleta && p.micro?.[0]?.date !== undefined) dia = p.micro.find(m => m.t === tipo);
   const t = p.atleta ? TIPOS[tipo] : null;
   // gasto do exercício: atletas pelo tipo do dia; demais pela média semanal das atividades
-  const exD = dia ? dia.exN : t ? (t.met ? (t.met - 1) * a.peso * t.min / 60 : 0) : c.atividades.reduce((s2, x) => s2 + (x.met - 1) * a.peso * x.min / 60 * x.dias / 7, 0);
+  const exD = dia ? dia.exN : t ? (t.met ? (t.met - 1) * a.peso * t.min / 60 : 0) : (!p.atleta && p.period && temTreino(p) ? perMedia(p, a.peso, false) : c.atividades.reduce((s2, x) => s2 + (x.met - 1) * a.peso * x.min / 60 * x.dias / 7, 0));
   let tmbV = F.tipo === 'tmb' ? val : null, get, naf = null;
   let exCalc = exD;
-  if (c.metodo === 'diogo') { const met = t ? t.met : null, h = t ? t.min / 60 : 0; exCalc = dia ? (c.metLiq ? dia.exN : dia.exG) : t ? (met ? (c.metLiq ? met - 1 : met) * a.peso * h : 0) : c.atividades.reduce((s2, x) => s2 + (c.metLiq ? x.met - 1 : x.met) * a.peso * x.min / 60 * x.dias / 7, 0); }
+  if (c.metodo === 'diogo') { const met = t ? t.met : null, h = t ? t.min / 60 : 0; exCalc = dia ? (c.metLiq ? dia.exN : dia.exG) : t ? (met ? (c.metLiq ? met - 1 : met) * a.peso * h : 0) : (!p.atleta && p.period && temTreino(p) ? perMedia(p, a.peso, !c.metLiq) : c.atividades.reduce((s2, x) => s2 + (c.metLiq ? x.met - 1 : x.met) * a.peso * x.min / 60 * x.dias / 7, 0)); }
   if (F.tipo === 'get') { get = val; if (p.atleta && t && p.micro.length && !['bolso', 'manualGET'].includes(B.key)) { const exOf = m => m.exN !== undefined ? m.exN : (TIPOS[m.t].met ? (TIPOS[m.t].met - 1) * a.peso * TIPOS[m.t].min / 60 : 0); const media = p.micro.reduce((s2, d) => s2 + exOf(d), 0) / p.micro.length; get = val + exD - media; } }
   else if (c.metodo === 'fa') { get = val * c.fa; naf = c.fa; }
   else if (c.metodo === 'diogo') { get = val * c.fa * (c.eta || 1) + exCalc; naf = c.fa; }
@@ -2245,7 +2246,7 @@ function agendaPush(p) {
       at(hhmmDesl(h, -60), a.k === 'jogo' ? 'Dia de jogo!' : 'Antes do treino', 'Como você está chegando hoje? Responda no app em 20 segundos.', `#portal-sess-${d}-${j}-pre`, 'pre' + j);
       at(hhmmDesl(h, (a.min || 90) + 30), a.k === 'jogo' ? 'Como foi o jogo?' : 'Como foi o treino?', 'Marque o esforço (Borg) e como você terminou.', `#portal-sess-${d}-${j}-pos`, 'pos' + j); });
     if (N.agua) { const am = aguaMeta(p, d).ml; AGUA_HORAS.forEach((h, j) => at(h, 'Hora da água', `Sua meta de hoje é ${(am / 1000).toLocaleString('pt-BR')} L. Beba um copo agora e marque no app.`, '#portal-hoje', 'agua' + j, {tipo: 'agua', d, meta: am, parte: (j + 1) / AGUA_HORAS.length})); }
-    if (N.agua && p.atleta) {
+    if (N.agua && temTreino(p)) {
       hidratPlano(p, d).forEach((x, j) => { if (!x.hora) return; const gar = (x.dur / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1});
         at(x.h4, x.jogo ? 'Hidratação pré-jogo' : 'Hidratação pré-treino', `Beba ${x.pre} ml de água agora, aos poucos. ${x.jogo ? 'Jogo' : 'Treino'} às ${x.hora}.`, '#portal-hoje', 'hid4-' + j);
         at(x.h2, 'Como está a cor do xixi?', `Olhe e marque no app. Se estiver escuro (4 ou mais), beba mais ${x.extra} ml agora. Leve ${gar} L para o ${x.nome}.`, '#portal-hoje', 'hid2-' + j, {tipo: 'hid2', d, ml: x.extra, gar, nome: x.nome}); });
@@ -2284,7 +2285,7 @@ function aguaMeta(p, d = dAdd(0)) {
   const hs = Math.min(kg, 10) * 100 + Math.max(0, Math.min(kg - 10, 10)) * 50 + Math.max(0, kg - 20) * 20;
   const base = Math.max(1200, Math.min(4500, age >= 14 ? kg * 35 : hs)), regra = age >= 14 ? '35 ml/kg' : 'pela idade e peso';
   // treino: repõe 75% do suor (o resto vem da comida e das refeições), suor limitado a 0,4–1,0 L/h e no máximo 1,2 L a mais no dia
-  const at = p.atleta ? atividades(p, d) : [], min = at.reduce((a, x) => a + (x.min || 60), 0), sw = taxaSuor(p), lhUso = Math.max(0.4, Math.min(1.0, sw.lh));
+  const at = temTreino(p) ? atividades(p, d) : [], min = at.reduce((a, x) => a + (x.min || 60), 0), sw = taxaSuor(p), lhUso = Math.max(0.4, Math.min(1.0, sw.lh));
   const treino = min ? Math.min(1200, 0.75 * lhUso * 1000 * min / 60) : 0, teto = age >= 14 ? 4000 : 3000;
   return {ml: Math.min(teto, Math.round((base + treino) / 250) * 250), limitado: sw.lh > 1.0 || (base + treino) > teto, base: Math.round(base), treino: Math.round(treino), kg, pesoD: pr.d, regra, min, lh: sw.lh, teste: sw.teste, jogo: at.some(x => x.k === 'jogo')};
 }
@@ -2322,7 +2323,7 @@ function bindAguaNutri(t, p) {
    Durante: 150–250 ml a cada 15–20 min. Depois: 1,5 L para cada kg perdido (ou 500 ml na primeira hora, se não se pesou). */
 const r50 = v => Math.max(100, Math.round(v / 50) * 50);
 function hidratPlano(p, d = dAdd(0)) {
-  const pr = pesoRef(p); if (!p.atleta || !pr) return [];
+  const pr = pesoRef(p); if (!temTreino(p) || !pr) return [];
   return atividades(p, d).map(a => {
     const hora = a.hora || p.horaTreino || null, kg = pr.v, jogo = a.k === 'jogo', min = a.min || 60;
     const h4 = hora ? hhmmDesl(hora, -240) : null, h2 = hora ? hhmmDesl(hora, -120) : null;
@@ -2331,7 +2332,7 @@ function hidratPlano(p, d = dAdd(0)) {
   });
 }
 function hidratTreinoCard(p) {
-  const L = hidratPlano(p); if (!L.length) return p.atleta ? '<p class="note" style="margin:10px 0 0">Hoje não tem treino, então a meta é só a do peso.</p>' : '';
+  const L = hidratPlano(p); if (!L.length) return temTreino(p) ? '<p class="note" style="margin:10px 0 0">Hoje não tem treino, então a meta é só a do peso.</p>' : '';
   const u = urinaHoje(p);
   return L.map(x => `<div class="bfhid"><p style="margin:12px 0 6px"><b>Hidratação para o ${x.nome}${x.hora ? ` das ${x.hora}` : ''}</b></p>
     ${x.hora ? '' : '<p class="note">Sem horário definido: siga a ordem abaixo contando a partir do horário do treino.</p>'}
@@ -2407,11 +2408,12 @@ function metVel(k, kmh) {
   for (let i = 1; i < T.length; i++) if (kmh <= T[i][0]) { const [a, ma] = T[i - 1], [b, mb] = T[i]; return Math.round((ma + (mb - ma) * (kmh - a) / (b - a)) * 10) / 10; }
 }
 function sessAtualizaMet(z) { if (MET_VEL[z.k] && z.dist > 0 && z.min > 0) z.met = metVel(z.k, z.dist / 1000 / (z.min / 60)); }
+let ESPPREF = null;
 function sessHTML(d) {
   const sel = d.sessoes || [], vel = z => f1(z.dist / 1000 / (z.min / 60));
   return `<div class="sesl">${sel.map(z => { const x = SESS[z.k]; if (!x) return ''; return `<div class="sesr on" style="--c:${x.cor}"><label class="chk"><input type="checkbox" data-sk="${z.k}" checked>${x.nome}</label><label>min<input type="number" data-sm="${z.k}" value="${z.min || ''}"></label><label>MET<input type="number" step="0.1" data-se="${z.k}" value="${z.met || x.met}"></label>
     ${MET_VEL[z.k] ? `<div class="sesd"><label>Distância <span class="note">(opcional)</span><input type="number" step="0.1" min="0" data-sd="${z.k}" value="${z.dist ? (z.un === 'm' ? z.dist : +(z.dist / 1000).toFixed(2)) : ''}"></label><label>Unidade<select data-su="${z.k}"><option value="km"${z.un !== 'm' ? ' selected' : ''}>km</option><option value="m"${z.un === 'm' ? ' selected' : ''}>m</option></select></label><span class="note">${z.dist && z.min ? `≈ ${vel(z)} km/h, MET ${String(z.met).replace('.', ',')} pela velocidade` : 'Com distância e minutos, o MET é calculado pela velocidade.'}</span></div>` : ''}</div>`; }).join('')}</div>
-    <p class="note" style="margin:12px 0 6px">${sel.length ? 'Adicionar outra atividade' : 'Marque as atividades do dia'}</p><div class="sesadd">${Object.entries(SESS).filter(([k]) => !sel.some(z => z.k === k)).map(([k, x]) => `<label class="chk sesc" style="--c:${x.cor}"><input type="checkbox" data-sk="${k}">${x.nome}</label>`).join('')}</div>`;
+    <p class="note" style="margin:12px 0 6px">${sel.length ? 'Adicionar outra atividade' : 'Marque as atividades do dia'}</p><div class="sesadd">${Object.entries(SESS).filter(([k]) => !sel.some(z => z.k === k)).sort((a, b) => (b[0] === ESPPREF) - (a[0] === ESPPREF)).map(([k, x]) => `<label class="chk sesc" style="--c:${x.cor}"><input type="checkbox" data-sk="${k}">${x.nome}</label>`).join('')}</div>`;
 }
 function sessBind(m, d, draw) {
   const z = k => (d.sessoes || []).find(y => y.k === k);
@@ -2420,6 +2422,65 @@ function sessBind(m, d, draw) {
   m.querySelectorAll('[data-se]').forEach(i => i.onchange = () => { const y = z(i.dataset.se); if (y) y.met = +String(i.value).replace(',', '.'); });
   m.querySelectorAll('[data-sd],[data-su]').forEach(i => i.onchange = () => { const k = i.dataset.sd || i.dataset.su, y = z(k); if (!y) return; const v = +String(m.querySelector(`[data-sd="${k}"]`).value).replace(',', '.'); y.un = m.querySelector(`[data-su="${k}"]`).value; y.dist = v > 0 ? v * (y.un === 'm' ? 1 : 1000) : null; if (!y.dist) y.met = SESS[k].met; sessAtualizaMet(y); draw(m); });
 }
+
+/* ---------- proteína por refeição (alvo por objetivo) ----------
+   Ganho de massa e perda de gordura: ~0,4 g/kg por refeição (Schoenfeld & Aragon, JISSN 2018).
+   Rendimento e adolescentes: ~0,3 g/kg (ISSN, Jäger et al. 2017: 0,25 g/kg ou 20–40 g por refeição).
+   "Muito abaixo" = menos que o mínimo da faixa numa refeição principal (250 kcal ou mais). */
+const PTN_REF = {hipertrofia: [0.4, 0.25, 'ganho de massa muscular'], emagrecimento: [0.4, 0.25, 'perda de gordura'], performance: [0.3, 0.2, 'rendimento esportivo'], crescimento: [0.3, 0.2, 'crescimento e rendimento'], manutencao: [0.25, 0.15, 'saúde']};
+let PTNCTX = null;
+const gkTxt = v => v.toFixed(2).replace('.', ',');
+function ptnRef(p) { const age = p.nasc ? ageAt(p.nasc, TODAY) : 30, o = objDe(p, age), r = PTN_REF[o] || PTN_REF.manutencao; return {alvo: r[0], min: r[1], nome: r[2], peso: lastAv(p)?.peso || 60}; }
+function ptnNivel(s, R) { const gk = s.p / R.peso, princ = s.kcal >= 250; return gk >= R.alvo ? 'g' : (gk >= R.min || !princ) ? 'o' : 'r'; }
+function ptnPill(s) { if (!PTNCTX || !s || s.kcal < 1) return ''; const gk = s.p / PTNCTX.peso, n = ptnNivel(s, PTNCTX);
+  return `<span class="pill ${n}" title="Alvo para ${PTNCTX.nome}: ${gkTxt(PTNCTX.alvo)} g/kg por refeição (${f0(PTNCTX.alvo * PTNCTX.peso)} g)">${f0(s.p)} g PTN · ${gkTxt(gk)} g/kg${n === 'r' ? ' · muito abaixo' : ''}</span>`; }
+function ptnCard(p, meals) {
+  const R = ptnRef(p), L = meals.filter(m => m.itens.length).map(m => ({m, s: sumItems(m.itens)})); if (!L.length) return '';
+  const baixo = L.filter(x => ptnNivel(x.s, R) === 'r');
+  return `<div class="ptncard ${baixo.length ? 'r' : ''}"><h3 style="margin:14px 0 6px">Proteína por refeição</h3>
+    <p class="note" style="margin:0 0 6px">Alvo para ${R.nome}: <b>${gkTxt(R.alvo)} g/kg</b> por refeição (≈ ${f0(R.alvo * R.peso)} g).</p>
+    ${L.map(({m, s}) => { const n = ptnNivel(s, R); return `<div class="row" style="justify-content:space-between;gap:6px;margin:3px 0"><span class="note" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nome)}</span><span class="pill ${n}">${f0(s.p)} g · ${gkTxt(s.p / R.peso)}</span></div>`; }).join('')}
+    ${baixo.length ? `<p class="note" style="color:var(--r);margin:6px 0 0"><b>${baixo.length === 1 ? '1 refeição principal muito abaixo' : baixo.length + ' refeições principais muito abaixo'}</b> do mínimo de ${gkTxt(R.min)} g/kg.</p>` : ''}
+    <p class="note" style="margin:6px 0 0;font-size:11px">Referências: Schoenfeld &amp; Aragon, J Int Soc Sports Nutr, 2018; Jäger et al. (ISSN), J Int Soc Sports Nutr, 2017. Muda conforme o objetivo escolhido no Cálculo energético.</p></div>`;
+}
+
+/* ---------- comparar o plano com um recordatório ---------- */
+function recsComp(p) { return (p.recs || []).filter(r => r.tipo !== 'qfa').map(r => ({r, a: recAnalise(p, r)})).filter(x => x.a).sort((a, b) => (b.r.d || b.r.env || '').localeCompare(a.r.d || a.r.env || '')); }
+function compTabela(a, tot, paciente) {
+  const L = [['Calorias', 'kcal', ' kcal', 0], ['Carboidrato', 'cho', ' g', 0], ['Proteína', 'p', ' g', 0], ['Gordura', 'l', ' g', 0], ['Fibras', 'fib', ' g', 0]];
+  const dif = (x, y, u) => { const d = y - x; return `<b style="color:${Math.abs(d) < 1 ? 'var(--mute)' : d > 0 ? 'var(--g, #15803d)' : 'var(--r)'}">${d > 0 ? '+' : ''}${f0(d)}${u}</b>`; };
+  return `<table class="ctab"><thead><tr><th></th><th class="n">${paciente ? 'Você comia' : 'Recordatório'}</th><th class="n">${paciente ? 'Plano novo' : 'Plano'}</th><th class="n">Mudança</th></tr></thead><tbody>
+    ${L.map(([n, k, u]) => `<tr><td>${n}</td><td class="n">${f0(a.t[k] || 0)}${u}</td><td class="n">${f0(tot[k] || 0)}${u}</td><td class="n">${dif(a.t[k] || 0, tot[k] || 0, u)}</td></tr>`).join('')}</tbody></table>`;
+}
+function compCard(p, pl, tot) {
+  const L = recsComp(p);
+  if (!L.length) return `<div class="ptncard"><h3 style="margin:14px 0 6px">Comparar com recordatório</h3><p class="note">Nenhum recordatório respondido ainda.</p></div>`;
+  const sel = L.find(x => x.r.id === pl.compRec) || L[0];
+  return `<div class="ptncard"><h3 style="margin:14px 0 6px">Comparar com recordatório</h3>
+    <select id="crsel" aria-label="Recordatório para comparar">${L.map(x => `<option value="${x.r.id}" ${x === sel ? 'selected' : ''}>${esc(RECT[x.r.tipo]?.nome || 'Recordatório')} · ${dBR(x.r.d || x.r.env)}</option>`).join('')}</select>
+    ${compTabela(sel.a, tot)}
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="crpac" ${pl.compPac ? 'checked' : ''}> Mostrar essa comparação ao paciente no app</label></div>`;
+}
+function bindCompCard(t, p, pl) {
+  const s = t.querySelector('#crsel'); s && (s.onchange = () => { pl.compRec = s.value; save(); render(); });
+  const c = t.querySelector('#crpac'); c && (c.onchange = () => { pl.compPac = c.checked; if (c.checked && !pl.compRec) pl.compRec = recsComp(p)[0]?.r.id; save(); render(); });
+}
+function compPaciente(p, pl) {
+  if (!pl?.compPac) return ''; const L = recsComp(p), sel = L.find(x => x.r.id === pl.compRec) || L[0]; if (!sel) return '';
+  const tot = dayTotal(pl.refeicoes), dk = tot.kcal - sel.a.t.kcal;
+  return `<div class="card" style="margin-bottom:12px"><h3>O que mudou na sua alimentação</h3><p class="note">Comparando com o que você contou no recordatório de ${dBR(sel.r.d || sel.r.env)}. ${Math.abs(dk) < 50 ? 'As calorias ficaram parecidas; o que muda é a distribuição.' : dk > 0 ? `O plano tem ${f0(dk)} kcal a mais por dia.` : `O plano tem ${f0(-dk)} kcal a menos por dia.`}</p>${compTabela(sel.a, tot, true)}</div>`;
+}
+
+/* ---------- esporte de quem não é jogador de futebol ---------- */
+const ESPORTES = () => [['nenhum', 'Nenhuma atividade regular'], ...Object.entries(SESS).filter(([k]) => !['fisico', 'tatico', 'campo'].includes(k)).map(([k, x]) => [k, x.nome]), ['outro', 'Outro esporte ou atividade']];
+const temTreino = p => !!(p.atleta || (p.esporte && p.esporte !== 'nenhum'));
+function perMedia(p, W, gross) { // gasto médio por dia do exercício na semana escolhida da periodização (não atletas)
+  const w = semanaSel(p); let s2 = 0; for (let i = 0; i < 7; i++) s2 += exDia(p.period.dias[addD(w, i)], W, gross); return s2 / 7;
+}
+
+function espSelHTML(p) { if (p.atleta) return '';
+  return `<div class="card" style="margin-bottom:14px;padding:12px 16px"><div class="row" style="gap:10px;align-items:center"><b>Esporte ou atividade principal</b><select id="pesp" style="width:auto">${ESPORTES().map(([k, n]) => `<option value="${k}" ${(p.esporte || 'nenhum') === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${p.esporte === 'outro' ? `<input id="pespn" placeholder="Qual? Ex.: handebol" value="${esc(p.esporteNome || '')}" style="max-width:240px">` : ''}</div><p class="note" style="margin:6px 0 0">Ao marcar um dia de treino, esta atividade aparece primeiro. Os minutos e o MET de cada dia entram no cálculo energético, na meta de água e na hidratação.</p></div>`; }
+function bindEsp(t, p) { const s = t.querySelector('#pesp'); s && (s.onchange = () => { p.esporte = s.value; save(); render(); }); const n = t.querySelector('#pespn'); n && (n.onchange = () => { p.esporteNome = n.value; save(); }); }
 
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
@@ -2622,13 +2683,14 @@ function pacienteForm(pre = {}) {
   const ano = pre.idade ? TODAY.getFullYear() - pre.idade : '';
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Novo paciente</h2><button class="ghost sm" data-x>Fechar</button></div><form id="f" class="form">
   <label class="full">Nome completo<input id="n" required value="${esc(pre.nome || '')}"></label><label>Nascimento<input id="d" type="date" required value="${ano ? ano + '-01-01' : ''}"></label><label>Sexo<select id="s"><option value="M">Masculino</option><option value="F">Feminino</option></select></label>
-  <label>Atleta de futebol?<select id="at"><option value="1">Sim</option><option value="0">Não</option></select></label><label>Modalidade<select id="mo"><option>Campo</option><option>Futsal</option><option>Society</option><option>Outra</option></select></label><label>Clube<input id="c"></label><label>Posição<select id="po"><option></option>${['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'].map(x => `<option>${x}</option>`).join('')}</select></label>
+  <label>Atleta de futebol?<select id="at"><option value="1">Sim</option><option value="0">Não</option></select></label><label id="lesp" style="display:none">Esporte ou atividade<select id="esp">${ESPORTES().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label><label>Modalidade<select id="mo"><option>Campo</option><option>Futsal</option><option>Society</option><option>Outra</option></select></label><label>Clube<input id="c"></label><label>Posição<select id="po"><option></option>${['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'].map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Responsável (se menor)<input id="r" value="${esc(pre.resp || '')}"></label><label>WhatsApp<input id="t" value="${esc(pre.tel || '')}"></label><label>E-mail de acesso<input id="e" type="email" required></label>
   <p class="note full">Ao cadastrar, o login é criado e a senha provisória aparece aqui para você enviar pelo WhatsApp. No primeiro acesso o paciente troca a senha. Peso, estatura e demais medidas entram na primeira avaliação.</p><button class="pri full">Cadastrar e enviar acesso</button></form>`, m => {
+    { const at = m.querySelector('#at'), le = m.querySelector('#lesp'); at.onchange = () => { const fut = at.value === '1'; le.style.display = fut ? 'none' : ''; ['mo', 'c', 'po'].forEach(i => m.querySelector('#' + i).closest('label').style.display = fut ? '' : 'none'); }; }
     m.querySelector('#f').onsubmit = e => {
       e.preventDefault(); const g = id => m.querySelector('#' + id).value; const id = 'p' + uid();
       if (DB.pacientes.some(p => (p.email || '').toLowerCase() === g('e').trim().toLowerCase())) { alertBox('Este e-mail já está em uso por outro paciente.'); return; }
-      DB.pacientes.push({id, nome: g('n'), nasc: g('d'), sexo: g('s'), atleta: g('at') === '1', modalidade: g('mo'), clube: g('c'), posicao: g('po'), tel: g('t'), responsavel: g('r') ? {nome: g('r'), tel: g('t'), email: ''} : null, email: g('e'), objetivo: '', tags: [], status: 'Ativo',
+      DB.pacientes.push({id, nome: g('n'), nasc: g('d'), sexo: g('s'), atleta: g('at') === '1', esporte: g('at') === '1' ? 'futebol' : g('esp'), modalidade: g('mo'), clube: g('c'), posicao: g('po'), tel: g('t'), responsavel: g('r') ? {nome: g('r'), tel: g('t'), email: ''} : null, email: g('e'), objetivo: '', tags: [], status: 'Ativo',
         avaliacoes: [],
         micro: [{d: 'Seg', t: 'treino'}, {d: 'Ter', t: 'treino'}, {d: 'Qua', t: 'treino'}, {d: 'Qui', t: 'treino'}, {d: 'Sex', t: 'md1'}, {d: 'Sáb', t: 'jogo'}, {d: 'Dom', t: 'folga'}], planos: [{id: uid(), liberado: false, nome: 'Plano 1', tipos: [g('at') === '1' ? 'treino' : 'folga'], refeicoes: []}], reg: {wellness: [], hidrat: [], peso: []}, fotos: [], avisos: [], lembretes: {wellness: true, peso: true, hidrat: g('at') === '1', fotos: true}, agua: 2000, aguaReg: {}, habitos: [], checks: {}, suplementos: [], supl: [], metas2: [], ci: {}, resg: [], forms: ['adesao', 'sono', 'gi', 'satisf'].map(f => ({fid: f, ativo: true, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)})), resp: [], contrato: {pacote: 'Acompanhamento 3 meses', inicio: dAdd(0), fim: dAdd(90)}, orientacoes: [], exames: [], anamnese: {}, notas: [], fin: []});
       save(); const np = DB.pacientes.find(x => x.id === id), cd = m.querySelector('.card'), abrir = () => { closeModal(); go('p-' + id + '-resumo'); };
@@ -2672,7 +2734,7 @@ function paciente(v, pid, tab) {
   syncMicro(p);
   const age = ageAt(p.nasc, TODAY);
   const cnt = {diario: (p.fotos || []).filter(pendente).length, exames: exAlertas(p).length, acesso: p.fin.filter(f => !f.pago).length + (contrato(p).ok && !(contrato(p).dias <= 7) ? 0 : 1), suplementacao: (p.supl || []).filter(x => x.status === 'rascunho').length, prescricoes: (p.resg || []).filter(r => r.st === 'pendente').length};
-  const groups = PGR.map(([g, it]) => [g, it.filter(([k]) => (age < 19 || k !== 'crescimento') && (p.atleta || !['periodizacao', 'viagens', 'desempenho', 'lesoes'].includes(k)) && (p.sexo === 'F' || k !== 'ciclo'))]);
+  const groups = PGR.map(([g, it]) => [g, it.filter(([k]) => (age < 19 || k !== 'crescimento') && (p.atleta || !['viagens', 'desempenho', 'lesoes'].includes(k)) && (p.sexo === 'F' || k !== 'ciclo'))]);
   const cur = groups.flatMap(g => g[1]).find(x => x[0] === tab) || ['resumo', 'Resumo'];
   const meta = p.atleta ? `${esc(catBase(p))} · ${esc(p.posicao)}` : 'Não atleta';
   v.innerHTML = `<div class="pwrap"><aside class="pside" id="pside">
@@ -3079,9 +3141,10 @@ function painelNut(p, rows, W) {
 }
 /* ---------- periodização do treino ---------- */
 function periodizacao(t, p) {
-  if (!p.atleta) { t.innerHTML = '<div class="empty">A periodização do treino é usada para atletas.</div>'; return; }
+  const espSel = espSelHTML(p);
+  if (!p.atleta && !temTreino(p)) { t.innerHTML = espSel + '<div class="empty">Escolha acima o esporte ou a atividade do paciente para montar a periodização do treino.</div>'; bindEsp(t, p); return; }
   const pad = () => ageAt(p.nasc, TODAY) < 12 ? PADRAO_KIDS : PADRAO;
-  if (!p.period) { t.innerHTML = `<div class="empty"><p>Nenhuma periodização ainda.</p><button class="pri" id="pnew">Criar 4 semanas em branco a partir desta segunda</button></div>`; $('#pnew').onclick = () => { p.period = criaPeriodo(segDe(dAdd(0)), 4, Array.from({length: 7}, () => ({tipo: 'descanso'}))); save(); render(); }; return; }
+  if (!p.period) { t.innerHTML = `<div class="empty"><p>Nenhuma periodização ainda.</p><button class="pri" id="pnew">Criar 4 semanas em branco a partir desta segunda</button></div>`; if (!p.atleta) { t.insertAdjacentHTML('afterbegin', espSel); bindEsp(t, p); } $('#pnew').onclick = () => { p.period = criaPeriodo(segDe(dAdd(0)), 4, Array.from({length: 7}, () => ({tipo: 'descanso'}))); save(); render(); }; return; }
   const P = p.period, md = mdPeriodo(p), w0 = segDe(P.inicio), sel = semanaSel(p);
   const semanas = []; for (let w = w0; w <= P.fim; w = addD(w, 7)) semanas.push(w);
   const ws = Array.from({length: 7}, (_, i) => P.dias[addD(sel, i)]);
@@ -3098,7 +3161,7 @@ function periodizacao(t, p) {
    <div class="card"><h3>Como o sistema usa isso</h3><p class="note" style="margin-top:0">O MD de cada dia sai sozinho da distância até o jogo mais próximo. A carga do dia e os minutos de cada treino entram no cálculo energético, na periodização nutricional e no plano alimentar que o atleta vê no app.</p>
    <table><tbody>${[['Jogo', 'MD', 'jogo'], ['Véspera', 'MD-1', 'md1'], ['Treino', 'MD-4 a MD-2, mais de 45 min de treino', 'treino'], ['Regenerativo', 'MD+1 ou até 45 min de treino', 'leve'], ['Descanso', 'sem treino', 'folga']].map(([n, r, k]) => `<tr><td><span class="mdb ${k}">${n}</span></td><td class="note">${r}</td></tr>`).join('')}</tbody></table>
    <p class="note">MET padrão: academia 5, físico 8, tático 5, campo 7 e jogo 10 (Compêndio de Atividades Físicas). Dá para mudar em cada dia.</p></div></div>`;
-  bindSemNav(t, p);
+  bindSemNav(t, p); if (!p.atleta) { t.insertAdjacentHTML('afterbegin', espSel); bindEsp(t, p); }
   t.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => editaDia(p, b.dataset.dt));
   $('#plimpa').onclick = () => modal(`<h2 style="margin-bottom:8px">Limpar a periodização?</h2><p class="note">Todos os dias de ${dBR(P.inicio)} a ${dBR(P.fim)} ficam sem nada (descanso). As datas de início e fim continuam.</p><div class="row" style="margin-top:12px"><button class="pri danger" id="plok">Limpar todos os dias</button><button class="ghost" data-x>Cancelar</button></div>`, m => { m.querySelector('#plok').onclick = () => { Object.keys(P.dias).forEach(d => P.dias[d] = {tipo: 'descanso'}); save(); closeModal(); render(); }; });
   $('#ppad').onclick = () => { Object.keys(P.dias).forEach(d => P.dias[d] = JSON.parse(JSON.stringify(pad()[(new Date(d + 'T12:00').getDay() + 6) % 7]))); save(); render(); };
@@ -3106,7 +3169,7 @@ function periodizacao(t, p) {
   const ajusta = () => { const i0 = $('#pi').value, f1_ = $('#pf').value; if (!i0 || !f1_ || f1_ < i0) return; const nd = {}; for (let d = i0; d <= f1_; d = addD(d, 1)) nd[d] = P.dias[d] || {tipo: 'descanso'}; P.inicio = i0; P.fim = f1_; P.dias = nd; save(); render(); };
   $('#pi').onchange = ajusta; $('#pf').onchange = ajusta;
 }
-function editaDia(p, date) {
+function editaDia(p, date) { ESPPREF = p.atleta ? null : p.esporte;
   const d = JSON.parse(JSON.stringify(p.period.dias[date] || {tipo: 'descanso'}));
   const draw = m => {
     m.querySelector('#ed').innerHTML = `<div class="row seg" id="etp">${[['treino', 'Treino'], ['jogo', 'Jogo'], ['descanso', 'Descanso']].map(([k, n]) => `<button type="button" class="${d.tipo === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div>
@@ -3132,7 +3195,7 @@ function plano(t, p) {
   const pls = p.planos;
   if (!pls.length) { t.innerHTML = '<div class="empty"><p>Nenhum plano ainda.</p><button class="pri" id="np">Criar primeiro plano</button></div>'; $('#np').onclick = () => { pls.push({id: uid(), nome: 'Plano 1', tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: []}); save(); render(); }; return; }
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id;
-  const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
+  PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
   const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = planAlertas(p, pl, en, tot), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.liberado ? '' : ' <small class="pill">rascunho</small>'}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
@@ -3145,8 +3208,8 @@ function plano(t, p) {
   ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f1(v) + ' g/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f1(v) + ' g/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
   ${bar(tot.fib, DRIK.fib[4][siA], 'Fibras', v => f0(v) + ' g')}${bar(tot.ca, DRIK.ca[4][siA], 'Cálcio', v => f0(v) + ' mg')}${bar(tot.fe, DRIK.fe[4][siA], 'Ferro', v => f1(v) + ' mg')}${bar(pmA.vitc || 0, DRIK.vitc[4][siA], 'Vitamina C', v => f0(v) + ' mg')}${bar(pmA.mg || 0, DRIK.mg[4][siA], 'Magnésio', v => f0(v) + ' mg')}
   ${meals.some(m => m.itens.length) ? `<button class="asal ${al.some(a => a.nivel === 'r') ? 'r' : al.length ? 'o' : 'g'}" id="asal">${al.length ? `<b>${al.length}</b> ${al.length === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}: ${al.slice(0, 2).map(a => a.titulo.toLowerCase()).join(', ')}${al.length > 2 ? '…' : ''}` : '✓ Macros e micros dentro das referências'}</button>` : ''}
-  <p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${balaoHTML(p, pl, al)}`;
-  if (innerWidth < 1000) $('#pg').style.gridTemplateColumns = 'minmax(0,1fr)';
+  ${ptnCard(p, meals)}${compCard(p, pl, tot)}<p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${balaoHTML(p, pl, al)}`;
+  if (innerWidth < 1000) $('#pg').style.gridTemplateColumns = 'minmax(0,1fr)'; bindCompCard(t, p, pl);
   t.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { PLDAY[p.id] = b.dataset.pl; render(); });
   $('#pn').onchange = e => { pl.nome = e.target.value || 'Sem nome'; save(); render(); };
   $('#plib').onchange = e => { pl.liberado = e.target.checked; if (pl.liberado) pl.libEm = dAdd(0); save(); render(); };
@@ -3163,7 +3226,7 @@ function plano(t, p) {
 }
 function mealHTML(m, mi) {
   const s = sumItems(m.itens);
-  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · P ${f0(s.p)} · G ${f0(s.l)}</span><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
+  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · G ${f0(s.l)}</span>${ptnPill(s)}<button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
   ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
@@ -3606,7 +3669,7 @@ function recEditorHTML(p, R, nutri) {
   return `${R.tipo === 'r3d' ? `<div class="row seg" style="margin-bottom:12px">${R.dias.map((x, i) => `<button type="button" data-rd="${i}" class="${i === di ? 'on' : ''}">Dia ${i + 1}${x.refeicoes.some(m => m.itens.length) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
    <div class="rdh"><label class="inl">Que dia você vai contar<input type="date" data-rdd value="${D.d}" max="${dAdd(0)}"></label><label class="inl">Nesse dia teve<select data-rdt><option value="treino" ${D.tipo === 'treino' ? 'selected' : ''}>Treino</option><option value="jogo" ${D.tipo === 'jogo' ? 'selected' : ''}>Jogo</option><option value="folga" ${D.tipo === 'folga' ? 'selected' : ''}>Folga</option></select></label></div>
    <p class="rtip">Conte tudo, na ordem do dia: bebidas, beliscos, molhos, açúcar no café, o que comeu na escola e no treino. Use as medidas de casa (colher, copo, fatia).</p>
-   ${D.refeicoes.map((m, mi) => { const s = sumItems(m.itens); return `<div class="rmeal ${m.itens.length ? 'on' : ''}" data-rm="${mi}"><div class="rmh"><input type="time" value="${m.hora}" data-rh aria-label="Horário"><input value="${esc(m.nome)}" data-rn aria-label="Refeição" class="rmn">${nutri && m.itens.length ? `<span class="note">${f0(s.kcal)} kcal · ${f0(s.p)} g PTN</span>` : `<span class="note">${m.itens.length ? m.itens.length + ' item(ns)' : 'não comeu'}</span>`}</div>
+   ${D.refeicoes.map((m, mi) => { const s = sumItems(m.itens); return `<div class="rmeal ${m.itens.length ? 'on' : ''}" data-rm="${mi}"><div class="rmh"><input type="time" value="${m.hora}" data-rh aria-label="Horário"><input value="${esc(m.nome)}" data-rn aria-label="Refeição" class="rmn">${nutri && m.itens.length ? `<span class="note">${f0(s.kcal)} kcal · ${f0(s.p)} g PTN</span>` : `<span class="note">${m.itens.length ? m.itens.length + ' item(ns)' : 'não comeu'}</span>`}${m.itens.length ? '<button type="button" class="sm ghost" data-rdup aria-label="Duplicar refeição">Duplicar</button>' : ''}</div>
      ${m.itens.map((it, ii) => { const f = FOODMAP[it.fid]; return f ? `<div class="ritem"><span>${esc(nomeA(f))}</span><input type="number" step="0.5" min="0" value="${it.q}" data-iq="${ii}" aria-label="Quantidade" style="width:64px"><select data-im="${ii}" aria-label="Medida">${f.m.map((mm, j) => `<option value="${j}" ${it.mi === j ? 'selected' : ''}>${esc(mm[0])}</option>`).join('')}</select>${nutri ? `<span class="note">${f0(itemCalc(it).kcal)} kcal</span>` : ''}<button type="button" class="sm ghost danger" data-ix="${ii}" aria-label="Tirar">×</button></div>` : ''; }).join('')}
      <div class="rsrch"><input placeholder="+ adicionar alimento ou bebida" data-rs aria-label="Buscar alimento"><div class="res" hidden></div></div></div>`; }).join('')}
    <button type="button" class="sm" data-addm>+ Outra refeição</button>`;
@@ -3617,7 +3680,7 @@ function bindRecEditor(el, p, R, redraw) {
   const D = R.dias[R.diaSel || 0];
   el.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { R.diaSel = +b.dataset.rd; redraw(); });
   const dd = el.querySelector('[data-rdd]'); dd.onchange = () => { D.d = dd.value; }; el.querySelector('[data-rdt]').onchange = e => { D.tipo = e.target.value; };
-  el.querySelectorAll('[data-rm]').forEach(sec => { const m = D.refeicoes[+sec.dataset.rm];
+  el.querySelectorAll('[data-rm]').forEach(sec => { const m = D.refeicoes[+sec.dataset.rm]; const dp = sec.querySelector('[data-rdup]'); dp && (dp.onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.nome = (m.nome || 'Refeição') + ' (cópia)'; D.refeicoes.splice(+sec.dataset.rm + 1, 0, c); redraw(); });
     sec.querySelector('[data-rh]').onchange = e => { m.hora = e.target.value; }; sec.querySelector('[data-rn]').onchange = e => { m.nome = e.target.value; };
     sec.querySelectorAll('[data-iq]').forEach(i => i.onchange = () => { m.itens[+i.dataset.iq].q = +i.value || 0; redraw(); });
     sec.querySelectorAll('[data-im]').forEach(i => i.onchange = () => { m.itens[+i.dataset.im].mi = +i.value; redraw(); });
@@ -4654,7 +4717,7 @@ function portal0(h) {
     v.innerHTML = `<div class="top"><div><h1>Meu plano</h1><p>${opc.length > 1 ? `${opc.length} opções para hoje. Escolha uma e siga até o fim do dia.` : 'Siga o cardápio do tipo de dia.'}</p></div></div>
     <div class="row seg" style="margin-bottom:14px">${[['card', 'Cardápio'], ['compras', 'Lista de compras'], ['ori', 'Orientações'], ['sup', 'Suplementos']].map(([k, n]) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${n}</button>`).join('')}</div>
     ${sub === 'card' || sub === 'compras' ? `<div class="plans" style="margin-bottom:16px">${ord.map(x => `<button class="plan ${x.id === sel.id ? 'on' : ''}" data-d="${x.id}"><b>${esc(x.nome)}</b><span>${opc.includes(x) ? 'opção para hoje' : x.tipos.map(k => tipoNome(p, k)).join(', ')}</span></button>`).join('')}</div>` : ''}
-    ${sub === 'card' ? planoPaciente(sel.refeicoes) : sub === 'compras' ? `<p class="note">Quantidades para 7 dias seguindo "${esc(sel.nome)}". Marque o que já comprou.</p>${compras()}` : sub === 'ori' ? (p.orientacoes || []).map(o => `<div class="card" style="margin-bottom:12px"><h3>${esc(o.titulo)}</h3><p style="margin:0">${esc(o.t)}</p></div>`).join('') || '<div class="empty">Sem orientações.</div>' : (contrato(p).ok ? suplPaciente(p) : '<div class="empty">Seus suplementos ficam disponíveis de novo quando o acompanhamento for renovado.</div>')}
+    ${sub === 'card' ? compPaciente(p, sel) + planoPaciente(sel.refeicoes) : sub === 'compras' ? `<p class="note">Quantidades para 7 dias seguindo "${esc(sel.nome)}". Marque o que já comprou.</p>${compras()}` : sub === 'ori' ? (p.orientacoes || []).map(o => `<div class="card" style="margin-bottom:12px"><h3>${esc(o.titulo)}</h3><p style="margin:0">${esc(o.t)}</p></div>`).join('') || '<div class="empty">Sem orientações.</div>' : (contrato(p).ok ? suplPaciente(p) : '<div class="empty">Seus suplementos ficam disponíveis de novo quando o acompanhamento for renovado.</div>')}
     <p class="note">Dúvidas sobre trocas? Fale com o Diogo no WhatsApp (32) 99126-0661.</p>`;
     v.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { PLDAY.portal = b.dataset.d; render(); });
     v.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { PSUB = b.dataset.sub; render(); });
