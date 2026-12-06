@@ -644,6 +644,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .bfhidl{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}.bfhidl b{display:inline-block;min-width:64px}.pill.o{background:#fff1e0;color:#b45309}
 .bfsem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.bfsem div{background:var(--sf2);border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;display:grid;gap:2px}.bfsem em{font-style:normal;color:var(--pri);font-size:11px}.bfurc{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:4px;font-size:12px;font-weight:600}
 .resrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}.res .resrow>button[data-add]{flex:1;border-bottom:0}.res .favb,.favb{width:auto;flex:0 0 auto;border:0;background:none;font-size:18px;line-height:1;color:var(--mute);cursor:pointer;padding:6px 10px;min-height:0}.favb.on,.favm{color:#c9a227}.reshd{padding:8px 12px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}.linkb{border:0;background:none;color:var(--pri);padding:0;min-height:0;font-size:13px;cursor:pointer;text-decoration:underline}
+.sesd{grid-column:1/-1;display:grid;grid-template-columns:120px 90px minmax(0,1fr);gap:8px;align-items:end}.sesd .note{padding-bottom:8px}.sesadd{display:flex;flex-wrap:wrap;gap:6px}.sesc{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:6px 10px!important;font-size:14px;cursor:pointer}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -653,7 +654,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796594843"><script src="real.js?v=1796594843" defer></script>
+<meta name="bf-versao" content="1796596017"><script src="real.js?v=1796596017" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -813,7 +814,7 @@ const TIPOS = {
 };
 /* ---------- periodização ---------- */
 const SESS = {academia: {nome: 'Musculação', met: 5, min: 60, cor: '#8b5cf6'}, fisico: {nome: 'Físico (futebol)', met: 8, min: 60, cor: '#f59e0b'}, tatico: {nome: 'Tático (futebol)', met: 5, min: 60, cor: '#10b981'}, campo: {nome: 'Campo (futebol)', met: 7, min: 90, cor: '#1d4ed8'},
-  funcional: {nome: 'Funcional', met: 6, min: 50, cor: '#0ea5e9'}, crossfit: {nome: 'CrossFit', met: 8, min: 60, cor: '#dc2626'}, hyrox: {nome: 'Hyrox', met: 8, min: 60, cor: '#b45309'}, corrida: {nome: 'Corrida (~10 km/h)', met: 9.8, min: 40, cor: '#16a34a'}, caminhada: {nome: 'Caminhada rápida', met: 4.3, min: 45, cor: '#65a30d'},
+  funcional: {nome: 'Funcional', met: 6, min: 50, cor: '#0ea5e9'}, crossfit: {nome: 'CrossFit', met: 8, min: 60, cor: '#dc2626'}, hyrox: {nome: 'Hyrox', met: 8, min: 60, cor: '#b45309'}, corrida: {nome: 'Corrida', met: 9.8, min: 40, cor: '#16a34a'}, caminhada: {nome: 'Caminhada rápida', met: 4.3, min: 45, cor: '#65a30d'},
   bike: {nome: 'Bike / spinning', met: 7, min: 45, cor: '#0891b2'}, natacao: {nome: 'Natação', met: 5.8, min: 45, cor: '#2563eb'}, futsal: {nome: 'Futsal / futebol recreativo', met: 7, min: 60, cor: '#4f46e5'}, lutas: {nome: 'Lutas (judô, jiu-jitsu)', met: 10.3, min: 60, cor: '#7c2d12'},
   danca: {nome: 'Dança / aeróbica', met: 7.3, min: 50, cor: '#db2777'}, tenis: {nome: 'Tênis / beach tennis', met: 7.3, min: 60, cor: '#ca8a04'}, basquete: {nome: 'Basquete', met: 6.5, min: 60, cor: '#ea580c'}, volei: {nome: 'Vôlei', met: 4, min: 60, cor: '#9333ea'}, pilates: {nome: 'Pilates', met: 3, min: 50, cor: '#a78bfa'}, yoga: {nome: 'Yoga', met: 2.5, min: 60, cor: '#94a3b8'}};
 const dISO = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10); };
@@ -2389,6 +2390,33 @@ function bindBuscaRec(s, res, onAdd) {
   s.oninput = mostrar; s.onfocus = mostrar; s.onblur = () => setTimeout(() => res.hidden = true, 200);
 }
 
+/* ---------- atividades aeróbicas: MET pela velocidade (Compêndio de Atividades Físicas, interpolado) ---------- */
+const MET_VEL = {
+  corrida: [[6.4, 6.0], [8.0, 8.3], [8.4, 9.0], [9.7, 9.8], [10.8, 10.5], [11.3, 11.0], [12.1, 11.5], [12.9, 11.8], [13.8, 12.3], [14.5, 12.8], [16.1, 14.5], [17.7, 16.0], [19.3, 19.0]],
+  caminhada: [[3.2, 2.8], [4.0, 3.0], [4.8, 3.5], [5.6, 4.3], [6.4, 5.0], [7.2, 7.0], [8.0, 8.3]],
+  bike: [[12, 4.0], [17.6, 6.8], [20.9, 8.0], [24.1, 10.0], [28.1, 12.0], [32.2, 15.8]],
+  natacao: [[1.8, 5.8], [2.4, 5.8], [3.0, 9.8], [4.0, 9.8]]
+};
+function metVel(k, kmh) {
+  const T = MET_VEL[k]; if (!T || !(kmh > 0)) return null;
+  if (kmh <= T[0][0]) return T[0][1]; if (kmh >= T[T.length - 1][0]) return T[T.length - 1][1];
+  for (let i = 1; i < T.length; i++) if (kmh <= T[i][0]) { const [a, ma] = T[i - 1], [b, mb] = T[i]; return Math.round((ma + (mb - ma) * (kmh - a) / (b - a)) * 10) / 10; }
+}
+function sessAtualizaMet(z) { if (MET_VEL[z.k] && z.dist > 0 && z.min > 0) z.met = metVel(z.k, z.dist / 1000 / (z.min / 60)); }
+function sessHTML(d) {
+  const sel = d.sessoes || [], vel = z => f1(z.dist / 1000 / (z.min / 60));
+  return `<div class="sesl">${sel.map(z => { const x = SESS[z.k]; if (!x) return ''; return `<div class="sesr on" style="--c:${x.cor}"><label class="chk"><input type="checkbox" data-sk="${z.k}" checked>${x.nome}</label><label>min<input type="number" data-sm="${z.k}" value="${z.min || ''}"></label><label>MET<input type="number" step="0.1" data-se="${z.k}" value="${z.met || x.met}"></label>
+    ${MET_VEL[z.k] ? `<div class="sesd"><label>Distância <span class="note">(opcional)</span><input type="number" step="0.1" min="0" data-sd="${z.k}" value="${z.dist ? (z.un === 'm' ? z.dist : +(z.dist / 1000).toFixed(2)) : ''}"></label><label>Unidade<select data-su="${z.k}"><option value="km"${z.un !== 'm' ? ' selected' : ''}>km</option><option value="m"${z.un === 'm' ? ' selected' : ''}>m</option></select></label><span class="note">${z.dist && z.min ? `≈ ${vel(z)} km/h, MET ${String(z.met).replace('.', ',')} pela velocidade` : 'Com distância e minutos, o MET é calculado pela velocidade.'}</span></div>` : ''}</div>`; }).join('')}</div>
+    <p class="note" style="margin:12px 0 6px">${sel.length ? 'Adicionar outra atividade' : 'Marque as atividades do dia'}</p><div class="sesadd">${Object.entries(SESS).filter(([k]) => !sel.some(z => z.k === k)).map(([k, x]) => `<label class="chk sesc" style="--c:${x.cor}"><input type="checkbox" data-sk="${k}">${x.nome}</label>`).join('')}</div>`;
+}
+function sessBind(m, d, draw) {
+  const z = k => (d.sessoes || []).find(y => y.k === k);
+  m.querySelectorAll('[data-sk]').forEach(c => c.onchange = () => { const k = c.dataset.sk; d.sessoes = d.sessoes || []; if (c.checked) d.sessoes.push({k, min: SESS[k].min}); else d.sessoes = d.sessoes.filter(y => y.k !== k); draw(m); });
+  m.querySelectorAll('[data-sm]').forEach(i => i.onchange = () => { const y = z(i.dataset.sm); if (!y) return; y.min = +i.value; if (y.dist) { sessAtualizaMet(y); draw(m); } });
+  m.querySelectorAll('[data-se]').forEach(i => i.onchange = () => { const y = z(i.dataset.se); if (y) y.met = +String(i.value).replace(',', '.'); });
+  m.querySelectorAll('[data-sd],[data-su]').forEach(i => i.onchange = () => { const k = i.dataset.sd || i.dataset.su, y = z(k); if (!y) return; const v = +String(m.querySelector(`[data-sd="${k}"]`).value).replace(',', '.'); y.un = m.querySelector(`[data-su="${k}"]`).value; y.dist = v > 0 ? v * (y.un === 'm' ? 1 : 1000) : null; if (!y.dist) y.met = SESS[k].met; sessAtualizaMet(y); draw(m); });
+}
+
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
 const save = () => window.BFR.save();
@@ -3059,7 +3087,7 @@ function periodizacao(t, p) {
     return `<button class="pc ${d.tipo} ${date === dAdd(0) ? 'today' : ''}" data-dt="${date}"><span class="pd"><span class="wdm">${WD[new Date(date + 'T12:00').getDay()]} </span>${dBR(date).slice(0, 5)}${c2 ? ` <span class="mdb ${classeDia(d, c2)}">${c2}</span>` : ''}</span>${d.tipo === 'jogo' ? `<span class="tj">Jogo · ${d.min || 70}′${d.hora ? ' · ' + esc(d.hora) : ''}</span>` : d.tipo === 'descanso' ? '<span class="td">Descanso</span>' : ''}${(d.sessoes || []).map(x => `<span class="ts" style="--c:${SESS[x.k].cor}">${SESS[x.k].nome} ${x.min}′</span>`).join('')}${d.tipo === 'treino' && !(d.sessoes || []).length ? '<span class="td">Treino</span>' : ''}${d.nota ? `<span class="pn">${esc(d.nota)}</span>` : ''}</button>`; };
   t.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:end"><div class="row"><label>Início<input type="date" id="pi" value="${P.inicio}"></label><label>Fim<input type="date" id="pf" value="${P.fim}"></label></div>
    <div class="row"><button class="sm" id="ppad">Preencher com a semana padrão</button><button class="sm ghost danger" id="plimpa">Limpar periodização</button><button class="sm" id="pcopy">Copiar a semana escolhida para as outras</button></div></div>
-   <div class="row note" style="margin-top:12px">${Object.values(SESS).map(x => `<span class="lg" style="background:${x.cor}"></span>${x.nome}`).join('<span style="width:6px"></span>')}<span style="width:6px"></span><span class="lg" style="background:var(--r)"></span>Jogo<span style="width:6px"></span><span class="lg" style="background:#cbd5e1"></span>Descanso<span style="width:12px"></span>Toque num dia para editar.</div></div>
+   <div class="row note" style="margin-top:12px">${(() => { const us = new Set(Object.values(P.dias).flatMap(d => (d.sessoes || []).map(z => z.k))); const L = Object.entries(SESS).filter(([k]) => us.has(k)); return (L.length ? L : Object.entries(SESS).slice(0, 4)).map(([, x]) => `<span class="lg" style="background:${x.cor}"></span>${x.nome}`).join('<span style="width:6px"></span>'); })()}<span style="width:6px"></span><span class="lg" style="background:var(--r)"></span>Jogo<span style="width:6px"></span><span class="lg" style="background:#cbd5e1"></span>Descanso<span style="width:12px"></span>Toque num dia para editar.</div></div>
   <div class="cal"><div class="calh"><span></span>${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(d => `<span>${d}</span>`).join('')}</div>
    ${semanas.map((w, i) => `<div class="calr ${w === sel ? 'sel' : ''}"><button class="wl" data-wk="${w}"><b>Semana ${i + 1}</b><span>${w === sel ? 'vai para energia e plano' : 'usar esta semana'}</span></button>${Array.from({length: 7}, (_, k) => cell(addD(w, k))).join('')}</div>`).join('')}</div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Volume da semana escolhida</h3>${bars((Object.entries(SESS).filter(([k]) => tot[k] > 0).length ? Object.entries(SESS).filter(([k]) => tot[k] > 0) : Object.entries(SESS).slice(0, 4)).map(([k, x]) => ({l: x.nome.replace(/ \(.*\)/, ''), v: tot[k], c: x.cor})), {fmt: v => v + ' min', h: 170, hl: -1})}<p class="note">${jogos} jogo${jogos === 1 ? '' : 's'} · ${desc} dia${desc === 1 ? '' : 's'} de descanso · ${Object.values(tot).reduce((a, b) => a + b, 0)} min de treino</p><a class="pri btnl" href="#p-${p.id}-nutricional">Ver a periodização nutricional desta semana →</a></div>
@@ -3079,12 +3107,10 @@ function editaDia(p, date) {
   const draw = m => {
     m.querySelector('#ed').innerHTML = `<div class="row seg" id="etp">${[['treino', 'Treino'], ['jogo', 'Jogo'], ['descanso', 'Descanso']].map(([k, n]) => `<button type="button" class="${d.tipo === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div>
     ${d.tipo === 'jogo' ? `<div class="form" style="margin-top:14px"><label>Minutos jogados (previstos)<input id="ejm" type="number" value="${d.min || 70}"></label><label>Horário do jogo<input id="ejh" type="time" value="${d.hora || ''}"></label></div>` : ''}
-    ${d.tipo !== 'descanso' ? `<p class="note" style="margin:14px 0 6px">${d.tipo === 'jogo' ? 'Atividades além do jogo (opcional)' : 'Tipos de treino do dia'}</p><div class="sesl">${Object.entries(SESS).map(([k, x]) => { const on = (d.sessoes || []).find(z => z.k === k); return `<div class="sesr ${on ? 'on' : ''}" style="--c:${x.cor}"><label class="chk"><input type="checkbox" data-sk="${k}" ${on ? 'checked' : ''}>${x.nome}</label><label>min<input type="number" data-sm="${k}" value="${on ? on.min : x.min}" ${on ? '' : 'disabled'}></label><label>MET<input type="number" step="0.5" data-se="${k}" value="${on?.met || x.met}" ${on ? '' : 'disabled'}></label></div>`; }).join('')}</div>` : ''}
+    ${d.tipo !== 'descanso' ? `<p class="note" style="margin:14px 0 6px">${d.tipo === 'jogo' ? 'Atividades além do jogo (opcional)' : 'Tipos de treino do dia'}</p>${sessHTML(d)}` : ''}
     <label style="margin-top:12px">Observação<input id="eno" value="${esc(d.nota || '')}" placeholder="Ex.: treino às 17h, viagem, jogo fora"></label>`;
-    m.querySelectorAll('#etp button').forEach(b => b.onclick = () => { d.tipo = b.dataset.v; if (d.tipo === 'treino' && !(d.sessoes || []).length) d.sessoes = [{k: 'campo', min: 90}]; if (d.tipo === 'descanso') d.sessoes = []; if (d.tipo === 'jogo' && !d.min) d.min = 70; draw(m); });
-    m.querySelectorAll('[data-sk]').forEach(c => c.onchange = () => { const k = c.dataset.sk; d.sessoes = d.sessoes || []; if (c.checked) d.sessoes.push({k, min: SESS[k].min}); else d.sessoes = d.sessoes.filter(z => z.k !== k); draw(m); });
-    m.querySelectorAll('[data-sm]').forEach(i => i.onchange = () => { const z = d.sessoes.find(y => y.k === i.dataset.sm); if (z) z.min = +i.value; });
-    m.querySelectorAll('[data-se]').forEach(i => i.onchange = () => { const z = d.sessoes.find(y => y.k === i.dataset.se); if (z) z.met = +i.value; });
+    m.querySelectorAll('#etp button').forEach(b => b.onclick = () => { d.tipo = b.dataset.v;  if (d.tipo === 'descanso') d.sessoes = []; if (d.tipo === 'jogo' && !d.min) d.min = 70; draw(m); });
+    sessBind(m, d, draw);
     const jm = m.querySelector('#ejm'); jm && (jm.onchange = () => d.min = +jm.value); const jh = m.querySelector('#ejh'); jh && (jh.onchange = () => d.hora = jh.value);
   };
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>${WD[new Date(date + 'T12:00').getDay()]}, ${dBR(date)}</h2><button class="ghost sm" data-x>Fechar</button></div><div id="ed"></div><div class="row" style="margin-top:16px"><button class="pri" id="esv">Salvar dia</button><button id="ecp">Salvar e repetir nas próximas semanas</button></div>`, m => {
