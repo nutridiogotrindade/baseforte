@@ -636,6 +636,9 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .lnkb{background:none;border:0;color:var(--pri,#1d4ed8);padding:6px 0;min-height:0;font-size:14px;cursor:pointer}
 .bftermo{font-size:14px;line-height:1.55;max-height:46vh;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:4px 14px;margin:12px 0}
 .bfchk{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:12px;border-radius:10px;background:var(--sf2);cursor:pointer}.bfchk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--pri)}
+#bfrec{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#065f46;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:9999;max-width:min(92vw,560px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#bfrasc{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;border:1px solid #cbd5e1;padding:12px 14px;border-radius:12px;font-size:14px;z-index:10000;display:flex;gap:8px;align-items:center;max-width:min(94vw,600px);box-shadow:0 8px 24px rgba(0,0,0,.18)}#bfrasc>div{flex:1;display:flex;flex-direction:column;gap:2px}#bfrasc span{color:#475569;font-size:13px}
+.bfrcont{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;border-left:4px solid #d97706}
 #bfsync{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .bfac{padding:12px 0;border-top:1px solid var(--line)}.bfac .note{margin:4px 0 8px}
 .bfnotif{display:grid;gap:6px}.bfnotif .bfchk{padding:8px 10px}.bfpush:empty{display:none}
@@ -657,7 +660,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796598604"><script src="real.js?v=1796598604" defer></script>
+<meta name="bf-versao" content="1796604524"><script src="real.js?v=1796604524" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1216,7 +1219,7 @@ function sample() {
     pts[0].responsavel.email = 'claudia@exemplo.com';
     pts[4].ciclo = [[-87, 'Moderado'], [-58, 'Intenso'], [-30, 'Moderado'], [-2, 'Moderado']].map(([d, f]) => ({d: dAdd(d), fluxo: f, sint: ['Cólica', 'Vontade de doce'].slice(0, d % 2 ? 2 : 1)}));
     { let sd = 3; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; pts[4].atv = []; for (let i = -40; i <= -1; i++) pts[4].atv.push({d: dAdd(i), passos: Math.round(4500 + rr() * 6500 + (i > -14 ? 1200 : 0)), sono: +(6 + rr() * 2).toFixed(1)}); pts[4].metaPassos = 8000; } }
-  return {v: 21, recomp: [{id: 'r0', nome: 'Receita exclusiva de lanche pré-jogo', pts: 200}, {id: 'r1', nome: 'Adesivos e chaveiro BASE FORTE', pts: 300}, {id: 'r2', nome: 'Squeeze BASE FORTE', pts: 600}, {id: 'r3', nome: 'Camiseta BASE FORTE', pts: 1200}, {id: 'r4', nome: '10% de desconto na renovação', pts: 1500}], nutri: {nome: 'Diogo Trindade', email: 'diogo@baseforte.com', senha: 'demo', crn: 'CRN9 35762/P'}, pacientes: pts, leads, agenda: ag, alimentosProprios: []};
+  return {v: 21, recomp: [{id: 'r0', nome: 'Receita exclusiva de lanche pré-jogo', pts: 200}, {id: 'r1', nome: 'Adesivos e chaveiro BASE FORTE', pts: 300}, {id: 'r2', nome: 'Squeeze BASE FORTE', pts: 600}, {id: 'r3', nome: 'Camiseta BASE FORTE', pts: 1200}, {id: 'r4', nome: '10% de desconto na renovação', pts: 1500}], nutri: {nome: 'Diogo Trindade', email: 'diogo@baseforte.com', senha: 'demo', crn: 'CRN9 35762/P', cref: 'CREF 50437-G/RJ'}, pacientes: pts, leads, agenda: ag, alimentosProprios: []};
 }
 /* ---------- questionários de follow-up ---------- */
 // pergunta: {id, t, tipo: 'esc'|'sim'|'opc'|'num'|'txt', min, max, rot:[baixo, alto], bom: 'alto'|'baixo', op:[...], ok:[índices bons], so: 'F'|'atl'}
@@ -1614,7 +1617,7 @@ async function pedidoPDF(p, x, btn) {
   if (x.ori) { const ls = k.wrap(x.ori, tw - 10), h = 9 + ls.length * 4.2; d.setFillColor(...PC.bg); d.roundedRect(k.X, k.y, tw, h, 2, 2, 'F'); d.setFillColor(...PC.bl); d.rect(k.X, k.y, 1.2, h, 'F'); k.font(8.6, 'bold'); k.t('Orientações para a coleta', k.X + 5, k.y + 5.5); k.font(8.6, 'normal'); ls.forEach((l, j) => k.t(l, k.X + 5, k.y + 10 + j * 4.2)); k.y += h + 6; }
   k.font(7.2, 'italic', PC.mu); const leg = k.wrap(EXLEGAL, tw), legH = leg.length * 3.3, ySig = k.H - 18 - legH - 24, cx = k.W / 2;
   if (k.y + 12 > ySig) { d.addPage(); pdfTopo(k, true); }
-  d.setDrawColor(...PC.ink); d.setLineWidth(0.3); d.line(cx - 40, ySig, cx + 40, ySig); k.font(9.5, 'bold'); k.t(PROF.nome, cx, ySig + 5, {align: 'center'}); k.font(8, 'normal', PC.mu); k.t(`Nutricionista · CRN9 35762/P`, cx, ySig + 9.5, {align: 'center'}); k.t(`Data: ${dBR(x.d)}`, cx, ySig + 14, {align: 'center'});
+  d.setDrawColor(...PC.ink); d.setLineWidth(0.3); d.line(cx - 40, ySig, cx + 40, ySig); k.font(9.5, 'bold'); k.t(PROF.nome, cx, ySig + 5, {align: 'center'}); k.font(8, 'normal', PC.mu); k.t('Nutricionista · ' + PROF.reg, cx, ySig + 9.5, {align: 'center'}); k.t(`Data: ${dBR(x.d)}`, cx, ySig + 14, {align: 'center'});
   k.font(7.2, 'italic', PC.mu); leg.forEach((l, j) => k.t(l, k.X, k.H - 16 - legH + j * 3.3));
   await pdfSalvar(k, `pedido-de-exames-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}-${x.d}.pdf`, say);
 }
@@ -2483,6 +2486,83 @@ function espSelHTML(p) { if (p.atleta) return '';
   return `<div class="card" style="margin-bottom:14px;padding:12px 16px"><div class="row" style="gap:10px;align-items:center"><b>Esporte ou atividade principal</b><select id="pesp" style="width:auto">${ESPORTES().map(([k, n]) => `<option value="${k}" ${(p.esporte || 'nenhum') === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${p.esporte === 'outro' ? `<input id="pespn" placeholder="Qual? Ex.: handebol" value="${esc(p.esporteNome || '')}" style="max-width:240px">` : ''}</div><p class="note" style="margin:6px 0 0">Ao marcar um dia de treino, esta atividade aparece primeiro. Os minutos e o MET de cada dia entram no cálculo energético, na meta de água e na hidratação.</p></div>`; }
 function bindEsp(t, p) { const s = t.querySelector('#pesp'); s && (s.onchange = () => { p.esporte = s.value; save(); render(); }); const n = t.querySelector('#pespn'); n && (n.onchange = () => { p.esporteNome = n.value; save(); }); }
 
+/* ---------- rascunhos: nada se perde se a luz, a internet ou a página cair ---------- */
+const RCONS = {}; // recordatório preenchido na consulta, por paciente
+let RASC_ABERTO = false, RASC_CADEIA = [], RASC_CLIQUE = null, RASC_T = null;
+function rascSel(el) { // descreve o botão que abriu uma janela, para reabrir depois
+  if (!el) return null;
+  if (el.id) return {sel: '#' + CSS.escape(el.id), n: 0};
+  const at = [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  if (!at) return null;
+  const sel = el.tagName.toLowerCase() + at, n = [...document.querySelectorAll(sel)].indexOf(el);
+  return {sel, n: Math.max(0, n)};
+}
+function rascCampos(root) { return [...root.querySelectorAll('input,select,textarea')].filter(i => !['file', 'password', 'hidden', 'button', 'submit'].includes(i.type)); }
+function rascGravar() {
+  clearTimeout(RASC_T);
+  RASC_T = setTimeout(() => {
+    const o = BFR.rascLer(); o.F = FDRAFT; o.S = SDRAFT; o.R = RDRAFT; o.C = RCONS; o.G = window.__bfReg || null;
+    const m = $('#modal .modal');
+    if (m && o.M && o.M.vivo) { o.M.campos = rascCampos(m).map(i => ({id: i.id || '', v: i.value, c: i.checked})); o.M.t = Date.now(); }
+    BFR.rascGravar(o);
+  }, 300);
+}
+function rascModalEditado() { // a pessoa começou a preencher uma janela: guarda como reabrir
+  const m = $('#modal .modal'); if (!m || m.querySelector('#rcb')) return;
+  if (!RASC_CADEIA.length || RASC_CADEIA.some(x => !x)) return;
+  const o = BFR.rascLer(), cj = JSON.stringify(RASC_CADEIA);
+  if (!o.M || !o.M.vivo || JSON.stringify(o.M.cadeia) !== cj) { $('#bfrasc')?.remove(); o.M = {vivo: true, hash: location.hash, cadeia: RASC_CADEIA, titulo: (m.querySelector('h2,h3')?.textContent || 'Formulário').trim().slice(0, 80)}; BFR.rascGravar(o); }
+}
+function rascInit() {
+  // guarda quem foi clicado por último (abre janelas)
+  document.addEventListener('click', e => { RASC_CLIQUE = rascSel(e.target.closest('button,a,[role="button"]')); }, true);
+  const box = $('#modal');
+  new MutationObserver(() => {
+    const aberto = !!box.querySelector('.modal');
+    if (aberto && !RASC_ABERTO) RASC_CADEIA = [RASC_CLIQUE];
+    else if (aberto && RASC_ABERTO && RASC_CLIQUE) RASC_CADEIA = [...RASC_CADEIA, RASC_CLIQUE].slice(-3);
+    if (!aberto && RASC_ABERTO) { RASC_CADEIA = []; const o = BFR.rascLer(); if (o.M) { delete o.M; BFR.rascGravar(o); } }
+    RASC_ABERTO = aberto;
+  }).observe(box, {childList: true});
+  const mexeu = e => { if (e.target.closest && e.target.closest('#modal')) rascModalEditado(); rascGravar(); };
+  document.addEventListener('input', mexeu, true); document.addEventListener('change', mexeu, true);
+  document.addEventListener('click', () => rascGravar(), false);
+  window.addEventListener('pagehide', () => { clearTimeout(RASC_T); const o = BFR.rascLer(); o.F = FDRAFT; o.S = SDRAFT; o.R = RDRAFT; o.C = RCONS; o.G = window.__bfReg || null; BFR.rascGravar(o); });
+  // devolve o que estava sendo preenchido
+  const o = BFR.rascLer();
+  Object.assign(FDRAFT, o.F || {}); Object.assign(SDRAFT, o.S || {}); Object.assign(RDRAFT, o.R || {}); Object.assign(RCONS, o.C || {});
+  if (o.G && !window.__bfReg) { o.G.edW = o.G.edP = o.G.edH = undefined; window.__bfReg = o.G; }
+  if (o.M && o.M.vivo && Date.now() - (o.M.t || 0) < 7 * 864e5 && (o.M.campos || []).some(c => c.v)) setTimeout(() => rascOferecer(o.M), 900);
+  else if (o.M) { delete o.M; BFR.rascGravar(o); }
+}
+function rascAviso(html, bind) {
+  let el = $('#bfrasc'); if (!el) { el = document.createElement('div'); el.id = 'bfrasc'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = html; bind && bind(el); return el;
+}
+function rascOferecer(M) {
+  rascAviso(`<div><b>Você tinha um formulário aberto que não foi salvo</b><span>${esc(M.titulo)}</span></div><button class="pri sm" id="rsrec">Recuperar</button><button class="ghost sm" id="rsdes">Descartar</button>`, el => {
+    el.querySelector('#rsdes').onclick = () => { const o = BFR.rascLer(); delete o.M; BFR.rascGravar(o); el.remove(); };
+    el.querySelector('#rsrec').onclick = async () => { el.remove(); await rascReabrir(M); };
+  });
+}
+const rascEspera = ms => new Promise(r => setTimeout(r, ms));
+async function rascReabrir(M) {
+  if (M.hash && location.hash !== M.hash) { location.hash = M.hash; await rascEspera(500); }
+  for (const c of M.cadeia) {
+    let el = null; for (let k = 0; k < 10 && !el; k++) { el = document.querySelectorAll(c.sel)[c.n] || document.querySelector(c.sel); if (!el) await rascEspera(150); }
+    if (!el) { rascAviso(`<div><b>Não deu para reabrir sozinho</b><span>Abra "${esc(M.titulo)}" de novo. Os valores digitados estão abaixo.</span></div><button class="ghost sm" id="rsok">Fechar</button>`, x => x.querySelector('#rsok').onclick = () => x.remove()); return; }
+    el.click(); await rascEspera(250);
+  }
+  const m = $('#modal .modal'); if (!m) return;
+  const cs = rascCampos(m), usados = new Set();
+  M.campos.forEach((c, i) => { let el = c.id ? m.querySelector('#' + CSS.escape(c.id)) : null; if (!el) el = cs[i]; if (!el || usados.has(el)) return; usados.add(el);
+    if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== c.c) { el.checked = c.c; el.dispatchEvent(new Event('change', {bubbles: true})); } }
+    else if (el.value !== c.v) { el.value = c.v; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); } });
+  const o = BFR.rascLer(); if (o.M) { o.M.vivo = true; BFR.rascGravar(o); }
+  rascAviso('<div><b>Formulário recuperado</b><span>Confira os dados e clique em salvar.</span></div>', x => setTimeout(() => x.remove(), 5000));
+}
+setTimeout(rascInit, 0);
+
 let DB = window.BFR.db;
 let SES = window.BFR.ses;
 const save = () => window.BFR.save();
@@ -2613,7 +2693,7 @@ function render() {
 function shellNutri(h) {
   const nav = [['painel', 'Painel'], ['feed', 'Diário'], ['crm', 'CRM'], ['agenda', 'Agenda'], ['pacientes', 'Pacientes'], ['alimentos', 'Alimentos'], ['fin', 'Financeiro']];
   const cur = h.startsWith('p-') ? 'pacientes' : h === 'financeiro' ? 'fin' : h;
-  return `<div class="app ${h.startsWith('p-') ? 'compact' : ''}"><nav class="rail" aria-label="Menu"><div class="brand">${ball}<div><small>Nutri · ${esc(DB.nutri.crn)}</small></div></div>
+  return `<div class="app ${h.startsWith('p-') ? 'compact' : ''}"><nav class="rail" aria-label="Menu"><div class="brand">${ball}<div><small>${esc(DB.nutri.crn)}<br>${esc(DB.nutri.cref || 'CREF 50437-G/RJ')}</small></div></div>
   ${nav.map(([k, n]) => `<a href="#${k === 'fin' ? 'financeiro' : k}" title="${n}" class="${cur === k ? 'on' : ''}">${ic(k)}<span class="lbl">${n}</span><span class="s">${n}</span></a>`).join('')}
   <div class="who">${esc(DB.nutri.nome)}</div></nav><div class="mlogo"><img src="${LOGO}" alt="BASE FORTE"></div><main class="main" id="view"></main></div>`;
 }
@@ -3727,9 +3807,10 @@ function recordatorios(t, p) {
   t.querySelectorAll('[data-rnow]').forEach(b => b.onclick = () => { (p.recReq = p.recReq || []).push({id: uid(), tipo: b.dataset.rnow, d: dAdd(0)}); save(); render(); });
   t.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => recVer(p, p.recs.find(r => r.id === b.dataset.ro)));
   $('#rmas').onclick = () => recMassa(p.id);
-  $('#rcons').onchange = e => { const tp = e.target.value; if (!tp) return; const R = recNovo(p, tp); if (R.dias) R.dias[0].d = dAdd(-1);
+  { const rc = RCONS[p.id]; if (rc && RECT[rc.tipo] && (rc.tipo === 'qfa' ? Object.keys(rc.qfa || {}).length : (rc.dias || []).some(x => x.refeicoes.some(m => m.itens.length)))) { const b = document.createElement('div'); b.className = 'card bfrcont'; b.innerHTML = `<div><b>${RECT[rc.tipo].nome} da consulta ainda não foi salvo</b><p class="note" style="margin:2px 0 0">Ficou guardado. Continue de onde parou.</p></div><div class="row"><button class="pri sm" id="rcont">Continuar</button><button class="ghost sm" id="rdesc">Descartar</button></div>`; t.querySelector('.exhead').after(b); b.querySelector('#rcont').onclick = () => { const sl = $('#rcons'); sl.value = rc.tipo; sl.dispatchEvent(new Event('change')); }; b.querySelector('#rdesc').onclick = () => { delete RCONS[p.id]; rascGravar(); render(); }; } }
+  $('#rcons').onchange = e => { const tp = e.target.value; if (!tp) return; let R = RCONS[p.id]; if (!R || R.tipo !== tp) { R = RCONS[p.id] = recNovo(p, tp); if (R.dias) R.dias[0].d = dAdd(-1); }
     const draw = m => { const b = m.querySelector('#rcb'); b.innerHTML = recEditorHTML(p, R, true) + (R.tipo !== 'qfa' ? (() => { const tt = dayTotal(R.dias[R.diaSel || 0].refeicoes); return `<div class="calc" style="position:sticky;bottom:56px"><b>${f0(tt.kcal)} kcal</b> · PTN ${f0(tt.p)} g (${f1(tt.p / (lastAv(p)?.peso || 60))} g/kg) · CHO ${f0(tt.cho)} g · LIP ${f0(tt.l)} g</div>`; })() : ''); bindRecEditor(b, p, R, () => draw(m)); m.querySelector('#rcs').disabled = !!recFalta(R); };
-    modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${RECT[tp].nome} (na consulta)</h2><button class="ghost sm" data-x>Fechar</button></div><div id="rcb"></div><div class="row" style="margin-top:12px;position:sticky;bottom:-20px;background:#fff;padding:12px 0"><button class="pri" id="rcs">Salvar</button></div>`, m => { m.querySelector('.card').classList.add('wide'); draw(m); m.querySelector('#rcs').onclick = () => { const rec = recSalvar(p, R, 'consulta'); closeModal(); render(); setTimeout(() => recVer(p, rec), 50); }; }); };
+    modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${RECT[tp].nome} (na consulta)</h2><button class="ghost sm" data-x>Fechar</button></div><div id="rcb"></div><div class="row" style="margin-top:12px;position:sticky;bottom:-20px;background:#fff;padding:12px 0"><button class="pri" id="rcs">Salvar</button></div>`, m => { m.querySelector('.card').classList.add('wide'); draw(m); m.querySelector('#rcs').onclick = () => { const rec = recSalvar(p, R, 'consulta'); delete RCONS[p.id]; rascGravar(); closeModal(); render(); setTimeout(() => recVer(p, rec), 50); }; }); };
 }
 function recVer(p, r) {
   if (r.tipo === 'qfa') { const res = qfaRes(r.qfa), sc = qfaScore(r.qfa); modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Frequência alimentar</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note">Respondido em ${dBR(r.env)} · índice de hábitos <span class="pill ${scoreCls(sc)}">${sc}/100</span></p><div class="rsp">${res.map(x => `<div class="rq ${x.cls}"><span>${x.n}</span><b>${QFAF[x.v]}</b></div>`).join('')}</div><div class="row" style="margin-top:12px"><button id="rpdf">PDF</button></div>`, m => { m.querySelector('#rpdf').onclick = e => recPDF(p, r, e.currentTarget); }); return; }
@@ -4458,7 +4539,7 @@ function bindEditor(t, p) {
 }
 function receitaLinhas(p, F) { const massa = F.ativos.reduce((s, a) => s + ativoMassa(a), 0), cap = capsula(massa), qtd = F.doses * F.dias * (F.forma === 'cápsula' ? cap.n : 1);
   return {itens: formulaTxt(F), manip: `Manipular ${qtd} ${F.forma === 'cápsula' ? `cápsulas${cap.n > 1 ? ` (${cap.n} por tomada)` : ''}` : F.forma === 'sachê' ? 'sachês' : 'doses'}${massa ? ', excipiente q.s.p.' : ''}`, qtd}; }
-function receitaTxt(p, F) { const r = receitaLinhas(p, F); return `RECEITUÁRIO\nPaciente: ${p.nome}\nData: ${dBR(dAdd(0))}\n\nUso oral\n${F.nome}\n${r.itens.map(i => '  ' + i).join('\n')}\n${r.manip}.\n\nPosologia: ${F.posologia}\nDuração: ${F.dias} dias.\n\nDiogo Trindade · Nutricionista · CRN9 35762/P`; }
+function receitaTxt(p, F) { const r = receitaLinhas(p, F); return `RECEITUÁRIO\nPaciente: ${p.nome}\nData: ${dBR(dAdd(0))}\n\nUso oral\n${F.nome}\n${r.itens.map(i => '  ' + i).join('\n')}\n${r.manip}.\n\nPosologia: ${F.posologia}\nDuração: ${F.dias} dias.\n\nDiogo Trindade · Nutricionista · ${PROF.reg}`; }
 async function receitaPDF(p, F) {
   if (!window.jspdf) { alert('O gerador de PDF não carregou. Verifique a internet.'); return; }
   const k = pdfNovo('a5'), doc = k.doc, r = receitaLinhas(p, F), X = k.X;

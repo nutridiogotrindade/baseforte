@@ -69,10 +69,11 @@
       BFR.db = {v: 21, recomp: RECOMP, leads: [], agenda: [], alimentosProprios: [], exVid: {}, exProprios: [], ...(pd.data || {}), pacientes: [p]};
       BFR.ses = {role: perfil.papel === 'resp' ? 'resp' : 'paciente', pid: p.id};
     }
+    if (perfil.papel !== 'resp') await recuperarLocal();
   }
 
   /* ---------- salvar (só o que mudou) ---------- */
-  BFR.save = () => { BFR.pendente = true; clearTimeout(timer); timer = setTimeout(flush, 700); return true; };
+  BFR.save = () => { BFR.pendente = true; clearTimeout(timer); timer = setTimeout(flush, 700); guardarLocal(); return true; };
   BFR.salvarAgora = async () => { clearTimeout(timer); await flush(); return !BFR.pendente; };
   function diff(cur, old) { const patch = {}, rem = []; let n = 0; Object.keys(cur).forEach(k => { if (cur[k] !== old[k]) { patch[k] = JSON.parse(cur[k]); n++; } }); Object.keys(old).forEach(k => { if (!(k in cur)) { rem.push(k); n++; } }); return {patch, rem, n}; }
   const parte = (d, keys, dentro) => ({patch: Object.fromEntries(Object.entries(d.patch).filter(([k]) => keys.includes(k) === dentro)), rem: d.rem.filter(k => keys.includes(k) === dentro)});
@@ -94,15 +95,39 @@
       if (nutri) Object.keys(snap.p).filter(id => !ids.has(id)).forEach(id => tarefas.push(sb.rpc('excluir_paciente', {p_id: id}).then(r => { if (r.error) throw r.error; delete snap.p[id]; })));
       const res = await Promise.allSettled(tarefas), falha = res.find(r => r.status === 'rejected');
       if (falha) throw falha.reason;
-      erroSeq = 0; BFR.pendente = denovo; aviso(null);
+      erroSeq = 0; BFR.pendente = denovo; aviso(null); if (!BFR.pendente) { clearTimeout(lTimer); idb.del(LK()).catch(() => {}); }
     } catch (e) {
-      erroSeq++; BFR.pendente = true; aviso(navigator.onLine ? 'Não foi possível salvar. Tentando de novo…' : 'Sem internet. As mudanças serão salvas quando a conexão voltar.');
+      erroSeq++; BFR.pendente = true; guardarLocal(); aviso(navigator.onLine ? 'Não foi possível salvar. Tentando de novo…' : 'Sem internet. As mudanças serão salvas quando a conexão voltar.');
       console.warn('BASE FORTE: erro ao salvar', e); clearTimeout(timer); timer = setTimeout(flush, Math.min(30000, 2000 * erroSeq));
     } finally { salvando = false; if (denovo) { clearTimeout(timer); timer = setTimeout(flush, 300); } }
   }
   window.addEventListener('online', () => BFR.pendente && flush());
   window.addEventListener('beforeunload', e => { if (BFR.pendente) { e.preventDefault(); e.returnValue = ''; } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && BFR.pendente) flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && BFR.pendente) { guardarLocal(0); flush(); } });
+  window.addEventListener('pagehide', () => { if (BFR.pendente) guardarLocal(0); });
+
+  /* ---------- cópia no aparelho do que ainda não chegou ao servidor (queda de luz, internet, página fechada) ---------- */
+  const LK = () => 'bf-pend-' + (user ? user.id : 'x');
+  const idb = (() => { let pr; const abre = () => pr = pr || new Promise((ok, no) => { const r = indexedDB.open('baseforte', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const tx = (m, f) => abre().then(db => new Promise((ok, no) => { const t = db.transaction('kv', m), q = f(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
+    return {get: k => tx('readonly', st => st.get(k)), set: (k, v) => tx('readwrite', st => st.put(v, k)), del: k => tx('readwrite', st => st.delete(k))}; })();
+  let lTimer = null;
+  function pendentes() { const db = BFR.db, nutri = perfil.papel === 'nutri', out = {t: Date.now(), p: {}, del: []};
+    if (nutri) { const d = diff(est(Object.fromEntries(Object.entries(db).filter(([k]) => k !== 'pacientes'))), snap.c); if (d.n) out.c = {patch: d.patch, rem: d.rem}; }
+    const ids = new Set(); for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; const d = diff(est(p), snap.p[p.id] || {}); if (d.n) out.p[p.id] = {patch: d.patch, rem: d.rem, novo: !snap.p[p.id]}; }
+    if (nutri) out.del = Object.keys(snap.p).filter(id => !ids.has(id));
+    return (out.c || Object.keys(out.p).length || out.del.length) ? out : null; }
+  function guardarLocal(ms = 400) { clearTimeout(lTimer); lTimer = setTimeout(() => { try { if (!BFR.db || !perfil) return; const x = BFR.pendente ? pendentes() : null; (x ? idb.set(LK(), x) : idb.del(LK())).catch(e => console.warn('BASE FORTE: cópia local', e)); } catch (e) { console.warn('BASE FORTE: cópia local', e); } }, ms); }
+  async function recuperarLocal() { let x; try { x = await idb.get(LK()); } catch (e) { return; } if (!x || Date.now() - x.t > 14 * 864e5) return;
+    const db = BFR.db, nutri = perfil.papel === 'nutri'; let n = 0;
+    if (x.c && nutri) { Object.assign(db, x.c.patch); x.c.rem.forEach(k => k !== 'pacientes' && delete db[k]); n++; }
+    for (const [id, d] of Object.entries(x.p || {})) { let p = db.pacientes.find(q => q.id === id); if (!p) { if (!d.novo || !nutri) continue; p = {id}; db.pacientes.push(p); } Object.assign(p, d.patch); d.rem.forEach(k => delete p[k]); n++; }
+    if (nutri) (x.del || []).forEach(id => { const i = db.pacientes.findIndex(q => q.id === id); if (i >= 0) { db.pacientes.splice(i, 1); n++; } });
+    if (n) BFR.recuperado = true; }
+  /* rascunhos de formulários (pequenos): ficam no aparelho */
+  const RK = () => 'bf-rasc-' + (user ? user.id : 'x');
+  BFR.rascLer = () => { try { return JSON.parse(localStorage.getItem(RK()) || '{}'); } catch (e) { return {}; } };
+  BFR.rascGravar = o => { try { localStorage.setItem(RK(), JSON.stringify(o)); } catch (e) { console.warn('BASE FORTE: rascunho', e); } };
   function aviso(t) { let el = document.getElementById('bfsync'); if (!t) { el && el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'bfsync'; el.setAttribute('role', 'status'); document.body.appendChild(el); } el.textContent = t; }
 
   // agenda de lembretes: recalcula quando o paciente mudou ou quando faltam menos de 7 dias programados
@@ -257,6 +282,7 @@
     const h = location.hash.slice(1); if (BFR.ses.role === 'resp') location.hash = 'pais'; else if (BFR.ses.role === 'paciente' && !h.startsWith('portal')) location.hash = 'portal-hoje'; else if (BFR.ses.role === 'nutri' && (!h || h.startsWith('portal') || h === 'pais')) location.hash = 'painel';
     $r().innerHTML = ''; const src = document.getElementById('bfapp'), s = document.createElement('script'); s.textContent = src.textContent; document.body.appendChild(s);
     ouvir();
+    if (BFR.recuperado) { BFR.save(); const t = document.createElement('div'); t.id = 'bfrec'; t.setAttribute('role', 'status'); t.textContent = 'Recuperamos alterações que ainda não tinham sido salvas (a internet, a energia ou a página caiu). Já estão sendo salvas.'; document.body.appendChild(t); setTimeout(() => t.remove(), 9000); }
     setTimeout(() => BFR.save(), 4000);
   }
   const LINK_TIPO = new URLSearchParams(location.hash.slice(1)).get('type');
