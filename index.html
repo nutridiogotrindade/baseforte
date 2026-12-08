@@ -197,7 +197,8 @@ svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .pwrap{position:relative;display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start;min-height:100%}
 .pside{position:sticky;top:49px;align-self:start;height:calc(100vh - 49px);overflow-y:auto;border-right:1px solid var(--line);padding:24px 16px 24px 20px;display:flex;flex-direction:column;gap:16px;background:#fff}
 .pcard{display:flex;gap:12px;align-items:center}.pcard b{display:block;font-size:15px;line-height:1.3}
-.pquick{display:flex;gap:6px}.qbtn{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 4px;font-size:12.5px;font-weight:500;white-space:nowrap}.qbtn:hover{background:var(--sf2)}
+.pquick{display:flex;gap:6px;flex-wrap:wrap}button.qbtn{background:var(--card,#fff);cursor:pointer;font-family:inherit;flex-basis:100%}
+.qbtn{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 4px;font-size:12.5px;font-weight:500;white-space:nowrap}.qbtn:hover{background:var(--sf2)}
 .pgrp{display:grid;gap:1px;margin-bottom:8px}.pgrp span{font-size:12px;color:var(--mute);padding:0 10px 4px;font-weight:500}
 .pgrp a{display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:var(--ink);padding:7px 10px;border-radius:8px;font-size:14px}
 .pgrp a:hover{background:var(--sf2)}.pgrp a.on{background:var(--soft);color:var(--pri);font-weight:600}
@@ -660,7 +661,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796753610"><script src="real.js?v=1796753610" defer></script>
+<meta name="bf-versao" content="1796757351"><script src="real.js?v=1796757351" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2566,6 +2567,38 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- editar dados do paciente (cadastro) ---------- */
+function pacienteEditar(p) {
+  const fut = p.atleta, POS = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'], sel = (a, b) => a === b ? 'selected' : '';
+  const r = p.responsavel || {};
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Editar dados de ${esc(p.nome.split(' ')[0])}</h2><button class="ghost sm" data-x>Fechar</button></div><form id="pef" class="form">
+  <label class="full">Nome completo<input id="pen" required value="${esc(p.nome)}"></label>
+  <label>Nascimento<input id="ped" type="date" required value="${esc(p.nasc || '')}"></label>
+  <label>Sexo<select id="pes"><option value="M" ${sel(p.sexo, 'M')}>Masculino</option><option value="F" ${sel(p.sexo, 'F')}>Feminino</option></select></label>
+  <label>Atleta de futebol?<select id="pea"><option value="1" ${fut ? 'selected' : ''}>Sim</option><option value="0" ${fut ? '' : 'selected'}>Não</option></select></label>
+  <label id="peesl" style="${fut ? 'display:none' : ''}">Esporte ou atividade<select id="pee">${ESPORTES().map(([k, n]) => `<option value="${k}" ${sel(p.esporte, k)}>${esc(n)}</option>`).join('')}</select></label>
+  <label class="pefut">Modalidade<select id="pem">${['Campo', 'Futsal', 'Society', 'Outra'].map(x => `<option ${sel(p.modalidade, x)}>${x}</option>`).join('')}</select></label>
+  <label class="pefut">Clube<input id="pec" value="${esc(p.clube || '')}"></label>
+  <label class="pefut">Posição<select id="pep"><option></option>${POS.map(x => `<option ${sel(p.posicao, x)}>${x}</option>`).join('')}</select></label>
+  <label>WhatsApp<input id="pet" value="${esc(p.tel || '')}"></label>
+  <label>Situação<select id="pest"><option ${sel(p.status || 'Ativo', 'Ativo')}>Ativo</option><option ${sel(p.status, 'Inativo')}>Inativo</option></select></label>
+  <label>Responsável (se menor)<input id="per" value="${esc(r.nome || '')}"></label>
+  <label>WhatsApp do responsável<input id="pert" value="${esc(r.tel || '')}"></label>
+  <p class="note full">E-mail de acesso: <b>${esc(p.email || '—')}</b>. Para trocar o login, use "Acesso ao app" na ficha.</p>
+  <div class="row full"><button class="pri">Salvar alterações</button><span class="note" id="peidade"></span></div></form>`, m => {
+    const g = id => m.querySelector('#' + id), idade = () => { const v = g('ped').value; if (!v) return; const a = (TODAY - new Date(v + 'T12:00')) / 31557600000; g('peidade').textContent = a > 0 && a < 110 ? `${Math.floor(a)} anos` : 'Confira a data'; };
+    const tg = () => { const f = g('pea').value === '1'; g('peesl').style.display = f ? 'none' : ''; m.querySelectorAll('.pefut').forEach(l => l.style.display = f ? '' : 'none'); };
+    g('pea').onchange = tg; tg(); g('ped').oninput = idade; idade();
+    g('pef').onsubmit = e => { e.preventDefault(); const f = g('pea').value === '1', a = (TODAY - new Date(g('ped').value + 'T12:00')) / 31557600000;
+      if (!(a > 1 && a < 110)) { g('peidade').textContent = 'Data de nascimento inválida'; return; }
+      Object.assign(p, {nome: g('pen').value.trim() || p.nome, nasc: g('ped').value, sexo: g('pes').value, atleta: f, esporte: f ? 'futebol' : g('pee').value, modalidade: g('pem').value, clube: g('pec').value.trim(), posicao: g('pep').value, tel: g('pet').value.trim(), status: g('pest').value});
+      const rn = g('per').value.trim(), rt = g('pert').value.trim();
+      p.responsavel = rn || rt || p.responsavel?.email ? {...(p.responsavel || {}), nome: rn, tel: rt} : null;
+      save(); closeModal(); render(); };
+  });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-pedit]'); if (!b) return; const p = DB.pacientes.find(x => x.id === b.dataset.pedit); p && pacienteEditar(p); });
+
 /* ---------- recordatório no PDF: tabela legível e seção no relatório de monitoramento ---------- */
 const recQtd = (it, c) => /^À vontade/i.test(c.m[0]) ? 'à vontade' : `${String(it.q).replace('.', ',')} ${c.m[0].toLowerCase()}`;
 const recLinhasDia = dia => dia.refeicoes.flatMap(m => m.itens.map((it, j) => { const c = itemCalc(it); return c ? [j ? '' : `${m.hora || ''} ${m.nome || ''}`.trim(), `${nomeA(c.f)} · ${recQtd(it, c)}`, f0(c.kcal), f1(c.p), f1(c.cho), f1(c.l)] : null; }).filter(Boolean));
@@ -2924,7 +2957,7 @@ function paciente(v, pid, tab) {
   const meta = p.atleta ? `${esc(catBase(p))} · ${esc(p.posicao)}` : 'Não atleta';
   v.innerHTML = `<div class="pwrap"><aside class="pside" id="pside">
   <div class="pcard"><div class="av" style="width:48px;height:48px;font-size:18px">${esc(p.nome[0])}</div><div style="min-width:0"><b>${esc(p.nome)}</b><div class="note">${Math.floor(age)} anos · ${meta}</div>${p.atleta && p.clube ? `<div class="note">${esc(p.clube)}</div>` : ''}</div></div>
-  <div class="pquick"><a class="sm qbtn" href="#p-${p.id}-diario">Enviar aviso</a><a class="sm qbtn" href="#p-${p.id}-avaliacoes">Avaliar</a></div>
+  <div class="pquick"><a class="sm qbtn" href="#p-${p.id}-diario">Enviar aviso</a><a class="sm qbtn" href="#p-${p.id}-avaliacoes">Avaliar</a><button type="button" class="sm qbtn" data-pedit="${p.id}">Editar dados</button></div>
   <nav aria-label="Seções do paciente">${groups.map(([g, it]) => `<div class="pgrp"><span>${g}</span>${it.map(([k, n]) => `<a href="#p-${p.id}-${k}" class="${tab === k ? 'on' : ''}">${n}${cnt[k] ? `<em>${cnt[k]}</em>` : ''}</a>`).join('')}</div>`).join('')}</nav>
   <a href="#pacientes" class="note pback">← Todos os pacientes</a></aside>
   <div class="pmain"><div class="phead"><div><span class="note">${esc(p.nome)}</span><h1>${cur[1]}</h1></div><button class="psel" id="psel" aria-expanded="false" aria-controls="pside">Seções <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><div id="tab"></div></div></div>`;
