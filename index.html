@@ -661,7 +661,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796757351"><script src="real.js?v=1796757351" defer></script>
+<meta name="bf-versao" content="1796761177"><script src="real.js?v=1796761177" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2567,6 +2567,152 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- financeiro: produtos com preço, pagamentos recebidos e recibos ---------- */
+const PROD_PADRAO = [['Acompanhamento 3 meses', 1197, 90], ['Renovação 3 meses', 1197, 90], ['Consultoria (só plano)', 0, 30], ['Consulta avulsa', 0, 30], ['Ebook de cardápios', 9.9, 0], ['Atleta de parceria', 0, 90]];
+const FORMAS = ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Link de pagamento', 'Dinheiro', 'Transferência'];
+const produtos = () => { if (!DB.produtos) DB.produtos = PROD_PADRAO.map(([n, v, dias]) => ({id: uid(), n, v, dias})); return DB.produtos; };
+const finTodos = () => DB.pacientes.flatMap(p => (p.fin || []).map((f, i) => ({f, p, i})));
+const recebidoEm = pref => finTodos().filter(x => x.f.pago && (x.f.d || '').startsWith(pref)).reduce((a, x) => a + (+x.f.v || 0), 0);
+const FINMESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const finMesNome = ym => `${FINMESES[+ym.slice(5, 7) - 1]} de ${ym.slice(0, 4)}`;
+function extenso(v) {
+  const U = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'], D = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'], C = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const ate999 = n => { if (n === 100) return 'cem'; const c = Math.floor(n / 100), r = n % 100, p = []; if (c) p.push(C[c]); if (r) p.push(r < 20 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' e ' + U[r % 10] : '')); return p.join(' e '); };
+  const inteiro = n => { if (!n) return 'zero'; const m = Math.floor(n / 1000), r = n % 1000; let s = m ? (m === 1 ? 'mil' : ate999(m) + ' mil') : ''; if (r) s += (s ? (r < 100 || r % 100 === 0 ? ' e ' : ' ') : '') + ate999(r); return s; };
+  const cent = Math.round(v * 100), re = Math.floor(cent / 100), ce = cent % 100;
+  const a = re ? `${inteiro(re)} ${re === 1 ? 'real' : 'reais'}` : '', b = ce ? `${inteiro(ce)} centavo${ce === 1 ? '' : 's'}` : '';
+  return a && b ? `${a} e ${b}` : a || b || 'zero real';
+}
+/* formulário de pagamento (na Gestão do paciente e no Financeiro) */
+function pagFormHTML(pid) {
+  const ps = produtos();
+  return `<form class="form pagf">${pid ? '' : `<label class="full">Paciente<select name="pid" required><option value="">Escolha o paciente</option>${DB.pacientes.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></label>`}
+   <label>Produto contratado<select name="prod">${ps.map(x => `<option value="${x.id}">${esc(x.n)}</option>`).join('')}<option value="">Outro</option></select></label>
+   <label class="pfoutro" hidden>Descrição<input name="desc" placeholder="Ex.: retorno extra"></label>
+   <label>Valor recebido (R$)<input name="v" type="number" step="0.01" min="0" required></label>
+   <label>Data do pagamento<input name="d" type="date" value="${dAdd(0)}" required></label>
+   <label>Forma de pagamento<select name="forma">${FORMAS.map(f => `<option>${f}</option>`).join('')}</select></label>
+   <label class="pfparc" hidden>Parcelas<select name="parc">${Array.from({length: 12}, (_, i) => `<option value="${i + 1}">${i + 1}x</option>`).join('')}</select></label>
+   <label class="full pfct" hidden style="display:flex;flex-direction:row;gap:8px;align-items:flex-start"><input type="checkbox" name="ct" checked style="width:auto;margin-top:3px"><span></span></label>
+   <button class="pri full">Registrar pagamento</button></form>`;
+}
+function pagBind(f, pidFixo, depois) {
+  const g = n => f.elements[n], pac = () => DB.pacientes.find(x => x.id === (pidFixo || g('pid').value));
+  const fimNovo = (p, prod, d) => { const c = p?.contrato || {}, base = c.fim && c.fim > d && /Renova/.test(prod.n) ? c.fim : d; return addD(base, prod.dias); };
+  const upd = (preco = true) => { const pr = produtos().find(x => x.id === g('prod').value);
+    f.querySelector('.pfoutro').hidden = !!pr; if (preco) g('v').value = pr && pr.v ? pr.v : '';
+    f.querySelector('.pfparc').hidden = g('forma').value !== 'Cartão de crédito';
+    const ct = f.querySelector('.pfct'), p = pac(); ct.hidden = !(pr && pr.dias && p);
+    if (!ct.hidden) ct.querySelector('span').textContent = `Atualizar também o contrato: ${/Renova/.test(pr.n) ? 'renovar' : 'entrada em ' + dBR(g('d').value) + ','} término em ${dBR(fimNovo(p, pr, g('d').value))}`; };
+  g('prod').onchange = () => upd(); g('forma').onchange = () => upd(false); g('d').onchange = () => upd(false); if (g('pid')) g('pid').onchange = () => upd(false); upd();
+  f.onsubmit = e => { e.preventDefault(); const p = pac(); if (!p) return; const pr = produtos().find(x => x.id === g('prod').value), v = +g('v').value;
+    const x = {id: uid(), d: g('d').value, desc: pr ? pr.n : (g('desc').value.trim() || 'Outro'), v, pago: true, forma: g('forma').value, prod: pr?.id || ''};
+    if (x.forma === 'Cartão de crédito' && +g('parc').value > 1) x.parc = +g('parc').value;
+    (p.fin = p.fin || []).push(x);
+    if (pr && pr.dias && !f.querySelector('.pfct').hidden && g('ct').checked) { const c = p.contrato || {}, ren = /Renova/.test(pr.n); p.contrato = {pacote: ren ? (c.pacote || 'Acompanhamento 3 meses') : pr.n, inicio: ren && c.inicio ? c.inicio : x.d, fim: fimNovo(p, pr, x.d)}; }
+    save(); depois && depois(p, x); };
+}
+function pagLinhas(lst, comPac) {
+  return lst.map(({f, p, i}) => `<tr><td>${dBR(f.d)}</td>${comPac ? `<td><a href="#p-${p.id}-acesso">${esc(p.nome)}</a></td>` : ''}<td>${esc(f.desc)}</td><td>${esc(f.forma || '—')}${f.parc ? ` ${f.parc}x` : ''}</td><td class="n">${money(+f.v || 0)}</td>
+   <td style="white-space:nowrap">${f.pago ? (f.recibo ? `<button class="sm" data-recb="${p.id}:${i}">Recibo nº ${f.recibo.n}</button>` : `<button class="sm ghost" data-recg="${p.id}:${i}">Gerar recibo</button>`) : `<button class="sm pri" data-recv="${p.id}:${i}">Marcar recebido</button>`} <button class="sm ghost" data-fned="${p.id}:${i}">Editar</button></td></tr>`).join('');
+}
+const pagTabela = (lst, comPac) => lst.length ? `<div class="scroll"><table><thead><tr><th>Data</th>${comPac ? '<th>Paciente</th>' : ''}<th>Produto</th><th>Forma</th><th class="n">Valor</th><th></th></tr></thead><tbody>${pagLinhas(lst, comPac)}</tbody></table></div>` : '<p class="note">Nenhum pagamento registrado.</p>';
+/* aba Gestão do paciente */
+function acesso(t, p) {
+  t.innerHTML = `<div class="grid g2">${gestaoContrato(p)}<div class="card" id="acessoReal"></div><div class="card" id="bfnotif"></div>
+  <div class="card"><h3>Pagamentos</h3><p class="note" style="margin-top:0">Escolha o produto e o valor entra sozinho. Fica como recebido, aparece no Painel e no Financeiro.</p>${pagTabela((p.fin || []).map((f, i) => ({f, p, i})).sort((a, b) => b.f.d.localeCompare(a.f.d)), false)}
+  <h4 style="margin:16px 0 4px">Registrar pagamento</h4>${pagFormHTML(p.id)}</div></div>`;
+  bindContrato(t, p);
+  window.BFR.acessoCard(p, $('#acessoReal')); window.BFR.notifCard(p, $('#bfnotif'));
+  pagBind(t.querySelector('.pagf'), p.id, () => render());
+}
+/* página Financeiro */
+let FINMES = '';
+function financeiro(v) {
+  const hoje = dAdd(0), mes = hoje.slice(0, 7), ano = hoje.slice(0, 4), all = finTodos().sort((a, b) => b.f.d.localeCompare(a.f.d));
+  const pagos = all.filter(x => x.f.pago), pend = all.filter(x => !x.f.pago), doAno = pagos.filter(x => x.f.d.startsWith(ano));
+  const meses = Array.from({length: 12}, (_, i) => { const d = new Date(TODAY); d.setDate(1); d.setMonth(d.getMonth() - 11 + i); return d.toISOString().slice(0, 7); });
+  const porMes = meses.map(m => recebidoEm(m)), mx = Math.max(...porMes, 1), lista = FINMES ? all.filter(x => x.f.d.startsWith(FINMES)) : all;
+  const N = DB.nutri || {};
+  v.innerHTML = `<div class="top"><div><h1>Financeiro</h1><p>O que você recebeu dos pacientes. Cada pagamento registrado pode virar recibo, que o paciente baixa no app.</p></div><button class="pri" id="fnovo">+ Registrar pagamento</button></div>
+  <div class="grid g4" style="margin-bottom:16px">
+   <div class="card kpi"><span>Recebido em ${FINMESES[+mes.slice(5) - 1]}</span><div class="num">${money(recebidoEm(mes))}</div><em>${pagos.filter(x => x.f.d.startsWith(mes)).length} pagamento(s)</em></div>
+   <div class="card kpi"><span>Recebido em ${ano}</span><div class="num">${money(recebidoEm(ano))}</div><em>${doAno.length} pagamento(s)</em></div>
+   <div class="card kpi"><span>Ticket médio em ${ano}</span><div class="num">${money(doAno.length ? recebidoEm(ano) / doAno.length : 0)}</div><em>por pagamento</em></div>
+   <div class="card kpi"><span>Recibos emitidos</span><div class="num">${pagos.filter(x => x.f.recibo).length}</div><em>${pagos.filter(x => !x.f.recibo).length} sem recibo</em></div></div>
+  ${pend.length ? `<div class="card" style="margin-bottom:16px;border-left:4px solid var(--o,#d97706)"><h3>Lançamentos antigos ainda marcados como pendentes (${pend.length})</h3><p class="note" style="margin-top:0">Vieram da versão anterior, que lançava cobrança. Marque como recebido ou exclua em Editar.</p>${pagTabela(pend, true)}</div>` : ''}
+  <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Pagamentos</h3><select id="fmes" style="width:auto"><option value="">Todos os meses</option>${[...new Set(all.map(x => x.f.d.slice(0, 7)))].map(m => `<option value="${m}" ${m === FINMES ? 'selected' : ''}>${finMesNome(m)}</option>`).join('')}</select></div>
+   ${pagTabela(lista.filter(x => x.f.pago), true)}${FINMES ? `<p class="note">Total em ${finMesNome(FINMES)}: <b>${money(recebidoEm(FINMES))}</b></p>` : ''}</div>
+  <div class="grid g2"><div class="card"><h3>Recebido por mês</h3>${meses.map((m, i) => `<div style="display:grid;grid-template-columns:64px minmax(0,1fr) 110px;gap:10px;align-items:center;margin:7px 0"><span class="note">${FINMESES[+m.slice(5) - 1].slice(0, 3)}/${m.slice(2, 4)}</span><div class="bar" style="height:16px"><i style="width:${porMes[i] / mx * 100}%"></i></div><b class="n" style="text-align:right">${money(porMes[i])}</b></div>`).join('')}</div>
+  <div class="card"><h3>Produtos e preços</h3><p class="note" style="margin-top:0">O valor entra sozinho ao registrar o pagamento. A duração atualiza o contrato do paciente.</p>
+   <div id="fprods">${produtos().map(x => `<div class="row" style="gap:6px;margin:6px 0;flex-wrap:nowrap" data-prod="${x.id}"><input data-k="n" value="${esc(x.n)}" style="flex:1;min-width:0"><input data-k="v" type="number" step="0.01" min="0" value="${x.v || ''}" placeholder="R$" style="width:100px"><select data-k="dias" style="width:110px">${[[0, 'sem contrato'], [30, '1 mês'], [90, '3 meses'], [180, '6 meses'], [365, '12 meses']].map(([d, n]) => `<option value="${d}" ${+x.dias === d ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="sm ghost danger" data-pdel="${x.id}" aria-label="Remover ${esc(x.n)}">×</button></div>`).join('')}</div>
+   <button class="sm" id="fpadd" style="margin-top:6px">+ Produto</button>
+   <h3 style="margin-top:20px">Dados do recibo</h3><form class="form" id="frec"><label>Cidade<input name="cidade" value="${esc(N.cidade || '')}" placeholder="Ex.: Três Rios - RJ"></label><label>Seu CPF (opcional)<input name="cpf" value="${esc(N.cpf || '')}" inputmode="numeric" placeholder="Para recibo aceito no IR"></label><button class="ghost full">Salvar dados do recibo</button></form></div></div>`;
+  $('#fnovo').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Registrar pagamento</h2><button class="ghost sm" data-x>Fechar</button></div>${pagFormHTML(null)}`, m => pagBind(m.querySelector('.pagf'), null, () => { closeModal(); render(); }));
+  $('#fmes').onchange = e => { FINMES = e.target.value; render(); };
+  v.querySelectorAll('[data-prod] [data-k]').forEach(i => i.onchange = () => { const x = produtos().find(y => y.id === i.closest('[data-prod]').dataset.prod); const k = i.dataset.k; x[k] = k === 'n' ? i.value.trim() || x.n : +i.value || 0; save(); });
+  v.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Remover?'; return; } DB.produtos = produtos().filter(x => x.id !== b.dataset.pdel); save(); render(); });
+  $('#fpadd').onclick = () => { produtos().push({id: uid(), n: 'Novo produto', v: 0, dias: 0}); save(); render(); };
+  $('#frec').onsubmit = e => { e.preventDefault(); DB.nutri = {...(DB.nutri || {}), cidade: e.target.elements.cidade.value.trim(), cpf: e.target.elements.cpf.value.trim()}; save(); e.target.querySelector('button').textContent = 'Salvo'; };
+}
+/* recibo */
+function reciboModal(p, i) {
+  const f = p.fin[i]; if (!f) return; const menor = ageAt(p.nasc, TODAY) < 18 && p.responsavel?.nome, N = DB.nutri || {};
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Gerar recibo</h2><button class="ghost sm" data-x>Fechar</button></div>
+   <p class="note" style="margin-top:0">${esc(f.desc)} · ${money(+f.v)} · pago em ${dBR(f.d)}${f.forma ? ' via ' + esc(f.forma) : ''}. Depois de gerado, o recibo aparece no app de ${esc(p.nome.split(' ')[0])} para baixar em PDF.</p>
+   <form id="rcf" class="form"><label class="full">Quem pagou<input name="pag" required value="${esc(menor ? p.responsavel.nome : p.nome)}"></label><label>CPF de quem pagou (opcional)<input name="cpf" inputmode="numeric"></label>
+   <label class="full">Referente a<input name="ref" required value="${esc(`${f.desc}${menor ? ' do atleta ' + p.nome : ''}`)}"></label>
+   ${N.cidade ? '' : '<label>Cidade (sai no recibo)<input name="cid" placeholder="Ex.: Três Rios - RJ"></label>'}
+   <button class="pri full">Gerar recibo e liberar no app</button></form>`, m => {
+    m.querySelector('#rcf').onsubmit = async e => { e.preventDefault(); const el = e.target.elements;
+      if (el.cid && el.cid.value.trim()) DB.nutri = {...(DB.nutri || {}), cidade: el.cid.value.trim()};
+      const N2 = DB.nutri || {}; DB.recSeq = (DB.recSeq || 0) + 1;
+      f.recibo = {n: DB.recSeq, em: dAdd(0), pagador: el.pag.value.trim(), cpf: el.cpf.value.trim(), ref: el.ref.value.trim(), cidade: N2.cidade || '', cpfNutri: N2.cpf || ''};
+      save(); closeModal(); render(); reciboPDF(p, f); }; });
+}
+function reciboPDF(p, f) {
+  const k = pdfNovo('a4'), r = f.recibo; if (!k || !r) return; const {doc, W, X} = k, num = String(r.n).padStart(4, '0');
+  pdfTopo(k); pdfTitulo(k, `Recibo nº ${num}`, `Emitido em ${dBR(r.em)}`);
+  doc.setFillColor(...PC.soft); doc.roundedRect(X, k.y, W - 2 * X, 18, 2, 2, 'F'); k.font(9, 'normal', PC.mu); k.t('Valor recebido', X + 5, k.y + 7); k.font(16, 'bold', PC.bl); k.t(money(+f.v), X + 5, k.y + 14); k.y += 26;
+  const [a, m, d] = r.em.split('-');
+  pdfPar(k, `Recebi de ${r.pagador}${r.cpf ? ', CPF ' + r.cpf : ''}, a importância de ${money(+f.v)} (${extenso(+f.v)}), referente a ${r.ref}, paga${f.forma ? ' via ' + f.forma.toLowerCase() : ''}${f.parc ? ' em ' + f.parc + 'x' : ''} em ${dBR(f.d)}.`, 11);
+  k.y += 2; pdfPar(k, 'Para clareza, firmo o presente recibo.', 11);
+  k.y += 6; pdfPar(k, `${r.cidade ? r.cidade + ', ' : ''}${+d} de ${FINMESES[+m - 1]} de ${a}.`, 11);
+  k.y += 22; doc.setDrawColor(...PC.ink); doc.setLineWidth(0.3); doc.line(W / 2 - 45, k.y, W / 2 + 45, k.y); k.y += 5;
+  k.font(10.5, 'bold'); k.t(PROF.nome, W / 2, k.y, {align: 'center'}); k.y += 5;
+  k.font(8.5, 'normal', PC.mu); k.t('Nutricionista · ' + PROF.reg, W / 2, k.y, {align: 'center'}); k.y += 4.5;
+  if (r.cpfNutri) { k.t('CPF ' + r.cpfNutri, W / 2, k.y, {align: 'center'}); k.y += 4.5; }
+  return pdfSalvar(k, `recibo-${num}-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}.pdf`);
+}
+/* app do paciente: meus recibos */
+function portalRecibos(v, p) {
+  const rs = (p.fin || []).filter(f => f.pago && f.recibo).sort((a, b) => b.recibo.n - a.recibo.n);
+  v.innerHTML = `<div class="top"><div><a href="#portal-hoje" class="note">← Voltar</a><h1>Meus recibos</h1><p>Recibos dos pagamentos do seu acompanhamento.</p></div></div>
+  <div class="card">${rs.length ? `<div class="list">${rs.map(f => `<div class="item" style="justify-content:space-between"><div><b>Recibo nº ${String(f.recibo.n).padStart(4, '0')}</b><div class="note">${esc(f.desc)} · ${money(+f.v)} · pago em ${dBR(f.d)}</div></div><button class="sm pri" data-rbx="${f.id}">Baixar PDF</button></div>`).join('')}</div>` : '<p class="note">Nenhum recibo ainda.</p>'}</div>`;
+  v.querySelectorAll('[data-rbx]').forEach(b => b.onclick = async () => { const f = p.fin.find(x => x.id === b.dataset.rbx); b.disabled = true; b.textContent = 'Gerando…'; await reciboPDF(p, f); b.disabled = false; b.textContent = 'Baixar PDF'; });
+}
+/* CRM: fechado → virar paciente ou ligar a um paciente já cadastrado */
+function crmFechado(l, e) {
+  if (e !== 4) return ''; const p = l.pid ? DB.pacientes.find(x => x.id === l.pid) : DB.pacientes.find(x => x.nome === l.atleta);
+  if (p) return `<a class="btn sm" href="#p-${p.id}-resumo">Ficha de ${esc(p.nome.split(' ')[0])}</a>`;
+  return `<button class="sm pri" data-cv="${l.id}">Virar paciente</button><button class="sm" data-lkp="${l.id}">Já é paciente</button>`;
+}
+function leadLigar(l) {
+  const pts = w => norm(w).split(/\s+/).filter(x => x.length > 2), ln = pts(l.atleta), sc = p => pts(p.nome).filter(x => ln.includes(x)).length;
+  const ps = DB.pacientes.slice().sort((a, b) => sc(b) - sc(a) || a.nome.localeCompare(b.nome));
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>${esc(l.atleta)} já é paciente</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note" style="margin-top:0">Escolha a ficha dele. O lead fica ligado a ela e não cria cadastro novo.</p>
+   <form id="llf" class="form"><label class="full">Paciente<select name="pid" required>${ps.map(p => `<option value="${p.id}">${esc(p.nome)}${p.responsavel?.nome ? ' · resp. ' + esc(p.responsavel.nome) : ''}</option>`).join('')}</select></label><button class="pri full">Ligar ao paciente</button></form>`, m => {
+    m.querySelector('#llf').onsubmit = e => { e.preventDefault(); l.pid = e.target.elements.pid.value; save(); closeModal(); render(); }; });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-recg],[data-recb],[data-recv],[data-lkp]'); if (!b) return; const d = b.dataset;
+  if (d.lkp) { const l = DB.leads.find(x => x.id === d.lkp); l && leadLigar(l); return; }
+  const [pid, i] = (d.recg || d.recb || d.recv).split(':'), p = DB.pacientes.find(x => x.id === pid); if (!p) return;
+  if (d.recg) reciboModal(p, +i);
+  else if (d.recb) reciboPDF(p, p.fin[+i]);
+  else if (d.recv) { p.fin[+i].pago = true; p.fin[+i].d = p.fin[+i].d || dAdd(0); save(); render(); }
+});
+
 /* ---------- editar dados do paciente (cadastro) ---------- */
 function pacienteEditar(p) {
   const fut = p.atleta, POS = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'], sel = (a, b) => a === b ? 'selected' : '';
@@ -2675,9 +2821,9 @@ function exameEditar(p, nome) {
 }
 function finEditar(p, i) {
   const f = p.fin[i]; if (!f) return;
-  modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Editar lançamento</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note" style="margin-top:0">${esc(p.nome)}</p><form id="ff" class="form"><label>Data<input id="fd" type="date" value="${f.d}" required></label><label>Valor (R$)<input id="fv" type="number" step="0.01" value="${f.v}" required></label><label class="full">Descrição<input id="fs" value="${esc(f.desc || '')}"></label><label>Status<select id="fp"><option value="0" ${f.pago ? '' : 'selected'}>Pendente</option><option value="1" ${f.pago ? 'selected' : ''}>Pago</option></select></label>
-   <div class="row full"><button class="pri">Salvar alterações</button><button type="button" class="ghost danger" id="fdel">Excluir lançamento</button></div></form>`, m => {
-    m.querySelector('#ff').onsubmit = e => { e.preventDefault(); const g = id => m.querySelector('#' + id).value; Object.assign(f, {d: g('fd'), v: +g('fv'), desc: g('fs'), pago: g('fp') === '1', editado: dAdd(0)}); save(); closeModal(); render(); };
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Editar pagamento</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note" style="margin-top:0">${esc(p.nome)}</p><form id="ff" class="form"><label>Data<input id="fd" type="date" value="${f.d}" required></label><label>Valor (R$)<input id="fv" type="number" step="0.01" value="${f.v}" required></label><label class="full">Descrição<input id="fs" value="${esc(f.desc || '')}"></label><label>Forma de pagamento<select id="ffo">${['', ...FORMAS].map(x => `<option ${x === (f.forma || '') ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Status<select id="fp"><option value="0" ${f.pago ? '' : 'selected'}>Pendente</option><option value="1" ${f.pago ? 'selected' : ''}>Pago</option></select></label>
+   <div class="row full"><button class="pri">Salvar alterações</button><button type="button" class="ghost danger" id="fdel">Excluir pagamento</button></div></form>`, m => {
+    m.querySelector('#ff').onsubmit = e => { e.preventDefault(); const g = id => m.querySelector('#' + id).value; Object.assign(f, {d: g('fd'), v: +g('fv'), desc: g('fs'), forma: g('ffo'), pago: g('fp') === '1', editado: dAdd(0)}); save(); closeModal(); render(); };
     const del = m.querySelector('#fdel'); del.onclick = () => { if (!del.dataset.ok) { del.dataset.ok = 1; del.textContent = 'Confirmar exclusão'; return; } p.fin.splice(i, 1); save(); closeModal(); render(); }; });
 }
 function notaCorrigir(p, i) {
@@ -2870,7 +3016,7 @@ function painel(v) {
    <div class="card kpi"><span>Pacientes ativos</span><div class="num">${ativos.length}</div><em class="up">${ativos.filter(p => p.atleta).length} atletas</em></div>
    <div class="card kpi"><span>Leads em aberto</span><div class="num">${leadsAbertos.length}</div><em>${DB.leads.filter(l => l.etapa === 1).length} chamadas marcadas</em></div>
    <div class="card kpi"><span>Conversão de leads</span><div class="num">${f0(conv)}%</div><em>${fechados} fechados · ${perdidos} perdidos</em></div>
-   <div class="card kpi"><span>Recebido no mês</span><div class="num">${money(receb)}</div><em class="${pend ? 'warn' : ''}">${money(pend)} a receber</em></div></div>
+   <div class="card kpi"><span>Recebido no mês</span><div class="num">${money(receb)}</div><em class="${pend ? 'warn' : ''}">${pend ? money(pend) + ' pendente' : money(recebidoEm(dAdd(0).slice(0, 4))) + ' no ano'}</em></div></div>
   <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>Alertas</h3>${alp.length ? `<div class="list">${alp.map(([p, as]) => `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc(p.nome[0])}</div><div style="flex:0 0 190px"><b>${esc(p.nome)}</b><div class="note">${p.atleta ? esc(catBase(p)) + ' · ' + esc(p.posicao) : esc(p.modalidade)}</div></div><div class="row" style="flex:1;justify-content:flex-end">${as.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join('')}</div></a>`).join('')}</div>` : '<div class="empty">Nenhum alerta. Tudo em dia.</div>'}</div>
   <div class="card"><h3>Hoje e próximos dias</h3><div class="list">${semana.sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h)).map(a => `<a class="item" href="${a.pid ? '#p-' + a.pid + '-resumo' : '#agenda'}"><div style="width:56px"><b class="num" style="font-size:16px">${esc(a.h)}</b><div class="note">${a.d === dAdd(0) ? 'Hoje' : wd(a.d)}</div></div><div><b>${esc(a.quem)}</b><div class="note">${esc(a.tipo)}${a.online ? ' · online' : ''}</div></div></a>`).join('')}</div></div></div>`;
   $('#nl').onclick = () => leadForm(); $('#np').onclick = () => pacienteForm();
@@ -2881,11 +3027,11 @@ const ETAPAS = ['Lead novo', 'Chamada marcada', 'Chamada feita', 'Proposta', 'Fe
 function crm(v) {
   const tot = e => DB.leads.filter(l => l.etapa === e);
   v.innerHTML = `<div class="top"><div><h1>CRM de pacientes</h1><p>Do primeiro contato no Instagram, WhatsApp ou LinkedIn até o fechamento do acompanhamento.</p></div><button class="pri" id="nl">+ Novo lead</button></div>
-  <div class="kan">${ETAPAS.map((n, e) => `<div class="col"><h3>${n}<span class="pill">${tot(e).length}</span></h3>${tot(e).map(l => `<div class="lead"><b>${esc(l.atleta)}</b>, ${esc(l.idade)} anos<p>${esc(l.resp)} · ${esc(l.tel)}</p><p>${esc(l.clube)}</p><div class="row" style="margin:6px 0"><span class="pill ${l.origem === 'Instagram' ? 'y' : l.origem === 'WhatsApp' ? 'g' : 'b'}">${esc(l.origem)}</span><span class="note">${dBR(l.d)}</span></div><p>${esc(l.nota)}</p><div class="row"><button class="sm ghost" data-led="${l.id}">Editar</button>${e > 0 ? `<button class="sm ghost" data-mv="${l.id}" data-to="${e - 1}" aria-label="Voltar etapa">←</button>` : ''}${e < 4 ? `<button class="sm" data-mv="${l.id}" data-to="${e + 1}">Avançar →</button>` : ''}${e < 4 ? `<button class="sm ghost" data-mv="${l.id}" data-to="5">Perdido</button>` : ''}${e === 4 && !DB.pacientes.some(p => p.nome === l.atleta) ? `<button class="sm pri" data-cv="${l.id}">Virar paciente</button>` : ''}</div></div>`).join('') || '<p class="note">Vazio</p>'}</div>`).join('')}</div>
+  <div class="kan">${ETAPAS.map((n, e) => `<div class="col"><h3>${n}<span class="pill">${tot(e).length}</span></h3>${tot(e).map(l => `<div class="lead"><b>${esc(l.atleta)}</b>, ${esc(l.idade)} anos<p>${esc(l.resp)} · ${esc(l.tel)}</p><p>${esc(l.clube)}</p><div class="row" style="margin:6px 0"><span class="pill ${l.origem === 'Instagram' ? 'y' : l.origem === 'WhatsApp' ? 'g' : 'b'}">${esc(l.origem)}</span><span class="note">${dBR(l.d)}</span></div><p>${esc(l.nota)}</p><div class="row"><button class="sm ghost" data-led="${l.id}">Editar</button>${e > 0 ? `<button class="sm ghost" data-mv="${l.id}" data-to="${e - 1}" aria-label="Voltar etapa">←</button>` : ''}${e < 4 ? `<button class="sm" data-mv="${l.id}" data-to="${e + 1}">Avançar →</button>` : ''}${e < 4 ? `<button class="sm ghost" data-mv="${l.id}" data-to="5">Perdido</button>` : ''}${crmFechado(l, e)}</div></div>`).join('') || '<p class="note">Vazio</p>'}</div>`).join('')}</div>
   <p class="note" style="margin-top:14px">No sistema real os leads entram sozinhos pelo agente do WhatsApp e pelo Manychat do Instagram.</p>`;
   $('#nl').onclick = () => leadForm();
   v.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const l = DB.leads.find(x => x.id === b.dataset.mv); l.etapa = +b.dataset.to; save(); render(); });
-  v.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { const l = DB.leads.find(x => x.id === b.dataset.cv); pacienteForm({nome: l.atleta, resp: l.resp, tel: l.tel, idade: l.idade}); });
+  v.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { const l = DB.leads.find(x => x.id === b.dataset.cv); pacienteForm({nome: l.atleta, resp: l.resp, tel: l.tel, idade: l.idade, lead: l.id}); });
 }
 function modal(html, bind) { $('#modal').innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`; const m = $('#modal .modal'); m.onclick = e => { if (e.target.closest('[data-x]')) $('#modal').innerHTML = ''; }; bind && bind(m); const f = m.querySelector('input,select'); f && f.focus(); }
 const closeModal = () => $('#modal').innerHTML = '';
@@ -2910,6 +3056,7 @@ function pacienteForm(pre = {}) {
       DB.pacientes.push({id, nome: g('n'), nasc: g('d'), sexo: g('s'), atleta: g('at') === '1', esporte: g('at') === '1' ? 'futebol' : g('esp'), modalidade: g('mo'), clube: g('c'), posicao: g('po'), tel: g('t'), responsavel: g('r') ? {nome: g('r'), tel: g('t'), email: ''} : null, email: g('e'), objetivo: '', tags: [], status: 'Ativo',
         avaliacoes: [],
         micro: [{d: 'Seg', t: 'treino'}, {d: 'Ter', t: 'treino'}, {d: 'Qua', t: 'treino'}, {d: 'Qui', t: 'treino'}, {d: 'Sex', t: 'md1'}, {d: 'Sáb', t: 'jogo'}, {d: 'Dom', t: 'folga'}], planos: [{id: uid(), liberado: false, nome: 'Plano 1', tipos: [g('at') === '1' ? 'treino' : 'folga'], refeicoes: []}], reg: {wellness: [], hidrat: [], peso: []}, fotos: [], avisos: [], lembretes: {wellness: true, peso: true, hidrat: g('at') === '1', fotos: true}, agua: 2000, aguaReg: {}, habitos: [], checks: {}, suplementos: [], supl: [], metas2: [], ci: {}, resg: [], forms: ['adesao', 'sono', 'gi', 'satisf'].map(f => ({fid: f, ativo: true, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)})), resp: [], contrato: {pacote: 'Acompanhamento 3 meses', inicio: dAdd(0), fim: dAdd(90)}, orientacoes: [], exames: [], anamnese: {}, notas: [], fin: []});
+      if (pre.lead) { const ld = DB.leads.find(x => x.id === pre.lead); if (ld) ld.pid = id; }
       if (m.querySelector('#r3d')?.checked) DB.pacientes.find(x => x.id === id).recReq = [{id: uid(), tipo: 'r3d', d: dAdd(0)}];
       save(); const np = DB.pacientes.find(x => x.id === id), cd = m.querySelector('.card'), abrir = () => { closeModal(); go('p-' + id + '-resumo'); };
       cd.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>${esc(np.nome.split(' ')[0])} cadastrado</h2><button class="ghost sm" id="bffx">Fechar</button></div><div id="bfnovoac"></div><button class="pri full" id="bfabrir" style="margin-top:14px">Abrir ficha</button>`;
@@ -4130,7 +4277,8 @@ function monInsights(p, D) {
   const ord = {r: 0, o: 1, '': 2}; return out.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
 }
 
-function monitor(t, p) {
+function monitor(t, p) { monitor_base(t, p); if (!t.querySelector('#prs')) { t.insertAdjacentHTML('beforeend', paisCard(p)); paisBind(t, p); } }
+function monitor_base(t, p) {
   const age = ageAt(p.nasc, TODAY), Dg = monDias('g'), dg = monData(p, Dg), Dp = anter(Dg), dp = monData(p, Dp), rec = sonoRec(age), ins = monInsights(p, Dg);
   const kpi = (id, l, v, vp, fmt, bom, sub, sp, cor) => { const dv = v != null && vp != null ? v - vp : null, cls = dv == null || Math.abs(dv) < 1e-9 || bom === 0 ? '' : (dv > 0) === (bom > 0) ? 'up' : 'down'; return `<button class="card kpi mk" data-go="${id}"><span>${l}</span><div class="num">${v == null ? '–' : fmt(v)}</div><em>${dv == null ? sub : (Math.abs(dv) < 0.05 ? '<b>igual</b> ao período anterior' : `<b class="${cls}">${dv > 0 ? '+' : ''}${fmt(dv).replace(/^\+/, '')}</b> vs período anterior`)}</em>${sp ? spark(sp, cor || 'var(--pri)', 120, 28) : ''}</button>`; };
   const wsG = Dg.map(d => dg.W[d]), sh = avg(wsG.map(w => w?.horas)), shp = avg(Dp.map(d => dp.W[d]?.horas)), hg = avg(wsG.map(w => w && hooper(w))), hgp = avg(Dp.map(d => dp.W[d] && hooper(dp.W[d])));
@@ -4820,7 +4968,7 @@ function gestaoContrato(p) {
 function bindContrato(t, p) {
   const f = t.querySelector('#fct'); if (!f) return;
   f.onsubmit = e => { e.preventDefault(); p.contrato = {pacote: $('#cpk').value, inicio: $('#cin').value, fim: $('#cfm').value}; save(); render(); };
-  $('#cren').onclick = () => { const c = p.contrato || {inicio: dAdd(0)}; const base = c.fim && c.fim > dAdd(0) ? c.fim : dAdd(0); const d = new Date(base + 'T12:00'); d.setMonth(d.getMonth() + 3); p.contrato = {...c, pacote: c.pacote || 'Acompanhamento 3 meses', fim: dISO(d)}; p.fin.push({id: uid(), d: dAdd(0), desc: 'Renovação 3 meses', v: 597, pago: false}); save(); render(); };
+  $('#cren').onclick = () => { const c = p.contrato || {inicio: dAdd(0)}; const base = c.fim && c.fim > dAdd(0) ? c.fim : dAdd(0); const d = new Date(base + 'T12:00'); d.setMonth(d.getMonth() + 3); p.contrato = {...c, pacote: c.pacote || 'Acompanhamento 3 meses', fim: dISO(d)}; save(); render(); };
 }
 function portal(h) {
   if (h.startsWith('portal-sess-') || h.startsWith('portal-rec-')) { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } if (h.startsWith('portal-rec-')) return portalRec(v, p, h.slice(11)); const x = h.slice(12), d = x.slice(0, 10), [i, fase] = x.slice(11).split('-'); return portalSess(v, p, d, +i, fase); }
@@ -4828,6 +4976,7 @@ function portal(h) {
   if (h.slice(7) === 'viagem') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalViagem(v, p); return; }
   if (h.slice(7) === 'treino') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalTreino(v, p); return; }
   if (h.slice(7) === 'acao') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalAcao(v, p); return; }
+  if (h.slice(7) === 'recibos') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalRecibos(v, p); return; }
   if (h.slice(7) === 'metas') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalMetas(v, p); return; }
   portal0(h);
   const p = getP(SES.pid), tab = h.slice(7); if (!p || !['hoje', 'plano'].includes(tab)) return;
@@ -4837,6 +4986,7 @@ function portal(h) {
   else if (tab === 'plano' && !planosVis(p).length) b = '<div class="cban"><b>Seu plano está sendo preparado.</b><span>Ele aparece aqui assim que o nutricionista liberar.</span></div>';
   if (tab === 'hoje' && k.ok && Object.values(p.acao || {}).some(a => a.lib)) b += `<a class="card acaolink" href="#portal-acao"><span><b>Minha semana</b><span class="note">Tudo o que você precisa fazer nesta semana, dia a dia.</span></span><span class="pill b">Abrir</span></a>`;
   if (tab === 'hoje' && window.BFR) b += '<div id="bfpush"></div>';
+  if (tab === 'hoje') { const nr = (p.fin || []).filter(f => f.pago && f.recibo).length; if (nr) b += `<a class="card acaolink" href="#portal-recibos"><span><b>Meus recibos</b><span class="note">${nr} recibo${nr > 1 ? 's' : ''} para baixar em PDF.</span></span><span class="pill b">Abrir</span></a>`; }
   if (tab === 'hoje') { const vg = (p.viagens || []).find(x => x.lib && (x.volta || x.ida) >= dAdd(0) && diasEntre(dAdd(0), x.ida) <= 14); if (vg) b += `<a class="card acaolink" href="#portal-viagem"><span><b>${esc(vg.nome)}</b><span class="note">Viagem em ${dBR(vg.ida).slice(0, 5)}: veja o que levar e o que comer em cada horário.</span></span><span class="pill b">Abrir</span></a>`;
     if (p.sexo === 'F' && ageAt(p.nasc, TODAY) >= 9) b += `<div class="card acaolink"><span><b>Ciclo menstrual</b><span class="note">Menstruou? Registre o primeiro dia. Só o nutricionista vê.</span></span><button class="sm" id="pcic">Registrar</button></div>`; }
   if (tab === 'hoje' && k.ok && (p.fichas || []).some(f => f.lib && f.itens.length)) { const hj = (p.fichas || []).filter(f => f.lib && f.dias.includes(TODAY.getDay())); b += `<a class="card acaolink" href="#portal-treino"><span><b>Meu treino</b><span class="note">${hj.length ? 'Hoje: ' + hj.map(f => esc(f.nome)).join(' e ') : 'Suas fichas de academia e funcional, com vídeos.'}</span></span><span class="pill b">Abrir</span></a>`; }
@@ -4852,7 +5002,6 @@ function prontuario(t, p) {
   $('#f').onsubmit = e => { e.preventDefault(); p.notas.push({d: dAdd(0), t: $('#n').value}); save(); render(); };
   $('#fo').onsubmit = e => { e.preventDefault(); p.objetivo = $('#o').value; save(); render(); };
 }
-function acesso(t, p) { acesso0(t, p); t.insertAdjacentHTML('beforeend', paisCard(p)); paisBind(t, p); }
 function acesso0(t, p) {
   t.innerHTML = `<div class="grid g2">${gestaoContrato(p)}<div class="card" id="acessoReal"></div><div class="card" id="bfnotif"></div>
   <div class="card"><h3>Financeiro</h3><table><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>Status</th></tr></thead><tbody>${p.fin.map(f => `<tr><td>${dBR(f.d)}</td><td>${esc(f.desc)}</td><td class="n">${money(f.v)}</td><td><button class="sm ${f.pago ? 'ghost' : 'pri'}" data-pg="${f.id}">${f.pago ? 'Pago' : 'Marcar pago'}</button></td></tr>`).join('')}</tbody></table>
@@ -4862,7 +5011,7 @@ function acesso0(t, p) {
   t.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const f = p.fin.find(x => x.id === b.dataset.pg); f.pago = !f.pago; save(); render(); });
   $('#ff').onsubmit = e => { e.preventDefault(); p.fin.push({id: uid(), d: dAdd(0), desc: $('#ds').value, v: +$('#vl').value, pago: false}); save(); render(); };
 }
-function financeiro(v) {
+function financeiro_antigo(v) {
   const all = DB.pacientes.flatMap(p => (p.fin || []).map((f, i) => ({...f, p, _i: i}))).sort((a, b) => b.d.localeCompare(a.d));
   const meses = Array.from({length: 6}, (_, i) => { const d = new Date(TODAY); d.setMonth(d.getMonth() - 5 + i); return d.toISOString().slice(0, 7); });
   const porMes = meses.map(m => all.filter(f => f.pago && f.d.slice(0, 7) === m).reduce((a, f) => a + f.v, 0));
