@@ -660,7 +660,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796608266"><script src="real.js?v=1796608266" defer></script>
+<meta name="bf-versao" content="1796753610"><script src="real.js?v=1796753610" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2246,6 +2246,8 @@ function agendaPush(p) {
         at(h, lst.length > 1 ? `${lst.length} questionários para responder` : `Questionário: ${nm[0]}`, lst.length > 1 ? `${listaNomes(nm)}. Leva poucos minutos.` : 'Leva menos de 2 minutos. Responda no app.', lst.length > 1 ? '#portal-hoje' : '#portal-form-' + lst[0].fid, k, {tipo: 'forms', itens: lst.map(x => ({fid: x.fid, desde: x.desde, nome: FORMS[x.fid].nome}))}); };
       grupo('10:00', novo, 'form'); grupo('12:00', velho, 'formv'); grupo('19:00', pend, 'formn');
     }
+    if (N.forms) recPend(p, d).filter(x => RECT[x.tipo] && diasEntre(x.desde, d) <= 6).forEach(x => { const r3 = x.tipo === 'r3d';
+      at(r3 ? '20:30' : '11:00', r3 ? 'Registro alimentar de 3 dias' : 'Falta: ' + RECT[x.tipo].nome, r3 ? 'Já anotou o que comeu hoje? Lance no app antes de dormir. São 2 dias de semana e 1 de fim de semana.' : 'Conte no app o que você comeu. Leva poucos minutos.', '#portal-rec-' + x.id, 'rec-' + x.id); });
     if (N.treino && p.atleta) atividades(p, d).forEach((a, j) => { const h = a.hora; if (!h) return;
       at(hhmmDesl(h, -60), a.k === 'jogo' ? 'Dia de jogo!' : 'Antes do treino', 'Como você está chegando hoje? Responda no app em 20 segundos.', `#portal-sess-${d}-${j}-pre`, 'pre' + j);
       at(hhmmDesl(h, (a.min || 90) + 30), a.k === 'jogo' ? 'Como foi o jogo?' : 'Como foi o treino?', 'Marque o esforço (Borg) e como você terminou.', `#portal-sess-${d}-${j}-pos`, 'pos' + j); });
@@ -2867,7 +2869,7 @@ function pacienteForm(pre = {}) {
   <label class="full">Nome completo<input id="n" required value="${esc(pre.nome || '')}"></label><label>Nascimento<input id="d" type="date" required value="${ano ? ano + '-01-01' : ''}"></label><label>Sexo<select id="s"><option value="M">Masculino</option><option value="F">Feminino</option></select></label>
   <label>Atleta de futebol?<select id="at"><option value="1">Sim</option><option value="0">Não</option></select></label><label id="lesp" style="display:none">Esporte ou atividade<select id="esp">${ESPORTES().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label><label>Modalidade<select id="mo"><option>Campo</option><option>Futsal</option><option>Society</option><option>Outra</option></select></label><label>Clube<input id="c"></label><label>Posição<select id="po"><option></option>${['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante', 'Ala', 'Fixo', 'Pivô'].map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Responsável (se menor)<input id="r" value="${esc(pre.resp || '')}"></label><label>WhatsApp<input id="t" value="${esc(pre.tel || '')}"></label><label>E-mail de acesso<input id="e" type="email" required></label>
-  <p class="note full">Ao cadastrar, o login é criado e a senha provisória aparece aqui para você enviar pelo WhatsApp. No primeiro acesso o paciente troca a senha. Peso, estatura e demais medidas entram na primeira avaliação.</p><button class="pri full">Cadastrar e enviar acesso</button></form>`, m => {
+  <label class="full" style="display:flex;gap:8px;align-items:flex-start;flex-direction:row"><input type="checkbox" id="r3d" checked style="width:auto;margin-top:3px"><span>Enviar já o <b>registro alimentar de 3 dias</b> para o paciente preencher no app (2 dias de semana e 1 de fim de semana), com lembrete diário às 20:30 até terminar</span></label><p class="note full">Ao cadastrar, o login é criado e a senha provisória aparece aqui para você enviar pelo WhatsApp. No primeiro acesso o paciente troca a senha. Peso, estatura e demais medidas entram na primeira avaliação.</p><button class="pri full">Cadastrar e enviar acesso</button></form>`, m => {
     { const at = m.querySelector('#at'), le = m.querySelector('#lesp'); at.onchange = () => { const fut = at.value === '1'; le.style.display = fut ? 'none' : ''; ['mo', 'c', 'po'].forEach(i => m.querySelector('#' + i).closest('label').style.display = fut ? '' : 'none'); }; }
     m.querySelector('#f').onsubmit = e => {
       e.preventDefault(); const g = id => m.querySelector('#' + id).value; const id = 'p' + uid();
@@ -2875,6 +2877,7 @@ function pacienteForm(pre = {}) {
       DB.pacientes.push({id, nome: g('n'), nasc: g('d'), sexo: g('s'), atleta: g('at') === '1', esporte: g('at') === '1' ? 'futebol' : g('esp'), modalidade: g('mo'), clube: g('c'), posicao: g('po'), tel: g('t'), responsavel: g('r') ? {nome: g('r'), tel: g('t'), email: ''} : null, email: g('e'), objetivo: '', tags: [], status: 'Ativo',
         avaliacoes: [],
         micro: [{d: 'Seg', t: 'treino'}, {d: 'Ter', t: 'treino'}, {d: 'Qua', t: 'treino'}, {d: 'Qui', t: 'treino'}, {d: 'Sex', t: 'md1'}, {d: 'Sáb', t: 'jogo'}, {d: 'Dom', t: 'folga'}], planos: [{id: uid(), liberado: false, nome: 'Plano 1', tipos: [g('at') === '1' ? 'treino' : 'folga'], refeicoes: []}], reg: {wellness: [], hidrat: [], peso: []}, fotos: [], avisos: [], lembretes: {wellness: true, peso: true, hidrat: g('at') === '1', fotos: true}, agua: 2000, aguaReg: {}, habitos: [], checks: {}, suplementos: [], supl: [], metas2: [], ci: {}, resg: [], forms: ['adesao', 'sono', 'gi', 'satisf'].map(f => ({fid: f, ativo: true, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)})), resp: [], contrato: {pacote: 'Acompanhamento 3 meses', inicio: dAdd(0), fim: dAdd(90)}, orientacoes: [], exames: [], anamnese: {}, notas: [], fin: []});
+      if (m.querySelector('#r3d')?.checked) DB.pacientes.find(x => x.id === id).recReq = [{id: uid(), tipo: 'r3d', d: dAdd(0)}];
       save(); const np = DB.pacientes.find(x => x.id === id), cd = m.querySelector('.card'), abrir = () => { closeModal(); go('p-' + id + '-resumo'); };
       cd.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>${esc(np.nome.split(' ')[0])} cadastrado</h2><button class="ghost sm" id="bffx">Fechar</button></div><div id="bfnovoac"></div><button class="pri full" id="bfabrir" style="margin-top:14px">Abrir ficha</button>`;
       cd.querySelector('#bffx').onclick = abrir; cd.querySelector('#bfabrir').onclick = abrir;
