@@ -472,6 +472,7 @@ button.hc,.adw .hc{border:0;padding:0;cursor:pointer;display:block;width:100%;as
 .qcard span{font-size:12px;color:var(--mute)}.qcard b{font-size:22px}.qcard b.g{color:var(--g)}.qcard b.o{color:var(--o)}.qcard b.r{color:var(--r)}.qcard em{font-style:normal;font-size:12px;color:var(--mute)}.qcard small{font-size:12px;color:#9a5b0b}
 .mday{margin-bottom:16px;border-color:#c9d6f8;background:#fbfcff}.mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}.mdg>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}.mdg span{font-size:12px;color:var(--mute)}.mdg em{font-style:normal;font-size:13px;color:var(--mute)}
 .alpill{display:inline-flex;align-items:center;gap:4px}.alok{border:0;background:transparent;padding:0 2px;margin:0 -2px 0 2px;font-size:14px;line-height:1;cursor:pointer;color:inherit;opacity:.55;min-height:0}.alok:hover{opacity:1}
+.rsext p{font-size:15px;line-height:1.65;margin:0 0 10px;max-width:72ch}.rsfoco{margin:0;padding-left:20px;line-height:1.6}.rsfoco li{margin:4px 0}
 .bact{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
 .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .fcard{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-left:3px solid #cbd2de;border-radius:12px;background:#fff}.fcard.on{border-left-color:var(--c)}
@@ -662,7 +663,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796848727"><script src="real.js?v=1796848727" defer></script>
+<meta name="bf-versao" content="1796850855"><script src="real.js?v=1796850855" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1329,7 +1330,7 @@ function formularios(t, p) {
      <div class="fcfg">${F.freq === 'avulso' ? '<span class="pill">No cadastro e antes de cada consulta</span>' : F.freq === 'posjogo' ? '<span class="pill">Depois de cada jogo</span>' : `<select data-ffr="${f}" aria-label="Frequência">${['semanal', 'quinzenal', 'mensal'].map(x => `<option value="${x}" ${(c.freq || F.freq) === x ? 'selected' : ''}>${FREQN[x]}</option>`).join('')}</select>${(c.freq || F.freq) === 'mensal' ? `<select data-fdi="${f}" aria-label="Dia do mês">${Array.from({length: 28}, (_, i) => `<option value="${i + 1}" ${(c.dia ?? F.dia) === i + 1 ? 'selected' : ''}>dia ${i + 1}</option>`).join('')}</select>` : `<select data-fdi="${f}" aria-label="Dia da semana">${SEMD.map((d, i) => `<option value="${i}" ${(c.dia ?? F.dia) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`}`}</div>
      <div class="fst">${u ? `<span class="pill ${scoreCls(u.score)}">${u.score}/100</span><span class="note">última em ${dBR(u.d).slice(0, 5)} · ${rs.length} resposta${rs.length === 1 ? '' : 's'}</span>${spark(rs.slice(-10).map(r => r.score), F.cor)}` : '<span class="note">sem respostas</span>'}${pd ? '<span class="pill o">aguardando</span>' : ''}</div>
      <div class="row"><button class="sm" data-fpv="${f}">Ver perguntas</button><button class="sm" data-fnow="${f}" ${pd ? 'disabled' : ''}>Enviar agora</button>${u ? `<button class="sm ghost" data-flast="${f}">Última resposta</button>` : ''}</div></div>`; }).join('')}</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Respostas recentes</h3><div class="row">${p.resp.some(r => r.fid === 'precon') ? '<button class="sm" data-fpdf="precon">PDF da pré-consulta</button>' : ''}${p.resp.length ? '<button class="sm pri" data-fpdf="geral">PDF resumo geral</button>' : ''}</div></div>${p.resp.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Questionário</th><th class="n">Índice</th><th>Destaques</th><th></th></tr></thead><tbody>${p.resp.slice().reverse().slice(0, 15).map(r => { const al = FORMS[r.fid].alertas(r.r); return `<tr><td>${dBR(r.d)}</td><td>${FORMS[r.fid].nome}</td><td class="n"><span class="pill ${scoreCls(r.score)}">${r.score ?? '–'}</span></td><td class="note">${al.length ? esc(al.slice(0, 2).join(' ')) : 'sem alertas'}</td><td><button class="sm" data-fr="${r.id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Nenhuma resposta ainda.</p>'}</div>`;
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Respostas recentes</h3><div class="row">${p.resp.some(r => r.fid === 'precon') ? '<button class="sm" data-fres="precon">Resumo da pré-consulta</button>' : ''}${p.resp.length ? '<button class="sm pri" data-fres="geral">Resumo geral</button>' : ''}</div></div>${p.resp.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Questionário</th><th class="n">Índice</th><th>Destaques</th><th></th></tr></thead><tbody>${p.resp.slice().reverse().slice(0, 15).map(r => { const al = FORMS[r.fid].alertas(r.r); return `<tr><td>${dBR(r.d)}</td><td>${FORMS[r.fid].nome}</td><td class="n"><span class="pill ${scoreCls(r.score)}">${r.score ?? '–'}</span></td><td class="note">${al.length ? esc(al.slice(0, 2).join(' ')) : 'sem alertas'}</td><td><button class="sm" data-fr="${r.id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Nenhuma resposta ainda.</p>'}</div>`;
   const upc = (f, o) => { let c = cfg(f); if (!c) { c = {fid: f, ativo: false, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)}; p.forms.push(c); } Object.assign(c, o); save(); render(); };
   t.querySelectorAll('[data-fon]').forEach(i => i.onchange = () => upc(i.dataset.fon, {ativo: i.checked, ...(i.checked ? {inicio: cfg(i.dataset.fon)?.inicio || dAdd(0)} : {})}));
   t.querySelectorAll('[data-ffr]').forEach(i => i.onchange = () => upc(i.dataset.ffr, {freq: i.value, dia: i.value === 'mensal' ? 1 : FORMS[i.dataset.ffr].dia}));
@@ -2585,7 +2586,8 @@ function formsResumoPDF(p, btn) {
   const rs = (p.resp || []).filter(r => FORMS[r.fid]).sort((a, b) => a.d.localeCompare(b.d)); if (!rs.length) return;
   const k = formPdfBase(p, 'Resumo dos questionários', `${rs.length} resposta${rs.length > 1 ? 's' : ''} · ${dBR(rs[0].d)} a ${dBR(rs[rs.length - 1].d)}`); if (!k) return;
   const old = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
-  const fids = [...new Set(rs.map(r => r.fid))];
+  const fids = [...new Set(rs.map(r => r.fid))], tx = geralTextos(p);
+  pdfSecao(k, 'Resumo', 20); tx.pars.forEach(t => pdfPar(k, t.replace(/[“”]/g, '"'), 9.6)); if (tx.foco.length) { pdfSecao(k, 'Para conversar na consulta', 16); pdfAlertas(k, tx.foco.map(t => ['o', t, ''])); }
   pdfSecao(k, 'Visão geral', 30);
   pdfTabela(k, ['Questionário', 'Respostas', 'Última', 'Índice', 'Média', 'Tendência'], fids.map(f => { const l = rs.filter(r => r.fid === f), u = l[l.length - 1], sc = l.map(r => r.score).filter(v => v != null), m = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null, tr = sc.length > 1 ? sc[sc.length - 1] - sc[0] : null;
     return [FORMS[f].nome, String(l.length), dBR(u.d), [u.score != null ? `${u.score}/100` : '–', u.score == null ? PC.ink : u.score >= 70 ? PC.g : u.score >= 45 ? PC.o : PC.r], m != null ? f0(m) : '–', tr == null ? '–' : tr > 3 ? ['melhorando', PC.g] : tr < -3 ? ['piorando', PC.r] : 'estável']; }), [52, 22, 24, 22, 18, k.W - 2 * k.X - 138]);
@@ -2600,11 +2602,13 @@ const PRECON_CURTO = {obj: 'Objetivo principal', objtx: 'Nas palavras dele', ntr
 const PRECON_SEC = [['Objetivo', ['obj', 'objtx']], ['Rotina de treino e atividade', ['ntr', 'htr', 'enr', 'disp', 'prej', 'les', 'lestx', 'pen', 'ativ', 'trab', 'esc']], ['Alimentação', ['nref', 'cafe', 'agua', 'prep', 'gost', 'nao']], ['Saúde', ['alg', 'dz', 'sup', 'int', 'sono', 'mens']], ['Para a consulta', ['pais', 'duv']]];
 function preconPDF(p, btn) {
   const r = (p.resp || []).filter(x => x.fid === 'precon').pop(); if (!r) return;
-  const k = formPdfBase(p, 'Pré-consulta: principais pontos', `Respondido em ${dBR(r.d)}${p.proxConsulta ? ` · consulta em ${dBR(p.proxConsulta.d)}${p.proxConsulta.h ? ' às ' + p.proxConsulta.h : ''}` : ''}`); if (!k) return;
+  const k = formPdfBase(p, 'Resumo da pré-consulta', `Respondido em ${dBR(r.d)}${p.proxConsulta ? ` · consulta em ${dBR(p.proxConsulta.d)}${p.proxConsulta.h ? ' às ' + p.proxConsulta.h : ''}` : ''}`); if (!k) return;
   const old = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
   const qs = Object.fromEntries(pergs(p, 'precon').map(q => [q.id, q])), v = r.r;
   const al = FORMS.precon.alertas(Object.fromEntries(Object.entries(v).filter(([id, x]) => !(qs[id]?.tipo === 'txt' && respVazia(x)))));
-  pdfSecao(k, 'O que olhar primeiro', 16); pdfAlertas(k, al.length ? al.map(a => ['o', a, '']) : [['g', 'Nenhum ponto de atenção nas respostas.', '']]);
+  const tx = preconTextos(p, r); pdfSecao(k, 'Resumo', 20); tx.pars.forEach(t => pdfPar(k, t.replace(/[“”]/g, '"'), 9.6));
+  pdfSecao(k, 'Por onde começar na consulta', 16); pdfAlertas(k, tx.foco.length ? tx.foco.map(a => ['o', a, '']) : al.length ? al.map(a => ['o', a, '']) : [['g', 'Nenhum ponto de atenção nas respostas.', '']]);
+  pdfSecao(k, 'Respostas', 16); pdfPar(k, 'As respostas completas, organizadas por assunto.', 8, PC.mu);
   PRECON_SEC.forEach(([nome, ids]) => {
     const linhas = ids.filter(id => qs[id] && v[id] != null && v[id] !== '' && !(qs[id].tipo === 'txt' && respVazia(v[id]))).map(id => { const q = qs[id], b = qBom(q, v[id]); return [PRECON_CURTO[id] || q.t, [respTxt(q, v[id]), b == null ? PC.ink : b >= .7 ? PC.g : b >= .45 ? PC.o : PC.r]]; });
     if (!linhas.length) return; pdfSecao(k, nome, 20); pdfTabela(k, ['', 'Resposta'], linhas, [58, k.W - 2 * k.X - 58]);
@@ -2613,6 +2617,94 @@ function preconPDF(p, btn) {
   if (sem.length) pdfPar(k, `Respondeu que não tem ou deixou em branco: ${sem.join('; ')}.`, 8, PC.mu);
   return Promise.resolve(pdfSalvar(k, `pre-consulta-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}.pdf`)).finally(() => { if (btn) { btn.disabled = false; btn.textContent = old; } });
 }
+/* ---------- resumo por extenso (tela e PDF) ---------- */
+const lc1 = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t, cit = t => `“${String(t).trim().replace(/[.\s]+$/, '')}”`;
+function preconTextos(p, r) {
+  const v = r.r, qs = Object.fromEntries(pergs(p, 'precon').map(q => [q.id, q])), tem = id => qs[id] && v[id] != null && v[id] !== '' && !(qs[id].tipo === 'txt' && respVazia(v[id]));
+  const op = id => tem(id) ? qs[id].op[v[id]] : null, nome = p.nome.split(' ')[0], age = p.nasc ? Math.floor(ageAt(p.nasc, TODAY)) : null, pars = [], foco = [];
+  // quem é e o que quer
+  let a = `${nome}${age != null ? `, ${age} anos` : ''}${p.atleta ? `, ${p.posicao ? lc1(p.posicao) : 'atleta'}${p.clube ? ' do ' + p.clube : ''}${catBase(p) && catBase(p) !== 'Adulto' ? ' (' + catBase(p) + ')' : ''}` : ''}`;
+  a += tem('obj') ? `, tem como principal objetivo ${lc1(op('obj'))}` : '';
+  a += tem('objtx') ? ` e resume assim o que quer conquistar: ${cit(v.objtx)}.` : '.';
+  pars.push(a);
+  // rotina
+  const ro = [];
+  if (tem('ntr')) ro.push(`treina ${v.ntr} vez${+v.ntr === 1 ? '' : 'es'} por semana${tem('htr') ? ', ' + (v.htr === 3 ? 'em horários variados' : 'normalmente à ' + lc1(op('htr')).replace('manhã', 'manhã').replace('tarde', 'tarde').replace('noite', 'noite')) : ''}`);
+  if (tem('ativ')) ro.push(`sobre atividade física, conta: ${cit(v.ativ)}`);
+  if (tem('trab') && v.trab !== 3) ro.push(`no trabalho fica ${lc1(op('trab')).replace('sentado a maior parte do dia', 'sentado a maior parte do dia').replace('em pé ou andando', 'em pé ou andando')}`);
+  if (tem('esc') && v.esc !== 4) ro.push(`estuda no período ${v.esc === 2 ? 'integral' : 'da ' + lc1(op('esc'))}`);
+  if (tem('enr')) ro.push(`dá nota ${v.enr} de 5 para a energia nos treinos e jogos`);
+  if (tem('disp')) ro.push(`dá nota ${v.disp} de 5 para a disposição no dia a dia`);
+  if (tem('prej')) ro.push(`antes dos jogos costuma comer ${cit(v.prej)}`);
+  if (ro.length) pars.push(`Na rotina, ${listaNomes(ro)}.`);
+  const le = [];
+  if (v.les === 1) le.push(`teve lesão nos últimos 6 meses${tem('lestx') ? ` (${String(v.lestx).trim()})` : ''}`);
+  if (tem('pen')) le.push(`tem um compromisso importante pela frente: ${cit(v.pen)}`);
+  if (le.length) pars.push(`${le[0].charAt(0).toUpperCase() + le[0].slice(1)}${le[1] ? ' e ' + le[1] : ''}.`);
+  // alimentação
+  const al = [];
+  if (tem('nref')) al.push(`faz ${lc1(op('nref'))} refeições por dia`);
+  if (v.cafe != null) al.push(v.cafe ? 'toma café da manhã todos os dias' : 'não toma café da manhã todos os dias');
+  if (tem('agua')) al.push(`bebe ${lc1(op('agua'))} de água por dia`);
+  if (tem('prep')) al.push(v.prep === 1 ? 'ele mesmo prepara a maior parte da comida' : v.prep === 3 ? 'costuma comprar a comida pronta' : `quem prepara a comida é ${v.prep === 0 ? 'a família (mãe, pai ou responsável)' : 'outra pessoa'}`);
+  if (al.length) pars.push(`Na alimentação, ${listaNomes(al)}.${tem('gost') ? ` Gosta de ${String(v.gost).trim().replace(/[.\s]+$/, '')}` : ''}${tem('gost') && tem('nao') ? `; não come ${String(v.nao).trim().replace(/[.\s]+$/, '')}.` : tem('gost') ? '.' : tem('nao') ? ` Não come ${String(v.nao).trim().replace(/[.\s]+$/, '')}.` : ''}`);
+  // saúde
+  const sa = [];
+  sa.push(tem('alg') ? `relata alergia ou intolerância: ${cit(v.alg)}` : 'não relata alergia nem intolerância');
+  sa.push(tem('dz') ? `informa doença, tratamento ou remédio: ${cit(v.dz)}` : 'não tem doença nem usa remédio');
+  sa.push(tem('sup') ? `usa ${String(v.sup).trim().replace(/[.\s]+$/, '')}` : 'não usa suplemento');
+  if (tem('int')) sa.push(`o intestino funciona ${lc1(op('int'))}`);
+  if (tem('sono')) sa.push(`dorme ${lc1(op('sono'))} por noite`);
+  if (tem('mens')) sa.push(v.mens === 0 ? 'a menstruação vem todo mês' : v.mens === 1 ? 'a menstruação falhou em algum mês' : 'ainda não menstruou');
+  pars.push(`Na saúde, ${listaNomes(sa)}.`);
+  if (tem('pais')) pars.push(`O responsável diz o que mais preocupa: ${cit(v.pais)}.`);
+  pars.push(tem('duv') ? `Para a consulta, quer entender: ${cit(v.duv)}.` : 'Não deixou dúvidas anotadas para a consulta.');
+  // por onde começar
+  if (v.cafe === 0) foco.push('Café da manhã: montar opções rápidas para os dias de escola e de treino.');
+  if (v.nref === 0) foco.push('Fracionar o dia em mais refeições, com lanches práticos entre elas.');
+  if (v.agua === 0) foco.push('Hidratação: meta de água e estratégia de garrafa ao longo do dia e no treino.');
+  if (v.les === 1) foco.push('Lesão recente: conferir a recuperação e a ingestão de proteína e energia.');
+  if (tem('pen')) foco.push(`Preparar a alimentação para ${String(v.pen).trim().replace(/[.\s]+$/, '')}.`);
+  if (tem('alg')) foco.push('Confirmar a alergia ou intolerância antes de montar o plano.');
+  if (tem('dz')) foco.push('Ver a doença ou o remédio informado e possíveis interações com a dieta.');
+  if (tem('sup')) foco.push('Revisar o uso de suplemento: necessidade, dose e horário.');
+  if (v.int === 2) foco.push('Intestino preso: fibras, água e rotina.');
+  if (v.sono === 0) foco.push('Sono curto: horário de dormir e última refeição da noite.');
+  if (v.mens === 1) foco.push('Menstruação irregular: avaliar se a energia ingerida é suficiente.');
+  if (tem('enr') && v.enr <= 2) foco.push('Energia baixa nos treinos: rever o que come antes e a quantidade de carboidrato.');
+  return {pars, foco};
+}
+function geralTextos(p) {
+  const rs = (p.resp || []).filter(r => FORMS[r.fid]).sort((a, b) => a.d.localeCompare(b.d)); if (!rs.length) return {pars: [], foco: []};
+  const nome = p.nome.split(' ')[0], fids = [...new Set(rs.map(r => r.fid))].filter(f => f !== 'precon'), ult = fids.map(f => rs.filter(r => r.fid === f).pop()).filter(u => u.score != null);
+  const pars = [], foco = [], dias = diasEntre(rs[0].d, rs[rs.length - 1].d);
+  pars.push(`${nome} respondeu ${rs.length} questionário${rs.length > 1 ? 's' : ''}${dias > 0 ? ` entre ${dBR(rs[0].d)} e ${dBR(rs[rs.length - 1].d)}` : ` em ${dBR(rs[0].d)}`}, de ${fids.length + (rs.some(r => r.fid === 'precon') ? 1 : 0)} tipo${fids.length > 0 ? 's' : ''} diferente${fids.length > 0 ? 's' : ''}.`);
+  if (ult.length) { const ord = ult.slice().sort((a, b) => b.score - a.score), bons = ord.filter(u => u.score >= 70), ruins = ord.filter(u => u.score < 70).reverse();
+    if (bons.length) pars.push(`Os melhores resultados estão em ${listaNomes(bons.slice(0, 3).map(u => `${lc1(FORMS[u.fid].nome)} (${u.score})`))}.`);
+    if (ruins.length) pars.push(`Merecem mais atenção ${listaNomes(ruins.slice(0, 3).map(u => `${lc1(FORMS[u.fid].nome)} (${u.score})`))}, com índice abaixo de 70.`); }
+  const tend = fids.map(f => { const sc = rs.filter(r => r.fid === f && r.score != null).map(r => r.score); return sc.length > 1 ? [f, sc[0], sc[sc.length - 1]] : null; }).filter(Boolean);
+  const sob = tend.filter(t => t[2] - t[1] > 3), des = tend.filter(t => t[1] - t[2] > 3);
+  if (sob.length || des.length) pars.push(`Comparando a primeira e a última resposta, ${[sob.length ? `melhorou em ${listaNomes(sob.map(t => `${lc1(FORMS[t[0]].nome)} (${t[1]} para ${t[2]})`))}` : '', des.length ? `piorou em ${listaNomes(des.map(t => `${lc1(FORMS[t[0]].nome)} (${t[1]} para ${t[2]})`))}` : ''].filter(Boolean).join(' e ')}.`);
+  else if (tend.length) pars.push('Os índices se mantiveram estáveis entre a primeira e a última resposta.');
+  const al = fids.flatMap(f => FORMS[f].alertas(rs.filter(r => r.fid === f).pop().r).map(a => `${FORMS[f].nome}: ${a}`));
+  if (al.length) pars.push(`Nas últimas respostas aparecem: ${listaNomes(al.slice(0, 5).map(a => lc1(a.replace(/\.$/, ''))))}.`); else pars.push('As últimas respostas não trazem pontos de atenção.');
+  const pc = rs.filter(r => r.fid === 'precon').pop(); if (pc) pars.push(`O questionário pré-consulta foi respondido em ${dBR(pc.d)} e tem um resumo próprio.`);
+  ult.filter(u => u.score < 45).forEach(u => foco.push(`${FORMS[u.fid].nome}: índice ${u.score}, conversar na próxima consulta.`));
+  des.forEach(t => foco.push(`${FORMS[t[0]].nome} caiu de ${t[1]} para ${t[2]}.`));
+  return {pars, foco};
+}
+function resumoModal(p, tipo) {
+  const pc = (p.resp || []).filter(x => x.fid === 'precon').pop(), {pars, foco} = tipo === 'precon' ? preconTextos(p, pc) : geralTextos(p);
+  const al = tipo === 'precon' ? FORMS.precon.alertas(pc.r) : [];
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>${tipo === 'precon' ? 'Resumo da pré-consulta' : 'Resumo dos questionários'}</h2><div class="row"><button class="pri" data-rpdf="${tipo}">Gerar PDF</button><button class="ghost sm" data-x>Fechar</button></div></div>
+   <p class="note" style="margin-top:0">${esc(p.nome)}${tipo === 'precon' ? ` · respondido em ${dBR(pc.d)}` : ''}${tipo === 'precon' && p.proxConsulta ? ` · consulta em ${dBR(p.proxConsulta.d)}${p.proxConsulta.h ? ' às ' + p.proxConsulta.h : ''}` : ''}</p>
+   <div class="rsext">${pars.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+   ${foco.length ? `<h3 style="margin:16px 0 6px">Por onde começar na consulta</h3><ul class="rsfoco">${foco.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+   ${tipo === 'precon' ? `<details style="margin-top:14px"><summary class="note" style="cursor:pointer">Ver todas as respostas</summary>${respHTML(p, pc)}</details>` : ''}`, m => {
+    m.querySelector('.card').classList.add('wide');
+    m.querySelector('[data-rpdf]').onclick = e => tipo === 'precon' ? preconPDF(p, e.currentTarget) : formsResumoPDF(p, e.currentTarget); });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-fres]'); if (!b) return; const p = DB.pacientes.find(x => location.hash.startsWith('#p-' + x.id + '-')); if (p) resumoModal(p, b.dataset.fres); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-fpdf]'); if (!b) return; const p = DB.pacientes.find(x => location.hash.startsWith('#p-' + x.id + '-')); if (!p) return; b.dataset.fpdf === 'precon' ? preconPDF(p, b) : formsResumoPDF(p, b); });
 
 /* ---------- pontos de atenção: somem quando marcados como lidos ou resolvidos ---------- */
