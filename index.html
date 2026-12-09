@@ -471,6 +471,7 @@ button.hc,.adw .hc{border:0;padding:0;cursor:pointer;display:block;width:100%;as
 .qcard{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:inherit}
 .qcard span{font-size:12px;color:var(--mute)}.qcard b{font-size:22px}.qcard b.g{color:var(--g)}.qcard b.o{color:var(--o)}.qcard b.r{color:var(--r)}.qcard em{font-style:normal;font-size:12px;color:var(--mute)}.qcard small{font-size:12px;color:#9a5b0b}
 .mday{margin-bottom:16px;border-color:#c9d6f8;background:#fbfcff}.mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}.mdg>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}.mdg span{font-size:12px;color:var(--mute)}.mdg em{font-style:normal;font-size:13px;color:var(--mute)}
+.alpill{display:inline-flex;align-items:center;gap:4px}.alok{border:0;background:transparent;padding:0 2px;margin:0 -2px 0 2px;font-size:14px;line-height:1;cursor:pointer;color:inherit;opacity:.55;min-height:0}.alok:hover{opacity:1}
 .bact{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
 .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .fcard{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-left:3px solid #cbd2de;border-radius:12px;background:#fff}.fcard.on{border-left-color:var(--c)}
@@ -661,7 +662,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796833439"><script src="real.js?v=1796833439" defer></script>
+<meta name="bf-versao" content="1796847902"><script src="real.js?v=1796847902" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2568,6 +2569,13 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- pontos de atenção: somem quando marcados como lidos ou resolvidos ---------- */
+const ALOK_DIAS = 14; // se a mesma situação continuar depois disso, o alerta volta
+function alertaLido(p, t) { const d = (p.alertasOk || {})[t]; return !!d && diasEntre(d, dAdd(0)) < ALOK_DIAS; }
+function marcarLido(p, t) { if (!t) return; p.alertasOk = Object.fromEntries(Object.entries(p.alertasOk || {}).filter(([, d]) => diasEntre(d, dAdd(0)) < ALOK_DIAS)); p.alertasOk[t] = dAdd(0); save(); }
+function alPill(p, c, t) { return `<span class="pill ${c} alpill">${esc(t)}<button type="button" class="alok" data-alok="${p.id}" data-alt="${esc(t)}" title="Marcar como lido" aria-label="Marcar como lido: ${esc(t)}">×</button></span>`; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-alok]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const p = DB.pacientes.find(x => x.id === b.dataset.alok); if (!p) return; marcarLido(p, b.dataset.alt); render(); }, true);
+
 /* ---------- questionário pré-consulta (muda conforme o perfil) e lembretes antes da consulta ---------- */
 function soOk(p, so) {
   if (!so) return true; const age = p.nasc ? ageAt(p.nasc, TODAY) : 30;
@@ -3145,7 +3153,8 @@ function shellNutri(h) {
 }
 
 /* ---------- alertas ---------- */
-function alertas(p) { const _o = alertas0(p); lesAtiva(p).forEach(l => _o.unshift(['o', `Lesão em recuperação: ${l.local}`])); if (p.sexo === 'F') cicloInfo(p).al.forEach(a => _o.unshift([a[0], a[1]])); if (p.atleta) (p.supl || []).forEach(x => { if (adStatus(x)[0] === 'r') _o.unshift(['r', `Suplemento ${adStatus(x)[1].toLowerCase()}: ${suplNomeAd(x)}`]); }); return _o; }
+function alertas(p) { return alertas_base(p).filter(x => !alertaLido(p, x[1])); }
+function alertas_base(p) { const _o = alertas0(p); lesAtiva(p).forEach(l => _o.unshift(['o', `Lesão em recuperação: ${l.local}`])); if (p.sexo === 'F') cicloInfo(p).al.forEach(a => _o.unshift([a[0], a[1]])); if (p.atleta) (p.supl || []).forEach(x => { if (adStatus(x)[0] === 'r') _o.unshift(['r', `Suplemento ${adStatus(x)[1].toLowerCase()}: ${suplNomeAd(x)}`]); }); return _o; }
 function alertas0(p) {
   const out = [], a = lastAv(p), age = ageAt(p.nasc, TODAY);
   if ((p.metas2 || []).length) { const u = Object.keys(p.ci || {}).filter(d => (p.ci[d] || []).length).sort().pop(), dd = u ? diasEntre(u, dAdd(0)) : 99; if (dd >= 3) out.push(['o', u ? `Sem check-in nas metas há ${dd} dias` : 'Ainda não fez check-in nas metas']); const rp = (p.resg || []).filter(r => r.st === 'pendente').length; if (rp) out.push(['o', `${rp} resgate${rp > 1 ? 's' : ''} de recompensa para aprovar`]); }
@@ -3181,7 +3190,7 @@ function painel(v) {
    <div class="card kpi"><span>Leads em aberto</span><div class="num">${leadsAbertos.length}</div><em>${DB.leads.filter(l => l.etapa === 1).length} chamadas marcadas</em></div>
    <div class="card kpi"><span>Conversão de leads</span><div class="num">${f0(conv)}%</div><em>${fechados} fechados · ${perdidos} perdidos</em></div>
    <div class="card kpi"><span>Recebido no mês</span><div class="num">${money(receb)}</div><em class="${pend ? 'warn' : ''}">${pend ? money(pend) + ' pendente' : money(recebidoEm(dAdd(0).slice(0, 4))) + ' no ano'}</em></div></div>
-  <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>Alertas</h3>${alp.length ? `<div class="list">${alp.map(([p, as]) => `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc(p.nome[0])}</div><div style="flex:0 0 190px"><b>${esc(p.nome)}</b><div class="note">${p.atleta ? esc(catBase(p)) + ' · ' + esc(p.posicao) : esc(p.modalidade)}</div></div><div class="row" style="flex:1;justify-content:flex-end">${as.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join('')}</div></a>`).join('')}</div>` : '<div class="empty">Nenhum alerta. Tudo em dia.</div>'}</div>
+  <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>Alertas</h3>${alp.length ? `<div class="list">${alp.map(([p, as]) => `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc(p.nome[0])}</div><div style="flex:0 0 190px"><b>${esc(p.nome)}</b><div class="note">${p.atleta ? esc(catBase(p)) + ' · ' + esc(p.posicao) : esc(p.modalidade)}</div></div><div class="row" style="flex:1;justify-content:flex-end">${as.map(([c, t]) => alPill(p, c, t)).join('')}</div></a>`).join('')}</div>` : '<div class="empty">Nenhum alerta. Tudo em dia.</div>'}</div>
   <div class="card"><h3>Hoje e próximos dias</h3><div class="list">${semana.sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h)).map(a => `<a class="item" href="${a.pid ? '#p-' + a.pid + '-resumo' : '#agenda'}"><div style="width:56px"><b class="num" style="font-size:16px">${esc(a.h)}</b><div class="note">${a.d === dAdd(0) ? 'Hoje' : wd(a.d)}</div></div><div><b>${esc(a.quem)}</b><div class="note">${esc(a.tipo)}${a.online ? ' · online' : ''}</div></div></a>`).join('')}</div></div></div>`;
   $('#nl').onclick = () => leadForm(); $('#np').onclick = () => pacienteForm();
 }
@@ -3282,7 +3291,7 @@ function paciente(v, pid, tab) {
 }
 function resumo(t, p) {
   const a = lastAv(p), age = ageAt(p.nasc, TODAY), al = alertas(p), enRef = p.atleta && p.period ? diaRefTreino(p) : null, en = enRef ? energia(p, enRef.t, enRef) : energia(p, p.atleta ? 'treino' : 'folga');
-  if (!a) { t.innerHTML = `<div class="grid g3" style="margin-bottom:16px"><div class="card empty1" style="grid-column:span 2;text-align:left;padding:24px"><h3>Primeira avaliação pendente</h3><p style="margin:8px 0 16px">${esc(p.nome.split(' ')[0])}, ${Math.floor(age)} anos${p.atleta ? `, ${esc(catBase(p))}${p.posicao ? ' · ' + esc(p.posicao) : ''}` : ''}. Peso, estatura, composição corporal, maturação e o cálculo energético entram na avaliação.</p><button class="pri" id="fav">Fazer a primeira avaliação</button></div><div class="card"><h3>Pontos de atenção</h3>${al.length ? al.map(x => `<p><span class="pill ${x[0]}">${esc(x[1])}</span></p>`).join('') : '<p class="note">Nenhum alerta.</p>'}</div></div>`; $('#fav').onclick = () => avForm(p); t.insertAdjacentHTML('afterbegin', resumoSemana(p)); t.insertAdjacentHTML('beforeend', resumoRecup(p, age)); return; }
+  if (!a) { t.innerHTML = `<div class="grid g3" style="margin-bottom:16px"><div class="card empty1" style="grid-column:span 2;text-align:left;padding:24px"><h3>Primeira avaliação pendente</h3><p style="margin:8px 0 16px">${esc(p.nome.split(' ')[0])}, ${Math.floor(age)} anos${p.atleta ? `, ${esc(catBase(p))}${p.posicao ? ' · ' + esc(p.posicao) : ''}` : ''}. Peso, estatura, composição corporal, maturação e o cálculo energético entram na avaliação.</p><button class="pri" id="fav">Fazer a primeira avaliação</button></div><div class="card"><h3>Pontos de atenção</h3>${al.length ? al.map(x => `<p>${alPill(p, x[0], x[1])}</p>`).join('') : '<p class="note">Nenhum alerta.</p>'}</div></div>`; $('#fav').onclick = () => avForm(p); t.insertAdjacentHTML('afterbegin', resumoSemana(p)); t.insertAdjacentHTML('beforeend', resumoRecup(p, age)); return; }
   const imc = a.peso / (a.est / 100) ** 2, z = age < 19 ? zscore(p.sexo === 'M' ? 'bm' : 'bf', age, imc) : null;
   const g = gordura(p, a, ageAt(p.nasc, a.data))[0];
   const off = a.sent && age < 19 ? offsetPVC(p.sexo, ageAt(p.nasc, a.data), a.est, a.sent) : null;
@@ -3292,7 +3301,7 @@ function resumo(t, p) {
   <div class="card kpi"><span>${z != null ? 'IMC por idade (OMS)' : 'IMC'}</span><div class="num">${z != null ? (z >= 0 ? '+' : '') + f1(z) + ' z' : f1(imc)}</div><em>${z != null ? clsIMC(z) : clsIMCad(imc)}</em></div>
   <div class="card kpi"><span>${off != null ? 'Maturação' : '% de gordura'}</span><div class="num">${off != null ? (off >= 0 ? '+' : '') + f1(off) + ' anos' : g ? f1(g) + '%' : '–'}</div><em>${off != null ? fasePVC(off)[0] : 'última avaliação'}</em></div></div>
   <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>${age < 19 ? 'Curva de estatura (OMS 2007)' : 'Evolução do peso'}</h3><div class="fig" id="c1"></div></div>
-  <div class="card"><h3>Pontos de atenção</h3>${al.length ? al.map(x => `<p><span class="pill ${x[0]}">${esc(x[1])}</span></p>`).join('') : '<p class="note">Nenhum alerta.</p>'}<h3 style="margin-top:18px">Objetivo</h3><p>${esc(p.objetivo || '–')}</p>${en ? `<h3 style="margin-top:18px">${!p.atleta ? 'Meta em dia de rotina' : enRef ? (enRef.t === 'folga' ? 'Meta (nenhum treino marcado)' : `Meta no treino de ${dBR(enRef.date).slice(0, 5)}`) : 'Meta em dia de treino'}</h3><p class="num" style="font-size:24px">${f0(en.kcal)} kcal</p><p class="note">CHO ${f1(en.cho)} g/kg · PTN ${f1(en.ptn)} g/kg</p>` : ''}</div></div>`;
+  <div class="card"><h3>Pontos de atenção</h3>${al.length ? al.map(x => `<p>${alPill(p, x[0], x[1])}</p>`).join('') : '<p class="note">Nenhum alerta.</p>'}<h3 style="margin-top:18px">Objetivo</h3><p>${esc(p.objetivo || '–')}</p>${en ? `<h3 style="margin-top:18px">${!p.atleta ? 'Meta em dia de rotina' : enRef ? (enRef.t === 'folga' ? 'Meta (nenhum treino marcado)' : `Meta no treino de ${dBR(enRef.date).slice(0, 5)}`) : 'Meta em dia de treino'}</h3><p class="num" style="font-size:24px">${f0(en.kcal)} kcal</p><p class="note">CHO ${f1(en.cho)} g/kg · PTN ${f1(en.ptn)} g/kg</p>` : ''}</div></div>`;
   if (age < 19) growthChart($('#c1'), p, 'h'); else $('#c1').outerHTML = bars(p.avaliacoes.map(a => ({l: dBR(a.data).slice(0, 5), v: a.peso})), {fmt: v => f1(v) + ' kg', h: 260});
   t.insertAdjacentHTML('afterbegin', resumoSemana(p));
   t.insertAdjacentHTML('beforeend', resumoRecup(p, age));
@@ -4100,6 +4109,10 @@ const borgCor = v => BORG[Math.max(0, Math.min(10, Math.round(v)))][2];
 const PREQ = [['en', 'Como está sua energia agora?', ['sem energia', 'cheio de energia'], 1], ['hum', 'Como está seu humor e sua vontade de treinar?', ['nenhuma', 'muita'], 1], ['dor', 'Dor muscular ou cansaço nas pernas', ['nenhuma', 'muita'], -1], ['fome', 'Como está sua fome?', ['muita fome', 'bem alimentado'], 1]];
 const POSQ = [['sens', 'Como você se sente agora, depois do treino?', ['destruído', 'ótimo'], 1], ['dor', 'Dor ou desconforto no corpo', ['nenhum', 'muito'], -1]];
 function atividades(p, d) {
+  const cal = atividades_cal(p, d), reg = (p.sess || {})[d] || []; if (!reg.some(Boolean)) return cal;
+  return Array.from({length: Math.max(cal.length, reg.length)}, (_, i) => { const r = reg[i]; if (r && r.k && (!cal[i] || cal[i].k !== r.k)) return {k: r.k, nome: r.k === 'jogo' ? 'Jogo' : SESS[r.k]?.nome || 'Treino', min: r.pos?.min || cal[i]?.min || SESS[r.k]?.min || 60, reg: true}; return cal[i] || null; }).filter(Boolean);
+}
+function atividades_cal(p, d) {
   const dia = p.period?.dias?.[d];
   if (dia) { if (dia.tipo === 'jogo') return [{k: 'jogo', nome: 'Jogo', min: dia.min || 70, hora: dia.hora}]; if (dia.tipo === 'treino') return (dia.sessoes || []).map(s => ({k: s.k, nome: SESS[s.k]?.nome || 'Treino', min: s.min || SESS[s.k]?.min || 60, hora: dia.hora})); return []; }
   return []; // sem dia marcado no calendário da periodização, não há treino
@@ -4423,7 +4436,8 @@ function radar(axes, a, b, max, size = 230) { const n = axes.length, c = size / 
   return `<svg width="${size}" height="${size}" role="img" aria-label="Radar do bem-estar" class="rdr">${s}</svg>`; }
 const URCOR = ['#fdfbe3', '#faf6c8', '#f6ee9d', '#efe06a', '#e6cd3f', '#d8b22c', '#c08f1d', '#8f6512'];
 function cardHead(id, titulo, sub) { const ov = MON.cp[id], ef = ov ?? MON.per; return `<div class="mch"><div><h3>${titulo}</h3>${sub ? `<span class="note">${sub}</span>` : ''}</div><div class="chips" role="group" aria-label="Período deste gráfico">${PERS.map(p => `<button class="${ef === p[0] ? 'on' : ''}" data-cp="${id}" data-v="${p[0]}" title="${ov == null ? 'Seguindo o período escolhido no topo' : ''}">${p[1].replace(' dias', 'd')}</button>`).join('')}${MON.per === 'c' && ov == null ? '<button class="on" disabled>datas</button>' : ''}${ov != null ? `<button data-cp="${id}" data-v="" class="lnk2" title="Voltar ao período do topo">↺ topo</button>` : ''}</div></div>`; }
-function monInsights(p, D) {
+function monInsights(p, D) { return monInsights_base(p, D).filter(a => !alertaLido(p, a.titulo)); }
+function monInsights_base(p, D) {
   const age = ageAt(p.nasc, TODAY), d = monData(p, D), out = [], A = (nivel, area, titulo, det, dica, acoes = []) => out.push({nivel, area, titulo, det, dica, acoes});
   const ws = Object.values(d.W), hs = Object.values(d.H), rec = sonoRec(age), sh = avg(ws.map(w => w.horas)), nome = p.nome.split(' ')[0];
   if (ws.length < D.length * .5) A('o', 'Registros', `Bem-estar registrado em ${ws.length} de ${D.length} dias`, 'Com poucos registros, fica difícil ver fadiga e sono.', 'Ative o lembrete diário e combine um horário fixo (ao acordar). Responder também vale pontos nas metas.', [['Ativar lembrete', 'lemb:wellness'], ['Mandar aviso', `aviso:${nome}, lembra de registrar como acordou todo dia? Leva 20 segundos e me ajuda a ajustar seu plano.`]]);
@@ -4539,13 +4553,16 @@ function balaoMon(p, ins) {
   if (!ins.length) return `<button class="balao ok" id="mbal"><span class="bdot">✓</span>Monitoramento sem alertas</button>`;
   const nr = ins.filter(a => a.nivel === 'r').length;
   return `<button class="balao ${nr ? 'r' : 'o'}" id="mbal" aria-expanded="${MON.open}"><span class="bdot">${ins.length}</span>${ins.length === 1 ? 'ponto de atenção' : 'pontos de atenção'}</button>${MON.open ? `<div class="balp" role="dialog" aria-label="Pontos de atenção do monitoramento"><div class="balh"><b>O que melhorar com ${esc(p.nome.split(' ')[0])}</b><button class="ghost sm" id="mbx" aria-label="Fechar">×</button></div><p class="note" style="margin:0 0 8px">Período de ${MON.per === 'c' ? 'datas escolhidas' : MON.per + ' dias'}.</p>
-   <div class="ball">${ins.map((a, i) => `<details class="bal ${a.nivel}" ${MON.sel === a.titulo || (MON.sel == null && i === 0) ? 'open' : ''} data-bk="${esc(a.titulo)}"><summary><span class="bi">${a.nivel === 'r' ? '!' : '•'}</span><span><b>${esc(a.titulo)}</b><em>${a.area} · ${esc(a.det)}</em></span></summary><p class="bdica">${esc(a.dica)}</p>${a.acoes.length ? `<div class="bact">${a.acoes.map(([l, ac]) => `<button class="sm" data-mact="${esc(ac)}">${l}</button>`).join('')}</div>` : ''}</details>`).join('')}</div></div>` : ''}`;
+   <div class="ball">${ins.map((a, i) => `<details class="bal ${a.nivel}" ${MON.sel === a.titulo || (MON.sel == null && i === 0) ? 'open' : ''} data-bk="${esc(a.titulo)}"><summary><span class="bi">${a.nivel === 'r' ? '!' : '•'}</span><span><b>${esc(a.titulo)}</b><em>${a.area} · ${esc(a.det)}</em></span></summary><p class="bdica">${esc(a.dica)}</p><div class="bact">${a.acoes.map(([l, ac]) => `<button class="sm" data-mact="${esc(ac)}">${l}</button>`).join('')}<button class="sm ghost" data-mact="ok:x">Marcar como lido</button></div></details>`).join('')}</div></div>` : ''}`;
 }
 function bindBalaoMon(t, p, ins) {
   $('#mbal').onclick = () => { if (!ins.length) return; MON.open = !MON.open; render(); };
   const x = $('#mbx'); x && (x.onclick = () => { MON.open = false; render(); });
   t.querySelectorAll('.bal').forEach(d => d.addEventListener('toggle', () => { if (d.open) MON.sel = d.dataset.bk; }));
   t.querySelectorAll('[data-mact]').forEach(b => b.onclick = () => { const [k, ...r] = b.dataset.mact.split(':'), v = r.join(':');
+    const resolve = () => { marcarLido(p, b.closest('.bal')?.dataset.bk); setTimeout(render, 900); };
+    if (k === 'ok') { marcarLido(p, b.closest('.bal')?.dataset.bk); MON.sel = null; render(); return; }
+    if (['aviso', 'form', 'lemb'].includes(k)) setTimeout(resolve, 0);
     if (k === 'aviso') { (p.avisos = p.avisos || []).push({id: uid(), d: dAdd(0), t: v, lido: false}); save(); b.textContent = 'Enviado ✓'; b.disabled = true; }
     else if (k === 'form') { if (!formsPend(p).some(x2 => x2.fid === v)) { (p.formReq = p.formReq || []).push({fid: v, d: dAdd(0)}); save(); } b.textContent = 'Enviado ✓'; b.disabled = true; }
     else if (k === 'lemb') { p.lembretes = {...(p.lembretes || {}), [v]: true}; save(); b.textContent = 'Ativado ✓'; b.disabled = true; }
