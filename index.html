@@ -662,7 +662,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796847902"><script src="real.js?v=1796847902" defer></script>
+<meta name="bf-versao" content="1796848727"><script src="real.js?v=1796848727" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1326,10 +1326,10 @@ function formularios(t, p) {
   <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Questionários</h3><div class="row"><button id="fdep">Depoimentos autorizados</button><button class="pri" id="fmassa">Enviar para vários pacientes</button></div></div><p class="note">Os ativos aparecem sozinhos no app do paciente na data marcada, com lembrete, até ele responder. As respostas entram no Monitoramento.</p>
    <div class="flist">${lista.map(f => { const F = FORMS[f], c = cfg(f) || {}, rs = p.resp.filter(r => r.fid === f), u = rs[rs.length - 1], pd = pend.find(x => x.fid === f);
      return `<div class="fcard ${c.ativo ? 'on' : ''}" style="--c:${F.cor}"><div class="fch"><div><b>${F.nome}</b><span class="note">${F.desc} ${pergs(p, f).length} perguntas · ~${F.min} min.</span></div><label class="tgl" title="Envio automático"><input type="checkbox" data-fon="${f}" ${c.ativo ? 'checked' : ''}><i></i></label></div>
-     <div class="fcfg">${F.freq === 'posjogo' ? '<span class="pill">Depois de cada jogo</span>' : `<select data-ffr="${f}" aria-label="Frequência">${['semanal', 'quinzenal', 'mensal'].map(x => `<option value="${x}" ${(c.freq || F.freq) === x ? 'selected' : ''}>${FREQN[x]}</option>`).join('')}</select>${(c.freq || F.freq) === 'mensal' ? `<select data-fdi="${f}" aria-label="Dia do mês">${Array.from({length: 28}, (_, i) => `<option value="${i + 1}" ${(c.dia ?? F.dia) === i + 1 ? 'selected' : ''}>dia ${i + 1}</option>`).join('')}</select>` : `<select data-fdi="${f}" aria-label="Dia da semana">${SEMD.map((d, i) => `<option value="${i}" ${(c.dia ?? F.dia) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`}`}</div>
+     <div class="fcfg">${F.freq === 'avulso' ? '<span class="pill">No cadastro e antes de cada consulta</span>' : F.freq === 'posjogo' ? '<span class="pill">Depois de cada jogo</span>' : `<select data-ffr="${f}" aria-label="Frequência">${['semanal', 'quinzenal', 'mensal'].map(x => `<option value="${x}" ${(c.freq || F.freq) === x ? 'selected' : ''}>${FREQN[x]}</option>`).join('')}</select>${(c.freq || F.freq) === 'mensal' ? `<select data-fdi="${f}" aria-label="Dia do mês">${Array.from({length: 28}, (_, i) => `<option value="${i + 1}" ${(c.dia ?? F.dia) === i + 1 ? 'selected' : ''}>dia ${i + 1}</option>`).join('')}</select>` : `<select data-fdi="${f}" aria-label="Dia da semana">${SEMD.map((d, i) => `<option value="${i}" ${(c.dia ?? F.dia) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`}`}</div>
      <div class="fst">${u ? `<span class="pill ${scoreCls(u.score)}">${u.score}/100</span><span class="note">última em ${dBR(u.d).slice(0, 5)} · ${rs.length} resposta${rs.length === 1 ? '' : 's'}</span>${spark(rs.slice(-10).map(r => r.score), F.cor)}` : '<span class="note">sem respostas</span>'}${pd ? '<span class="pill o">aguardando</span>' : ''}</div>
      <div class="row"><button class="sm" data-fpv="${f}">Ver perguntas</button><button class="sm" data-fnow="${f}" ${pd ? 'disabled' : ''}>Enviar agora</button>${u ? `<button class="sm ghost" data-flast="${f}">Última resposta</button>` : ''}</div></div>`; }).join('')}</div></div>
-  <div class="card"><h3>Respostas recentes</h3>${p.resp.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Questionário</th><th class="n">Índice</th><th>Destaques</th><th></th></tr></thead><tbody>${p.resp.slice().reverse().slice(0, 15).map(r => { const al = FORMS[r.fid].alertas(r.r); return `<tr><td>${dBR(r.d)}</td><td>${FORMS[r.fid].nome}</td><td class="n"><span class="pill ${scoreCls(r.score)}">${r.score ?? '–'}</span></td><td class="note">${al.length ? esc(al.slice(0, 2).join(' ')) : 'sem alertas'}</td><td><button class="sm" data-fr="${r.id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Nenhuma resposta ainda.</p>'}</div>`;
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Respostas recentes</h3><div class="row">${p.resp.some(r => r.fid === 'precon') ? '<button class="sm" data-fpdf="precon">PDF da pré-consulta</button>' : ''}${p.resp.length ? '<button class="sm pri" data-fpdf="geral">PDF resumo geral</button>' : ''}</div></div>${p.resp.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Questionário</th><th class="n">Índice</th><th>Destaques</th><th></th></tr></thead><tbody>${p.resp.slice().reverse().slice(0, 15).map(r => { const al = FORMS[r.fid].alertas(r.r); return `<tr><td>${dBR(r.d)}</td><td>${FORMS[r.fid].nome}</td><td class="n"><span class="pill ${scoreCls(r.score)}">${r.score ?? '–'}</span></td><td class="note">${al.length ? esc(al.slice(0, 2).join(' ')) : 'sem alertas'}</td><td><button class="sm" data-fr="${r.id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Nenhuma resposta ainda.</p>'}</div>`;
   const upc = (f, o) => { let c = cfg(f); if (!c) { c = {fid: f, ativo: false, freq: FORMS[f].freq, dia: FORMS[f].dia, inicio: dAdd(0)}; p.forms.push(c); } Object.assign(c, o); save(); render(); };
   t.querySelectorAll('[data-fon]').forEach(i => i.onchange = () => upc(i.dataset.fon, {ativo: i.checked, ...(i.checked ? {inicio: cfg(i.dataset.fon)?.inicio || dAdd(0)} : {})}));
   t.querySelectorAll('[data-ffr]').forEach(i => i.onchange = () => upc(i.dataset.ffr, {freq: i.value, dia: i.value === 'mensal' ? 1 : FORMS[i.dataset.ffr].dia}));
@@ -2569,6 +2569,52 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- questionários em PDF: resumo geral e resumo da pré-consulta ---------- */
+const RESP_NEG = /^\s*(n[aã]o|nao|nenhum[a]?|nada|n|-|—|não tenho|nao tenho|não uso|nao uso|não faço|nao faco|não tomo|nao tomo|sem)\s*[.!]?\s*$/i;
+const respVazia = v => v == null || String(v).trim() === '' || RESP_NEG.test(String(v));
+function respTxt(q, v) {
+  if (v == null || v === '') return '–';
+  if (q.tipo === 'sim') return +v ? 'Sim' : 'Não';
+  if (q.tipo === 'opc') return q.op[v] ?? '–';
+  if (q.tipo === 'esc') return `${v} (${q.min} ${q.rot[0]} a ${q.max} ${q.rot[1]})`;
+  return String(v).trim();
+}
+// cabeçalho e dados do paciente
+function formPdfBase(p, titulo, sub) { const k = pdfNovo('a4'); if (!k) return null; pdfTopo(k); pdfTitulo(k, titulo, sub); pdfPaciente(k, p); return k; }
+function formsResumoPDF(p, btn) {
+  const rs = (p.resp || []).filter(r => FORMS[r.fid]).sort((a, b) => a.d.localeCompare(b.d)); if (!rs.length) return;
+  const k = formPdfBase(p, 'Resumo dos questionários', `${rs.length} resposta${rs.length > 1 ? 's' : ''} · ${dBR(rs[0].d)} a ${dBR(rs[rs.length - 1].d)}`); if (!k) return;
+  const old = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
+  const fids = [...new Set(rs.map(r => r.fid))];
+  pdfSecao(k, 'Visão geral', 30);
+  pdfTabela(k, ['Questionário', 'Respostas', 'Última', 'Índice', 'Média', 'Tendência'], fids.map(f => { const l = rs.filter(r => r.fid === f), u = l[l.length - 1], sc = l.map(r => r.score).filter(v => v != null), m = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null, tr = sc.length > 1 ? sc[sc.length - 1] - sc[0] : null;
+    return [FORMS[f].nome, String(l.length), dBR(u.d), [u.score != null ? `${u.score}/100` : '–', u.score == null ? PC.ink : u.score >= 70 ? PC.g : u.score >= 45 ? PC.o : PC.r], m != null ? f0(m) : '–', tr == null ? '–' : tr > 3 ? ['melhorando', PC.g] : tr < -3 ? ['piorando', PC.r] : 'estável']; }), [52, 22, 24, 22, 18, k.W - 2 * k.X - 138]);
+  const al = fids.flatMap(f => { const u = rs.filter(r => r.fid === f).pop(); return FORMS[f].alertas(u.r).filter(a => !/"\s*(n[aã]o|nenhum|nada)\s*"/i.test(a)).map(a => [u.score != null && u.score < 45 ? 'r' : 'o', `${FORMS[f].nome}: ${a}`, '']); });
+  pdfSecao(k, 'Pontos de atenção nas últimas respostas', 16); pdfAlertas(k, al.length ? al : [['g', 'Nenhum ponto de atenção nas últimas respostas.', '']]);
+  pdfSecao(k, 'Respostas recentes', 24);
+  pdfTabela(k, ['Data', 'Questionário', 'Índice', 'Destaques'], rs.slice(-20).reverse().map(r => { const a = FORMS[r.fid].alertas(r.r).filter(x => !/"\s*(n[aã]o|nenhum|nada)\s*"/i.test(x)); return [dBR(r.d), FORMS[r.fid].nome, r.score != null ? String(r.score) : '–', a.length ? a.slice(0, 2).join(' ') : 'sem alertas']; }), [22, 48, 16, k.W - 2 * k.X - 86]);
+  pdfPar(k, 'Índice de 0 a 100 calculado pelas respostas de cada questionário (quanto maior, melhor).', 7.2, PC.mu);
+  return Promise.resolve(pdfSalvar(k, `questionarios-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}.pdf`)).finally(() => { if (btn) { btn.disabled = false; btn.textContent = old; } });
+}
+const PRECON_CURTO = {obj: 'Objetivo principal', objtx: 'Nas palavras dele', ntr: 'Treinos por semana', htr: 'Horário do treino', enr: 'Energia nos treinos e jogos', disp: 'Disposição no dia a dia', prej: 'O que come antes do jogo', les: 'Lesão nos últimos 6 meses', lestx: 'Qual lesão', pen: 'Peneira ou compromisso', ativ: 'Atividade física', trab: 'Rotina de trabalho', esc: 'Período da escola', nref: 'Refeições por dia', cafe: 'Café da manhã todo dia', agua: 'Água por dia', prep: 'Quem prepara a comida', gost: 'Alimentos preferidos', nao: 'Não come', alg: 'Alergia ou intolerância', dz: 'Doença, tratamento ou remédio', sup: 'Suplementos', int: 'Intestino', sono: 'Sono por noite', mens: 'Menstruação', pais: 'Preocupação do responsável', duv: 'Dúvidas para a consulta'};
+const PRECON_SEC = [['Objetivo', ['obj', 'objtx']], ['Rotina de treino e atividade', ['ntr', 'htr', 'enr', 'disp', 'prej', 'les', 'lestx', 'pen', 'ativ', 'trab', 'esc']], ['Alimentação', ['nref', 'cafe', 'agua', 'prep', 'gost', 'nao']], ['Saúde', ['alg', 'dz', 'sup', 'int', 'sono', 'mens']], ['Para a consulta', ['pais', 'duv']]];
+function preconPDF(p, btn) {
+  const r = (p.resp || []).filter(x => x.fid === 'precon').pop(); if (!r) return;
+  const k = formPdfBase(p, 'Pré-consulta: principais pontos', `Respondido em ${dBR(r.d)}${p.proxConsulta ? ` · consulta em ${dBR(p.proxConsulta.d)}${p.proxConsulta.h ? ' às ' + p.proxConsulta.h : ''}` : ''}`); if (!k) return;
+  const old = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
+  const qs = Object.fromEntries(pergs(p, 'precon').map(q => [q.id, q])), v = r.r;
+  const al = FORMS.precon.alertas(Object.fromEntries(Object.entries(v).filter(([id, x]) => !(qs[id]?.tipo === 'txt' && respVazia(x)))));
+  pdfSecao(k, 'O que olhar primeiro', 16); pdfAlertas(k, al.length ? al.map(a => ['o', a, '']) : [['g', 'Nenhum ponto de atenção nas respostas.', '']]);
+  PRECON_SEC.forEach(([nome, ids]) => {
+    const linhas = ids.filter(id => qs[id] && v[id] != null && v[id] !== '' && !(qs[id].tipo === 'txt' && respVazia(v[id]))).map(id => { const q = qs[id], b = qBom(q, v[id]); return [PRECON_CURTO[id] || q.t, [respTxt(q, v[id]), b == null ? PC.ink : b >= .7 ? PC.g : b >= .45 ? PC.o : PC.r]]; });
+    if (!linhas.length) return; pdfSecao(k, nome, 20); pdfTabela(k, ['', 'Resposta'], linhas, [58, k.W - 2 * k.X - 58]);
+  });
+  const sem = Object.keys(qs).filter(id => qs[id].tipo === 'txt' && respVazia(v[id])).map(id => (PRECON_CURTO[id] || qs[id].t).toLowerCase());
+  if (sem.length) pdfPar(k, `Respondeu que não tem ou deixou em branco: ${sem.join('; ')}.`, 8, PC.mu);
+  return Promise.resolve(pdfSalvar(k, `pre-consulta-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}.pdf`)).finally(() => { if (btn) { btn.disabled = false; btn.textContent = old; } });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-fpdf]'); if (!b) return; const p = DB.pacientes.find(x => location.hash.startsWith('#p-' + x.id + '-')); if (!p) return; b.dataset.fpdf === 'precon' ? preconPDF(p, b) : formsResumoPDF(p, b); });
+
 /* ---------- pontos de atenção: somem quando marcados como lidos ou resolvidos ---------- */
 const ALOK_DIAS = 14; // se a mesma situação continuar depois disso, o alerta volta
 function alertaLido(p, t) { const d = (p.alertasOk || {})[t]; return !!d && diasEntre(d, dAdd(0)) < ALOK_DIAS; }
@@ -2608,8 +2654,8 @@ FORMS.precon = {nome: 'Pré-consulta', desc: 'Para a consulta já começar conhe
   {id: 'mens', t: 'A menstruação vem todo mês?', tipo: 'opc', op: ['Sim, todo mês', 'Falhou algum mês', 'Ainda não menstruei'], ok: [0, 2], so: 'Fmen'},
   {id: 'pais', t: 'Para o responsável: o que mais preocupa você na alimentação dele(a)?', tipo: 'txt', so: 'menor'},
   {id: 'duv', t: 'Quer que eu explique alguma coisa na consulta? Escreva aqui as suas dúvidas', tipo: 'txt'}],
-  alertas: r => [r.alg && `Alergia ou intolerância: "${String(r.alg).slice(0, 80)}"`, r.dz && `Doença, tratamento ou remédio: "${String(r.dz).slice(0, 80)}"`, r.les === 1 && `Lesão nos últimos 6 meses${r.lestx ? ': ' + String(r.lestx).slice(0, 60) : ''}.`,
-    r.cafe === 0 && 'Não toma café da manhã todos os dias.', r.nref === 0 && 'Faz só 1 ou 2 refeições por dia.', r.agua === 0 && 'Bebe menos de 1 litro de água por dia.', r.mens === 1 && 'Menstruação irregular.', r.pen && `Compromisso importante: "${String(r.pen).slice(0, 60)}"`].filter(Boolean)};
+  alertas: r => { const tem = x => x != null && String(x).trim() !== '' && !/^\s*(n[aã]o|nenhum[a]?|nada|n|-|não tenho|nao tenho|sem)\s*[.!]?\s*$/i.test(String(x)); return [tem(r.alg) && `Alergia ou intolerância: "${String(r.alg).slice(0, 80)}"`, tem(r.dz) && `Doença, tratamento ou remédio: "${String(r.dz).slice(0, 80)}"`, r.les === 1 && `Lesão nos últimos 6 meses${tem(r.lestx) ? ': ' + String(r.lestx).slice(0, 60) : ''}.`,
+    r.cafe === 0 && 'Não toma café da manhã todos os dias.', r.nref === 0 && 'Faz só 1 ou 2 refeições por dia.', r.agua === 0 && 'Bebe menos de 1 litro de água por dia.', r.mens === 1 && 'Menstruação irregular.', tem(r.pen) && `Compromisso importante: "${String(r.pen).slice(0, 60)}"`].filter(Boolean); }};
 FK.push('precon'); FREQN.avulso = 'Antes da consulta (envio manual ou automático)';
 /* próxima consulta de cada paciente, guardada na ficha para os lembretes funcionarem no celular dele */
 const CONS_TIPOS = ['Primeira consulta', 'Retorno'];
