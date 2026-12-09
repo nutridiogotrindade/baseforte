@@ -145,6 +145,10 @@
     const fr = new Set(ant('formReq')); (p.formReq || []).filter(x => !fr.has(JSON.stringify(x)) && x.d <= hoje).forEach(x => out.push({ti: 'Novo questionário: ' + window.nomeForm?.(x.fid), co: 'Responda no app. Leva menos de 2 minutos.', url: '#portal-form-' + x.fid}));
     const rr = new Set(ant('recReq')); (p.recReq || []).filter(x => !rr.has(JSON.stringify(x)) && !x.feito && x.d <= hoje).forEach(x => out.push({ti: 'Novo registro: ' + window.nomeRec?.(x.tipo), co: 'Preencha no app quando puder.', url: '#portal-rec-' + x.id}));
     const av = new Set(ant('avisos')); (p.avisos || []).filter(x => !av.has(JSON.stringify(x)) && !x.lido && !(old.avisos || '').includes(JSON.stringify(x.id))).forEach(x => out.push({ti: 'Mensagem do seu nutricionista', co: String(x.t || '').slice(0, 140), url: '#portal-hoje'}));
+    try { const pc = p.proxConsulta, oc = old.proxConsulta ? JSON.parse(old.proxConsulta) : null, fmt = c => { const [a, m, d] = c.d.split('-'); return `${d}/${m}${c.h ? ' às ' + c.h : ''}`; };
+      if (pc && pc.d >= hoje && (!oc || oc.d !== pc.d || oc.h !== pc.h)) out.unshift({ti: oc && oc.d >= hoje ? 'Consulta remarcada' : 'Consulta agendada', co: `${pc.tipo || 'Consulta'} no dia ${fmt(pc)}${pc.online ? ', online' : ', presencial'}. No dia, confirme a presença pelo app.`, url: '#portal-hoje'});
+      else if (!pc && oc && oc.d >= hoje) out.unshift({ti: 'Consulta desmarcada', co: `A consulta do dia ${fmt(oc)} foi desmarcada. Qualquer dúvida, me chame no WhatsApp.`, url: '#portal-hoje'});
+    } catch (e) { console.warn(e); }
     return out.slice(0, 10);
   }
   async function notificarAgora(p, itens) {

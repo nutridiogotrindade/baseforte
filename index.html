@@ -661,7 +661,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796832515"><script src="real.js?v=1796832515" defer></script>
+<meta name="bf-versao" content="1796833439"><script src="real.js?v=1796833439" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2609,7 +2609,7 @@ function syncConsultas() {
   if (!DB.agenda) return; const hj = dAdd(0); let mudou = false;
   DB.pacientes.forEach(p => {
     const a = DB.agenda.filter(x => (x.pid === p.id || (!x.pid && x.quem === p.nome)) && CONS_TIPOS.includes(x.tipo) && x.d >= hj).sort((x, y) => (x.d + x.h).localeCompare(y.d + y.h))[0];
-    const v = a ? {d: a.d, h: a.h || '', tipo: a.tipo, online: !!a.online} : null;
+    const v = a ? {d: a.d, h: a.h || '', tipo: a.tipo, online: !!a.online, ...(a.link ? {link: a.link} : {})} : null;
     if (JSON.stringify(v) === JSON.stringify(p.proxConsulta || null)) return;
     mudou = true; if (!v) { delete p.proxConsulta; return; } p.proxConsulta = v;
     // antes da consulta: questionário pré-consulta e recordatório, se ainda não tiver
@@ -2620,25 +2620,39 @@ function syncConsultas() {
   });
   if (mudou) save();
 }
-// lembretes no celular: 2 dias antes e na véspera (19:00), e no dia (08:00)
+// lembretes no celular: 2 dias antes e na véspera (19:00, se faltar algo), confirmação no dia até 2 h antes
+const hMenos = (h, min) => { const [a, b] = (h || '12:00').split(':').map(Number), t = Math.max(0, a * 60 + b - min); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const consConfOk = p => { const c = p.proxConsulta, k = p.consConf; return c && k && k.d === c.d && k.h === c.h ? k.st : null; };
 function consultaPush(p, d, at) {
   const c = p.proxConsulta; if (!c || c.d < d) return; const falta = diasEntre(d, c.d); if (falta > 2) return;
   const pend = [...(formsPend(p, d).some(x => x.fid === 'precon') ? ['o questionário pré-consulta'] : []), ...(recPend(p, d).length ? ['o recordatório alimentar'] : [])];
-  const quando = falta === 0 ? `hoje${c.h ? ' às ' + c.h : ''}` : falta === 1 ? `amanhã${c.h ? ' às ' + c.h : ''}` : `${WD[new Date(c.d + 'T12:00').getDay()].toLowerCase()}, ${dBR(c.d).slice(0, 5)}${c.h ? ' às ' + c.h : ''}`;
-  if (falta === 0) at('08:00', `Hoje tem consulta${c.h ? ' às ' + c.h : ''}`, pend.length ? `Ainda dá tempo: preencha ${listaNomes(pend)} no app antes de começar.` : `${c.online ? 'Pelo link de vídeo. ' : ''}Separe as suas dúvidas. Até já!`, pend.length ? (pend[0].includes('questionário') ? '#portal-form-precon' : '#portal-hoje') : '#portal-hoje', 'cons0');
-  else if (pend.length) at('19:00', `Sua consulta é ${quando}`, `Antes dela, preencha ${listaNomes(pend)} no app. Assim a consulta rende muito mais.`, pend[0].includes('questionário') ? '#portal-form-precon' : '#portal-hoje', 'cons' + falta);
+  const quando = falta === 1 ? `amanhã${c.h ? ' às ' + c.h : ''}` : `${WD[new Date(c.d + 'T12:00').getDay()].toLowerCase()}, ${dBR(c.d).slice(0, 5)}${c.h ? ' às ' + c.h : ''}`;
+  const urlP = pend.length ? (pend[0].includes('questionário') ? '#portal-form-precon' : '#portal-hoje') : '#portal-hoje', extra = pend.length ? ` Antes, preencha ${listaNomes(pend)} no app.` : '';
+  if (falta > 0) { if (pend.length) at('19:00', `Sua consulta é ${quando}`, `Antes dela, preencha ${listaNomes(pend)} no app. Assim a consulta rende muito mais.`, urlP, 'cons' + falta); return; }
+  const st = consConfOk(p), h3 = hMenos(c.h, 180), h2 = hMenos(c.h, 120), cedo = h3 < '08:00';
+  if (!st) {
+    at(cedo ? (h3 < '06:00' ? '06:00' : h3) : '08:00', 'Confirme a sua consulta de hoje', `${c.tipo || 'Consulta'}${c.h ? ' às ' + c.h : ''}${c.online ? ' (online)' : ''}. Toque para confirmar a presença.${extra}`, '#portal-hoje', 'consconf');
+    if (!cedo && h2 > '08:30') at(h2, 'Falta confirmar a consulta', `É hoje${c.h ? ' às ' + c.h : ''}. Confirme no app ou avise se precisar remarcar.`, '#portal-hoje', 'consconf2');
+  } else if (st === 'ok' && h2 >= '06:00') at(h2, 'Sua consulta é daqui a 2 horas', `${c.h ? 'Às ' + c.h + '. ' : ''}${c.online ? 'O link da videochamada está no app.' : 'Te espero lá!'}${extra}`, '#portal-hoje', 'cons2h');
 }
-/* painel: enviar o pré-consulta aos pacientes já cadastrados (uma vez) */
-function preconPainel() {
-  if (DB.preconEnvio) return ''; const ativos = DB.pacientes.filter(p => p.status !== 'Inativo' && !(p.resp || []).some(r => r.fid === 'precon') && !(p.formReq || []).some(q => q.fid === 'precon'));
-  if (!ativos.length) return '';
-  return `<div class="card" style="margin-bottom:16px;border-left:4px solid #0f766e"><div class="row" style="justify-content:space-between"><div><b>Questionário pré-consulta pronto</b><p class="note" style="margin:2px 0 0">Muda conforme o perfil (futebol, outro esporte, menor de idade, mulher). ${ativos.length} paciente${ativos.length > 1 ? 's' : ''} ativo${ativos.length > 1 ? 's' : ''} ainda não recebe${ativos.length > 1 ? 'ram' : 'u'}: ${esc(listaNomes(ativos.map(p => p.nome.split(' ')[0])))}.</p></div><div class="row"><button class="pri" id="prcall">Enviar agora com notificação</button><button class="ghost sm" id="prcnao">Agora não</button></div></div></div>`;
+/* app do paciente: card da próxima consulta com confirmação */
+function consultaCard(p) {
+  const c = p.proxConsulta; if (!c || c.d < dAdd(0)) return ''; const falta = diasEntre(dAdd(0), c.d), st = consConfOk(p);
+  const quando = falta === 0 ? 'Hoje' : falta === 1 ? 'Amanhã' : `${WD[new Date(c.d + 'T12:00').getDay()]}, ${dBR(c.d)}`;
+  return `<div class="card" style="margin-bottom:16px;border-left:4px solid var(--pri)"><div class="row" style="justify-content:space-between"><div><span class="note">Próxima consulta</span><h3 style="margin:2px 0">${quando}${c.h ? ' às ' + esc(c.h) : ''}</h3><span class="note">${esc(c.tipo || 'Consulta')} · ${c.online ? 'online' : 'presencial'}</span></div>
+   <div class="row">${st === 'ok' ? '<span class="pill g">Presença confirmada</span>' : st === 'remarcar' ? '<span class="pill o">Você pediu para remarcar. Vou te chamar no WhatsApp.</span>' : falta <= 2 ? '<button class="pri" data-ccf="ok">Confirmar presença</button><button class="ghost" data-ccf="remarcar">Preciso remarcar</button>' : ''}${c.online && c.link && falta === 0 ? `<a class="btn pri" href="${esc(c.link)}" target="_blank" rel="noopener">Entrar na videochamada</a>` : ''}</div></div></div>`;
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest('#prcall,#prcnao'); if (!b) return;
-  if (b.id === 'prcnao') { DB.preconEnvio = 'nao'; save(); render(); return; }
-  const hj = dAdd(0); DB.pacientes.filter(p => p.status !== 'Inativo' && !(p.resp || []).some(r => r.fid === 'precon') && !(p.formReq || []).some(q => q.fid === 'precon')).forEach(p => (p.formReq = p.formReq || []).push({fid: 'precon', d: hj})); DB.preconEnvio = hj; save(); render();
-});
+document.addEventListener('click', e => { const b = e.target.closest('[data-ccf]'); if (!b || typeof SES === 'undefined' || !SES?.pid) return; const p = getP(SES.pid), c = p?.proxConsulta; if (!c) return; p.consConf = {d: c.d, h: c.h, st: b.dataset.ccf, em: new Date().toISOString()}; save(); render(); });
+/* agenda do nutricionista: situação da confirmação */
+function consStatus(a) { const p = DB.pacientes.find(x => x.id === a.pid) || DB.pacientes.find(x => x.nome === a.quem); if (!p || !CONS_TIPOS.includes(a.tipo)) return ''; const k = p.consConf;
+  if (k && k.d === a.d && k.h === a.h) return k.st === 'ok' ? '<span class="pill g">Confirmou</span>' : '<span class="pill r">Pediu para remarcar</span>'; return a.d >= dAdd(0) ? '<span class="pill">Aguardando confirmação</span>' : ''; }
+/* questionário pré-consulta: enviado sozinho aos pacientes ativos que ainda não receberam */
+function preconAuto() {
+  if (DB.preconEnvio && DB.preconEnvio !== 'nao') return; const hj = dAdd(0);
+  DB.pacientes.filter(p => p.status !== 'Inativo' && !(p.resp || []).some(r => r.fid === 'precon') && !(p.formReq || []).some(q => q.fid === 'precon')).forEach(p => (p.formReq = p.formReq || []).push({fid: 'precon', d: hj}));
+  DB.preconEnvio = hj; save();
+}
+function preconPainel() { return ''; }
 
 /* ---------- posição do jogador: gasto do jogo, treinos de campo e trabalhos sugeridos ---------- */
 // MET do jogo por posição, estimado pela distância e pelas ações de alta intensidade de cada função
@@ -3096,7 +3110,7 @@ function bindViewbar() {
 let LASTH = null;
 function render() {
   try { mesclarProprios(); } catch (e) {}
-  try { if (SES && SES.role === 'nutri') syncConsultas(); } catch (e) { console.warn('consultas', e); }
+  try { if (SES && SES.role === 'nutri') { syncConsultas(); preconAuto(); } } catch (e) { console.warn('consultas', e); }
   try { (DB.pacientes || []).forEach(p => { if (p.status !== 'Inativo' && aguaAuto(p)) { p.aguaModo = 'auto'; const ml = aguaMeta(p).ml; if (p.agua !== ml) p.agua = ml; } }); } catch (e) { console.warn('agua', e); }
   const hraw = route(), keep = hraw === LASTH, y = scrollY, psY = $('#pside')?.scrollTop || 0, ae = document.activeElement;
   const fk = ae && ae !== document.body ? (ae.dataset?.dk ? `[data-dk="${ae.dataset.dk}"][data-f="${ae.dataset.f}"]${ae.dataset.u ? `[data-u="${ae.dataset.u}"]` : ''}` : ae.id ? '#' + ae.id : null) : null;
@@ -3222,8 +3236,8 @@ function alertBox(t) { const e = document.querySelector('#modal .err') || (() =>
 function agenda(v) {
   const dias = Array.from({length: 14}, (_, i) => dAdd(i));
   v.innerHTML = `<div class="top"><div><h1>Agenda</h1><p>Consultas, retornos e chamadas de vídeo gratuitas das próximas duas semanas.</p></div><button class="pri" id="na">+ Agendar</button></div>
-  <div class="card"><div class="list">${dias.map(d => { const it = DB.agenda.filter(a => a.d === d).sort((a, b) => a.h.localeCompare(b.h)); return `<div style="display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><div><b class="num" style="font-size:18px">${d.slice(8)}/${d.slice(5, 7)}</b><div class="note">${d === dAdd(0) ? 'Hoje' : wd(d)}</div></div><div>${it.length ? it.map(a => `<div class="row" style="padding:4px 0"><b class="num" style="font-size:15px;width:52px">${esc(a.h)}</b><span>${esc(a.quem)}</span><span class="pill ${a.tipo.includes('Chamada') ? 'y' : a.tipo === 'Retorno' ? 'g' : 'b'}">${esc(a.tipo)}</span>${a.online ? '<span class="pill">online</span>' : ''}<button class="sm ghost" data-aged="${a.id}">Editar</button><button class="sm ghost danger" data-del="${a.id}" aria-label="Remover">Remover</button></div>`).join('') : '<span class="note">Livre</span>'}</div></div>`; }).join('')}</div></div>`;
-  $('#na').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Agendar</h2><button class="ghost sm" data-x>Fechar</button></div><form id="f" class="form"><label class="full">Paciente ou lead<input id="q" list="pl" required><datalist id="pl">${DB.pacientes.map(p => `<option value="${esc(p.nome)}">`).join('')}${DB.leads.filter(l => l.etapa < 4).map(l => `<option value="${esc(l.atleta)} (lead)">`).join('')}</datalist></label><label>Data<input id="d" type="date" value="${dAdd(1)}" required></label><label>Horário<input id="h" type="time" value="09:00" required></label><label>Tipo<select id="t"><option>Primeira consulta</option><option>Retorno</option><option>Chamada de vídeo gratuita</option></select></label><label>Formato<select id="o"><option value="0">Presencial</option><option value="1">Online</option></select></label><label class="full">Link da videochamada (se online)<input id="lk" type="url" placeholder="https://meet.google.com/..."></label><button class="pri full">Salvar</button></form>`, m => {
+  <div class="card"><div class="list">${dias.map(d => { const it = DB.agenda.filter(a => a.d === d).sort((a, b) => a.h.localeCompare(b.h)); return `<div style="display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><div><b class="num" style="font-size:18px">${d.slice(8)}/${d.slice(5, 7)}</b><div class="note">${d === dAdd(0) ? 'Hoje' : wd(d)}</div></div><div>${it.length ? it.map(a => `<div class="row" style="padding:4px 0"><b class="num" style="font-size:15px;width:52px">${esc(a.h)}</b><span>${esc(a.quem)}</span><span class="pill ${a.tipo.includes('Chamada') ? 'y' : a.tipo === 'Retorno' ? 'g' : 'b'}">${esc(a.tipo)}</span>${a.online ? '<span class="pill">online</span>' : ''}${consStatus(a)}<button class="sm ghost" data-aged="${a.id}">Editar</button><button class="sm ghost danger" data-del="${a.id}" aria-label="Remover">Remover</button></div>`).join('') : '<span class="note">Livre</span>'}</div></div>`; }).join('')}</div></div>`;
+  $('#na').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Agendar</h2><button class="ghost sm" data-x>Fechar</button></div><form id="f" class="form"><label class="full">Paciente ou lead<input id="q" list="pl" required><datalist id="pl">${DB.pacientes.map(p => `<option value="${esc(p.nome)}">`).join('')}${DB.leads.filter(l => l.etapa < 4).map(l => `<option value="${esc(l.atleta)} (lead)">`).join('')}</datalist></label><label>Data<input id="d" type="date" value="${dAdd(1)}" required></label><label>Horário<input id="h" type="time" value="09:00" required></label><label>Tipo<select id="t"><option>Primeira consulta</option><option>Retorno</option><option>Chamada de vídeo gratuita</option></select></label><label>Formato<select id="o"><option value="0">Presencial</option><option value="1">Online</option></select></label><label class="full">Link da videochamada (se online)<input id="lk" type="url" placeholder="https://meet.google.com/..."></label><p class="note full" style="margin:0">Se for paciente (primeira consulta ou retorno), ele recebe na hora a notificação de consulta agendada. No dia, recebe o pedido de confirmação de manhã e, se não confirmar, de novo 2 horas antes. Você vê aqui quem confirmou.</p><button class="pri full">Salvar</button></form>`, m => {
     m.querySelector('#f').onsubmit = e => { e.preventDefault(); const g = id => m.querySelector('#' + id).value; const p = DB.pacientes.find(p => p.nome === g('q')); DB.agenda.push({id: uid(), d: g('d'), h: g('h'), tipo: g('t'), quem: g('q'), pid: p?.id, online: g('o') === '1', link: m.querySelector('#lk')?.value.trim() || ''}); save(); closeModal(); render(); };
   });
   v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { DB.agenda = DB.agenda.filter(a => a.id !== b.dataset.del); save(); render(); });
@@ -5141,6 +5155,7 @@ function portal(h) {
   else if (tab === 'plano' && !planosVis(p).length) b = '<div class="cban"><b>Seu plano está sendo preparado.</b><span>Ele aparece aqui assim que o nutricionista liberar.</span></div>';
   if (tab === 'hoje' && k.ok && Object.values(p.acao || {}).some(a => a.lib)) b += `<a class="card acaolink" href="#portal-acao"><span><b>Minha semana</b><span class="note">Tudo o que você precisa fazer nesta semana, dia a dia.</span></span><span class="pill b">Abrir</span></a>`;
   if (tab === 'hoje' && window.BFR) b += '<div id="bfpush"></div>';
+  if (tab === 'hoje') b = consultaCard(p) + b;
   if (tab === 'hoje') { const nr = (p.fin || []).filter(f => f.pago && f.recibo).length; if (nr) b += `<a class="card acaolink" href="#portal-recibos"><span><b>Meus recibos</b><span class="note">${nr} recibo${nr > 1 ? 's' : ''} para baixar em PDF.</span></span><span class="pill b">Abrir</span></a>`; }
   if (tab === 'hoje') { const vg = (p.viagens || []).find(x => x.lib && (x.volta || x.ida) >= dAdd(0) && diasEntre(dAdd(0), x.ida) <= 14); if (vg) b += `<a class="card acaolink" href="#portal-viagem"><span><b>${esc(vg.nome)}</b><span class="note">Viagem em ${dBR(vg.ida).slice(0, 5)}: veja o que levar e o que comer em cada horário.</span></span><span class="pill b">Abrir</span></a>`;
     if (p.sexo === 'F' && ageAt(p.nasc, TODAY) >= 9) b += `<div class="card acaolink"><span><b>Ciclo menstrual</b><span class="note">Menstruou? Registre o primeiro dia. Só o nutricionista vê.</span></span><button class="sm" id="pcic">Registrar</button></div>`; }
