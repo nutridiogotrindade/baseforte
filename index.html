@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796929260"><script src="real.js?v=1796929260" defer></script>
+<meta name="bf-versao" content="1796929832"><script src="real.js?v=1796929832" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -3119,8 +3119,8 @@ async function cardCanvas(p) {
   return {c, N};
 }
 async function cardModal(p) {
-  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Meu card BASE FORTE</h2><button class="ghost sm" data-x>Fechar</button></div><div id="cdprev" class="cdprev"><p class="note">Montando o card…</p></div><div id="cdat" class="cdat"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" id="cdsh">Compartilhar</button><button class="ghost" id="cddl">Baixar imagem</button><button class="ghost" id="cdft">${p.foto ? 'Editar perfil' : 'Colocar minha foto'}</button></div><p class="note">As notas vão de 40 a 99 e vêm do que você registrou no app nos últimos 30 dias. Quanto mais você registra e segue o plano, maior a nota. Item sem registro fica com 40.</p>`, async m => {
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${SES.role === 'nutri' ? 'Card de ' + esc(p.nome.split(' ')[0]) : 'Meu card BASE FORTE'}</h2><button class="ghost sm" data-x>Fechar</button></div><div id="cdprev" class="cdprev"><p class="note">Montando o card…</p></div><div id="cdat" class="cdat"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="cdsh">Compartilhar</button><button class="ghost" id="cddl">Baixar imagem</button>${SES.role === 'nutri' ? `<label class="btn ghost" tabindex="0">${p.foto ? 'Trocar a foto' : 'Colocar foto do paciente'}<input type="file" id="cdfi" accept="image/*" hidden></label>` : `<button class="ghost" id="cdft">${p.foto ? 'Editar perfil' : 'Colocar minha foto'}</button>`}</div>${SES.role === 'nutri' ? `<p class="note">Card de ${esc(p.nome.split(' ')[0])} para você postar nos seus stories. ${p.foto ? '' : 'Sem foto: coloque uma acima ou peça para ele colocar no perfil do app.'}</p>` : ''}<p class="note">As notas vão de 40 a 99 e vêm do que você registrou no app nos últimos 30 dias. Quanto mais você registra e segue o plano, maior a nota. Item sem registro fica com 40.</p>`, async m => {
     const {c, N} = await cardCanvas(p), url = c.toDataURL('image/png'), nome = `card-baseforte-${slug(p.nome)}.png`;
     m.querySelector('#cdprev').innerHTML = `<img src="${url}" alt="Card do atleta com overall ${N.ovr}">`;
     m.querySelector('#cdat').innerHTML = `<span><b>${N.ovr}</b> Nota BASE FORTE (média das seis)</span>` + N.at.map(a => `<span><b>${a[2]}</b> ${a[1]}</span>`).join('');
@@ -3128,8 +3128,10 @@ async function cardModal(p) {
     m.querySelector('#cddl').onclick = dl;
     m.querySelector('#cdsh').onclick = async () => { try { const blob = await (await fetch(url)).blob(), f = new File([blob], nome, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f], text: 'Meu card BASE FORTE @diogotrindaded'}); else dl(); } catch (e) { if (e?.name !== 'AbortError') dl(); } };
     const ft = m.querySelector('#cdft'); ft && (ft.onclick = () => { closeModal(); perfilModal(); });
+    const fi = m.querySelector('#cdfi'); fi && (fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { p.foto = await fotoAvatar(f); save(); closeModal(); cardModal(p); } catch (e) {} });
   });
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-pcard]'); if (!b) return; const p = getP(b.dataset.pcard); if (p) cardModal(p); });
 
 /* ---------- carboidrato, proteína e gordura por refeição + refeição pré-treino ----------
    Proteína: alvo em g/kg por refeição conforme o objetivo (ptnRef: Schoenfeld & Aragon 2018; Jäger et al. ISSN 2017).
@@ -4141,7 +4143,7 @@ function paciente(v, pid, tab) {
   const meta = p.atleta ? [catBase(p), p.posicao].filter(Boolean).map(esc).join(' · ') : esc(perfilResumo(p));
   v.innerHTML = `<div class="pwrap"><aside class="pside" id="pside">
   <div class="pcard">${avHTML(p.nome, p.foto, 'width:48px;height:48px;font-size:18px')}<div style="min-width:0"><b>${esc(p.nome)}</b><div class="note">${Math.floor(age)} anos · ${meta}</div>${p.bio ? `<div class="note pbio">“${esc(p.bio)}”</div>` : ''}${p.atleta && p.clube ? `<div class="note">${esc(p.clube)}</div>` : ''}</div></div>
-  <div class="pquick"><a class="sm qbtn" href="#p-${p.id}-diario">Enviar aviso</a><a class="sm qbtn" href="#p-${p.id}-avaliacoes">Avaliar</a><button type="button" class="sm qbtn" data-pedit="${p.id}">Editar dados</button></div>
+  <div class="pquick"><a class="sm qbtn" href="#p-${p.id}-diario">Enviar aviso</a><a class="sm qbtn" href="#p-${p.id}-avaliacoes">Avaliar</a><button type="button" class="sm qbtn" data-pedit="${p.id}">Editar dados</button><button type="button" class="sm qbtn" data-pcard="${p.id}">Card para stories</button></div>
   <nav aria-label="Seções do paciente">${groups.map(([g, it]) => `<div class="pgrp"><span>${g}</span>${it.map(([k, n]) => `<a href="#p-${p.id}-${k}" class="${tab === k ? 'on' : ''}">${n}${cnt[k] ? `<em>${cnt[k]}</em>` : ''}</a>`).join('')}</div>`).join('')}</nav>
   <a href="#pacientes" class="note pback">← Todos os pacientes</a></aside>
   <div class="pmain"><div class="phead"><div><span class="note">${esc(p.nome)}</span><h1>${cur[1]}</h1></div><button class="psel" id="psel" aria-expanded="false" aria-controls="pside">Seções <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><div id="tab"></div></div></div>`;
