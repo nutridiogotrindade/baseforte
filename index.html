@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796934597"><script src="real.js?v=1796934597" defer></script>
+<meta name="bf-versao" content="1796935486"><script src="real.js?v=1796935486" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2683,37 +2683,20 @@ function arredQ(f, mi, q) { const m = f.m[mi] || f.m[0]; return m[1] === 1 ? Mat
 function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i = (p.micro || []).findIndex((m, k) => planoServeDia(base, p, k)); return i >= 0 ? i : 0; }
 // cada dia bate a própria meta: ajusta as fontes de carboidrato até a meta de carboidrato do dia,
 // as de proteína até a de proteína e as de gordura até a de gordura (algumas rodadas, porque um grupo mexe no outro)
+// o principal é a matriz: proteínas, gorduras e o resto ficam exatamente como estão nele;
+// só as fontes de carboidrato mudam, de uma medida caseira inteira por vez, até o dia chegar
+// nas calorias da meta da periodização (sem passar dela)
 function escalarPlano(p, base, i) {
   const B = metaDia(p, i); if (!B) return null;
   const ref = JSON.parse(JSON.stringify(base.refeicoes)), its = [];
-  ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (!g) return; const m = f.m[it.mi] || f.m[0], gr = m[1] === 1; it.q = gr ? Math.max(5, Math.floor(it.q / 5) * 5) : Math.max(1, Math.floor(it.q + 1e-6)); its.push({it, f, g, q0: it.q, step: gr ? 10 : 1, min: gr ? 10 : 1}); }));
-  // parte das quantidades inteiras do principal e soma ou tira uma medida caseira inteira por vez
-  // (sempre no alimento que menos mudou), até o dia ficar na meta da periodização sem passar dela
-  const mk = {cho: 'cho', ptn: 'p', lip: 'l'}, alvo = {cho: B.cho, ptn: B.ptn, lip: B.lip};
-  const soma = () => { const t = {kcal: 0, cho: 0, ptn: 0, lip: 0}; ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; t.kcal += c.kcal; t.cho += c.cho; t.ptn += c.p; t.lip += c.l; })); return t; };
-  const delta = (x, st) => { const c0 = itemCalc(x.it); x.it.q += st; const c1 = itemCalc(x.it); x.it.q -= st; return c0 && c1 ? {k: c1.kcal - c0.kcal, m: c1[mk[x.g]] - c0[mk[x.g]]} : null; };
-  const ratio = x => x.it.q / Math.max(x.min, x.q0);
-  for (let k = 0; k < 400; k++) {
-    const t = soma(), fL = Math.max(0, alvo.lip - t.lip), tgt = {cho: B.cho + fL * 9 / 4, ptn: alvo.ptn, lip: alvo.lip};
-    const rel = g => (t[g] - tgt[g]) / Math.max(1, tgt[g]);
-    let mv = null;
-    if (t.kcal > B.kcal) {
-      // passou da meta: tira do grupo que mais sobra
-      const gs = ['cho', 'ptn', 'lip'].filter(g => its.some(x => x.g === g && x.it.q - x.step >= x.min)).sort((a, b) => rel(b) - rel(a));
-      for (const g of gs) { const c = its.filter(x => x.g === g && x.it.q - x.step >= x.min && ratio(x) > .4).sort((a, b) => ratio(b) - ratio(a))[0]; if (c) { mv = {x: c, st: -c.step}; break; } }
-    } else {
-      const resta = B.kcal - t.kcal, gs = ['cho', 'ptn', 'lip'].sort((a, b) => rel(a) - rel(b));
-      for (const g of gs) {
-        if (rel(g) >= 0) {
-          // grupo acima da meta do dia: tira uma medida se isso não deixa o grupo abaixo da meta
-          const c = its.filter(x => x.g === g && x.it.q - x.step >= x.min && ratio(x) > .4).sort((a, b) => ratio(b) - ratio(a))[0];
-          if (c) { const d = delta(c, -c.step); if (d && t[g] + d.m >= tgt[g] - 1) { mv = {x: c, st: -c.step}; break; } }
-          continue;
-        }
-        const c = its.filter(x => x.g === g && ratio(x) < 3).map(x => ({x, d: delta(x, x.step)})).filter(o => o.d && o.d.k <= resta && t[g] + o.d.m <= tgt[g] + Math.abs(o.d.m) * .5).sort((a, b) => ratio(a.x) - ratio(b.x))[0];
-        if (c) { mv = {x: c.x, st: c.x.step}; break; }
-      }
-    }
+  ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; if (GRUPO_ESC[famAlim(f)] !== 'cho') return; const m = f.m[it.mi] || f.m[0], gr = m[1] === 1; its.push({it, f, q0: Math.max(gr ? 10 : 1, it.q), step: gr ? 10 : 1, min: gr ? 10 : 1}); }));
+  const kcal = () => { let k = 0; ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (c) k += c.kcal; })); return k; };
+  const dk = (x, st) => { const c0 = itemCalc(x.it); x.it.q += st; const c1 = itemCalc(x.it); x.it.q -= st; return c0 && c1 ? c1.kcal - c0.kcal : 0; };
+  const ratio = x => x.it.q / x.q0;
+  for (let k = 0; k < 400 && its.length; k++) {
+    const t = kcal(); let mv = null;
+    if (t > B.kcal) { const c = its.filter(x => x.it.q - x.step >= x.min).sort((a, b) => ratio(b) - ratio(a))[0]; if (c) mv = {x: c, st: -c.step}; }
+    else { const resta = B.kcal - t, c = its.filter(x => ratio(x) < 3 && dk(x, x.step) <= resta).sort((a, b) => ratio(a) - ratio(b))[0]; if (c) mv = {x: c, st: c.step}; }
     if (!mv) break; mv.x.it.q += mv.st;
   }
   recalcSubs(ref);
@@ -2751,7 +2734,7 @@ function sincAuto(p) {
     if (pl?.auto.manual) { delete pl.auto.manual; delete pl.auto.sig; mudou = true; }
     // ajustes feitos à mão neste dia
     if (pl && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { lerAjustesDia(pl); pl.auto.gen = autoSig(pl); mudou = true; }
-    const sig = JSON.stringify(["v7", autoSig(base), metaDia(p, i), pl?.auto.ov || null]);
+    const sig = JSON.stringify(["v8", autoSig(base), metaDia(p, i), pl?.auto.ov || null]);
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
@@ -2765,7 +2748,7 @@ function inteirosPlano(pl) { let n = 0; pl.refeicoes.forEach(r => r.itens.forEac
 function autoBanner(p, pl) {
   if (pl.base) {
     const ds = p.planos.filter(x => x.auto?.base === pl.id), nl = ds.filter(x => !x.liberado).length;
-    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. É a matriz: cada mudança aqui refaz sozinha os dias, cada um na meta do seu dia na periodização, com quantidades inteiras. Uma correção feita direto num dia vale só para ele. Os dias nascem como rascunho: confira e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
+    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. É a matriz: o que você muda aqui vai igual para todos os dias. Em cada dia só as fontes de carboidrato sobem ou descem (medidas inteiras) para chegar nas calorias da meta do dia na periodização. Uma correção feita direto num dia vale só para ele. Os dias nascem como rascunho: confira e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
   }
   if (pl.auto) {
     const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
