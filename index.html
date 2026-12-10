@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796931704"><script src="real.js?v=1796931704" defer></script>
+<meta name="bf-versao" content="1796932079"><script src="real.js?v=1796932079" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2697,10 +2697,6 @@ function escalarPlano(p, base, i) {
     Object.keys(fat).forEach(g => { if (grp[g] <= 0) return; const meta = g === 'cho' ? alvoCho : alvo[g], outros = tot[g] - grp[g], quero = Math.max(grp[g] * .3, meta - outros); fat[g] = Math.max(g === 'ptn' ? .75 : .3, Math.min(g === 'lip' ? 2 : 3.5, fat[g] * quero / grp[g])); });
   }
   its.forEach(x => x.it.q = arredQ(x.f, x.it.mi, x.q0 * fat[x.g]));
-  // depois de arredondar para baixo, completa com unidades inteiras das fontes de carboidrato até chegar perto da meta de calorias
-  const kc = () => ref.reduce((s, r) => s + r.itens.reduce((s2, it) => { const c = itemCalc(it); return s2 + (c ? c.kcal : 0); }, 0), 0);
-  const ch = its.filter(x => x.g === 'cho' && (x.f.m[x.it.mi] || x.f.m[0])[1] !== 1).map(x => ({...x, pk: x.f.kcal * (x.f.m[x.it.mi] || x.f.m[0])[1] / 100}));
-  for (let k = 0, falta = B.kcal - kc(); k < 40 && ch.length && falta > 0; k++) { const c = ch.filter(x => x.pk <= falta * 1.5).sort((a, b) => a.it.q / a.q0 - b.it.q / b.q0)[0]; if (!c) break; c.it.q += 1; falta -= c.pk; }
   recalcSubs(ref);
   return {refeicoes: ref, fat, meta: B};
 }
@@ -2714,7 +2710,7 @@ function sincAuto(p) {
     let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
     if (pl && !pl.auto.manual && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { pl.auto.manual = true; mudou = true; }
     if (pl?.auto.manual) return;
-    const sig = JSON.stringify(["v4", autoSig(base), metaDia(p, i)]);
+    const sig = JSON.stringify(["v5", autoSig(base), metaDia(p, i)]);
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
