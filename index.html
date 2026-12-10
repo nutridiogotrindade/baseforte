@@ -446,7 +446,7 @@ a.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border
 .bdica{margin:0 12px 8px;font-size:13px;color:var(--ink)}
 .bsug{display:grid;gap:4px;padding:0 12px 10px}.bsug>div{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:#f6f7fa}.bsug span{flex:1;min-width:0;font-size:13px}.bsug em{display:block;font-style:normal;color:var(--mute);font-size:12px}
 .lnk{background:none;border:0;color:var(--pri);font-size:13px;padding:0 12px 10px;cursor:pointer;text-decoration:underline}
-.asal{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;margin:6px 0 10px;font-size:13px;cursor:pointer;border:0;width:100%;text-align:left}
+.asal{display:block;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;margin:6px 0 10px;font-size:13px;cursor:pointer;border:0;width:100%;text-align:left}
 .asal.o{background:#fdf3e6;color:#7a4a0c}.asal.r{background:#fdecec;color:#991b1b}.asal.g{background:var(--gs);color:var(--g)}
 @media(max-width:700px){.balao{right:12px;bottom:76px}.balp{right:8px;bottom:136px}}
 .mtop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
@@ -504,6 +504,9 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .chips .lnk2{border-style:dashed}
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
+.pill.pret{background:#fff1d6;color:#9a5b00;font-weight:600}
+.card.precard{border:2px solid #f5a524;background:linear-gradient(#fffaf0,#fff)}
+.meal header [data-pre][aria-pressed=true]{background:#f5a524;border-color:#f5a524;color:#fff}
 .extab{width:100%}.extab td{vertical-align:middle}.extab .spk{vertical-align:middle}
 .borg{display:grid;gap:4px}.borg button{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-left:8px solid var(--bc);border-radius:10px;background:#fff;text-align:left;cursor:pointer;font-size:14px}
 .borg button b{font-size:18px;width:24px}.borg button.on{background:var(--bc);border-color:var(--bc);color:#0f172a;font-weight:600}.borg button.on b{color:#0f172a}
@@ -667,7 +670,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796868035"><script src="real.js?v=1796868035" defer></script>
+<meta name="bf-versao" content="1796868421"><script src="real.js?v=1796868421" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2574,6 +2577,44 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- carboidrato, proteína e gordura por refeição + refeição pré-treino ----------
+   Proteína: alvo em g/kg por refeição conforme o objetivo (ptnRef: Schoenfeld & Aragon 2018; Jäger et al. ISSN 2017).
+   Carboidrato e gordura: a meta diária da Periodização nutricional dividida pelo número de refeições do plano;
+   dentro da faixa (verde) = 70% a 130% dessa parte; fora dela, amarelo; acima de 170%, vermelho.
+   Pré-treino: carboidrato de 1 g/kg (aceitável a partir de 0,5 g/kg) e gordura baixa, até 0,2 g/kg
+   (Thomas, Erdman & Burke, ACSM/AND/DC 2016: 1 a 4 g/kg de carboidrato 1 a 4 h antes; Kerksick et al., ISSN 2017).
+   No pré-treino a proteína não gera aviso. */
+let MACCTX = null;
+const PRE_CHO = [1.0, 0.5], PRE_LIP = [0.2, 0.3];
+// abaixo da parte da refeição fica amarelo (o total do dia já é cobrado nas barras); vermelho só quando passa muito
+function macNivel(v, alvo, princ) { if (!alvo) return ''; const r = v / alvo; return r >= .7 && r <= 1.3 ? 'g' : r <= 1.7 || !princ ? 'o' : 'r'; }
+function macInfo(s, m) {
+  const C = MACCTX; if (!C || !s || s.kcal < 1) return null; const P = C.peso, princ = s.kcal >= 250, pre = !!m?.pre;
+  const choA = C.cho / C.n, lipA = C.lip / C.n, gk = v => v / P;
+  const cho = pre ? (gk(s.cho) >= PRE_CHO[0] ? 'g' : gk(s.cho) >= PRE_CHO[1] ? 'o' : 'r') : macNivel(s.cho, choA, princ);
+  const lip = pre ? (gk(s.l) <= PRE_LIP[0] ? 'g' : gk(s.l) <= PRE_LIP[1] ? 'o' : 'r') : macNivel(s.l, lipA, princ);
+  const ptn = pre ? '' : (PTNCTX ? ptnNivel(s, PTNCTX) : '');
+  return {pre, cho, lip, ptn, choA, lipA, P,
+    choT: pre ? `Pré-treino: ${gkTxt(PRE_CHO[0])} g/kg (≈ ${f0(PRE_CHO[0] * P)} g), mínimo ${gkTxt(PRE_CHO[1])} g/kg` : `Faixa para esta refeição: ${f0(choA * .7)} a ${f0(choA * 1.3)} g (meta do dia ÷ ${C.n} refeições)`,
+    lipT: pre ? `Pré-treino: gordura baixa, até ${gkTxt(PRE_LIP[0])} g/kg (≈ ${f0(PRE_LIP[0] * P)} g) para não pesar no estômago` : `Faixa para esta refeição: ${f0(lipA * .7)} a ${f0(lipA * 1.3)} g (meta do dia ÷ ${C.n} refeições)`,
+    ptnT: pre ? 'Pré-treino: proteína não é prioridade nesta refeição' : PTNCTX ? `Alvo para ${PTNCTX.nome}: ${gkTxt(PTNCTX.alvo)} g/kg por refeição (${f0(PTNCTX.alvo * P)} g)` : ''};
+}
+function macPills(s, m) {
+  const I = macInfo(s, m); if (!I) return '';
+  const lbl = (n, alto) => n === 'r' ? (alto ? ' · muito acima' : ' · muito abaixo') : '';
+  return `<span class="pill ${I.cho}" title="${esc(I.choT)}">C ${f0(s.cho)} g · ${gkTxt(s.cho / I.P)}${lbl(I.cho, I.pre ? false : s.cho > I.choA)}</span><span class="pill ${I.ptn}" title="${esc(I.ptnT)}">${f0(s.p)} g PTN · ${gkTxt(s.p / I.P)}${I.ptn === 'r' ? ' · muito abaixo' : ''}</span><span class="pill ${I.lip}" title="${esc(I.lipT)}">G ${f0(s.l)} g${lbl(I.lip, I.pre ? true : s.l > I.lipA)}</span>`;
+}
+function macCard(p, meals) {
+  const R = ptnRef(p), L = meals.filter(m => m.itens.length).map(m => ({m, s: sumItems(m.itens)})); if (!L.length || !MACCTX) return '';
+  const rows = L.map(x => ({...x, I: macInfo(x.s, x.m)})), ruins = rows.filter(x => [x.I.cho, x.I.ptn, x.I.lip].includes('r'));
+  const pill = (n, t, tt) => `<span class="pill ${n}" title="${esc(tt)}">${t}</span>`;
+  return `<div class="ptncard ${ruins.length ? 'r' : ''}"><h3 style="margin:14px 0 6px">Macronutrientes por refeição</h3>
+    <p class="note" style="margin:0 0 6px">Proteína: <b>${gkTxt(R.alvo)} g/kg</b> por refeição para ${R.nome} (≈ ${f0(R.alvo * R.peso)} g). Carboidrato e gordura: meta do dia dividida pelas ${MACCTX.n} refeições (≈ ${f0(MACCTX.cho / MACCTX.n)} g e ${f0(MACCTX.lip / MACCTX.n)} g cada). Pré-treino: ${gkTxt(PRE_CHO[0])} g/kg de carboidrato e gordura baixa.</p>
+    ${rows.map(({m, s, I}) => `<div style="margin:6px 0"><div class="note" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nome)}${I.pre ? ' <span class="pill pret">pré-treino</span>' : ''}</div><div class="row" style="gap:4px;flex-wrap:wrap">${pill(I.cho, `C ${f0(s.cho)} g`, I.choT)}${pill(I.ptn, `P ${f0(s.p)} g · ${gkTxt(s.p / R.peso)}`, I.ptnT)}${pill(I.lip, `G ${f0(s.l)} g`, I.lipT)}</div></div>`).join('')}
+    ${ruins.length ? `<p class="note" style="color:var(--r);margin:6px 0 0"><b>${ruins.length === 1 ? '1 refeição fora da faixa' : ruins.length + ' refeições fora da faixa'}</b> (em vermelho). Passe o mouse no valor para ver a faixa.</p>` : ''}
+    <p class="note" style="margin:6px 0 0;font-size:11px">Referências: Schoenfeld &amp; Aragon, J Int Soc Sports Nutr, 2018; Jäger et al. (ISSN), 2017; Thomas, Erdman &amp; Burke (ACSM), Med Sci Sports Exerc, 2016; Kerksick et al. (ISSN), 2017.</p></div>`;
+}
+
 /* ---------- portal do paciente: aba Evolução completa ---------- */
 // Mostra avaliações, todo o monitoramento (mesmos gráficos do nutricionista, sem os pontos de atenção),
 // as respostas dos questionários, passos e sono do relógio/celular, e gera o PDF.
@@ -4001,7 +4042,7 @@ function plano(t, p) {
   if (!pls.length) { t.innerHTML = '<div class="empty"><p>Nenhum plano ainda.</p><button class="pri" id="np">Criar primeiro plano</button></div>'; $('#np').onclick = () => { pls.push({id: uid(), nome: 'Plano 1', tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: []}); save(); render(); }; return; }
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id;
   PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
-  const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = planAlertas(p, pl, en, tot), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
+  MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = planAlertas(p, pl, en, tot), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.liberado ? '' : ' <small class="pill">rascunho</small>'}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
   <div class="card" style="margin:14px 0 16px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:end"><label style="flex:1;min-width:200px">Nome do plano<input id="pn" value="${esc(pl.nome)}"></label>
@@ -4010,10 +4051,10 @@ function plano(t, p) {
   ${p.atleta ? `<div style="margin-top:12px"><span class="note">Usar este plano em dias de:</span><div class="row" style="margin-top:6px">${tiposDe(p).map(k => `<label class="chk"><input type="checkbox" data-tp="${k}" ${pl.tipos.includes(k) ? 'checked' : ''}>${TIPOS[k].nome}</label>`).join('')}</div><p class="note" style="margin:8px 0 0">Quando mais de um plano vale para o mesmo dia, o paciente vê todos como opções e escolhe qual seguir.</p>${p.micro?.[0]?.date ? `<div class="row" style="margin-top:8px"><span class="note">Nesta semana:</span>${p.micro.map(m => `<span class="pill ${pl.tipos.includes(m.t) ? 'b' : ''}" title="${esc(resumoDia(m.dia))}">${m.d} ${m.md || ''}</span>`).join('')}</div>` : ''}</div>` : ''}</div>
   <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="pg"><div id="meals">${meals.map((m, mi) => mealHTML(m, mi)).join('')}<button id="am" style="width:100%">+ Refeição</button></div>
   <aside class="card sticky"><h3>Total do plano</h3><p class="num" style="font-size:34px">${f0(tot.kcal)}<span style="font-size:16px;color:var(--mute)"> kcal</span></p><p class="note">meta para ${esc(tipoNome(p, tipoMeta).toLowerCase())}${en.dia?.date ? ` (${en.dia.d} ${dBR(en.dia.date).slice(0, 5)}${en.dia.md ? ', ' + en.dia.md : ''})` : ''}: ${f0(en.kcal)} kcal · ${f0(tot.kcal / peso)} kcal/kg</p><p class="note ajpl">GET ${f0(en.get)} kcal · ${ajusteTxt(en.get, en.kcal).replace(/ \(([^)]*) do GET de [^)]*\)/, ' ($1)').replace(/ \(meta igual ao GET de [^)]*\)/, '')} · meta ${f0(en.kcal)} kcal <a href="#p-${p.id}-nutricional">ajustar</a></p>
-  ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f1(v) + ' g/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f1(v) + ' g/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
+  ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
   ${bar(tot.fib, DRIK.fib[4][siA], 'Fibras', v => f0(v) + ' g')}${bar(tot.ca, DRIK.ca[4][siA], 'Cálcio', v => f0(v) + ' mg')}${bar(tot.fe, DRIK.fe[4][siA], 'Ferro', v => f1(v) + ' mg')}${bar(pmA.vitc || 0, DRIK.vitc[4][siA], 'Vitamina C', v => f0(v) + ' mg')}${bar(pmA.mg || 0, DRIK.mg[4][siA], 'Magnésio', v => f0(v) + ' mg')}
   ${meals.some(m => m.itens.length) ? `<button class="asal ${al.some(a => a.nivel === 'r') ? 'r' : al.length ? 'o' : 'g'}" id="asal">${al.length ? `<b>${al.length}</b> ${al.length === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}: ${al.slice(0, 2).map(a => a.titulo.toLowerCase()).join(', ')}${al.length > 2 ? '…' : ''}` : '✓ Macros e micros dentro das referências'}</button>` : ''}
-  ${ptnCard(p, meals)}${compCard(p, pl, tot)}<p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${balaoHTML(p, pl, al)}`;
+  ${macCard(p, meals)}${compCard(p, pl, tot)}<p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${balaoHTML(p, pl, al)}`;
   if (innerWidth < 1000) $('#pg').style.gridTemplateColumns = 'minmax(0,1fr)'; bindCompCard(t, p, pl);
   t.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { PLDAY[p.id] = b.dataset.pl; render(); });
   $('#pn').onchange = e => { pl.nome = e.target.value || 'Sem nome'; save(); render(); };
@@ -4031,7 +4072,7 @@ function plano(t, p) {
 }
 function mealHTML(m, mi) {
   const s = sumItems(m.itens);
-  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal · C ${f0(s.cho)} · G ${f0(s.l)}</span>${ptnPill(s)}<button class="sm ghost" data-upm aria-label="Mover para cima" title="Mover para cima" ${mi === 0 ? 'disabled' : ''}>↑</button><button class="sm ghost" data-dnm aria-label="Mover para baixo" title="Mover para baixo">↓</button><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
+  return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal</span>${macPills(s, m)}<button class="sm ${m.pre ? 'pri' : 'ghost'}" data-pre aria-pressed="${m.pre ? 'true' : 'false'}" title="Marca como refeição pré-treino: destaca para o paciente e não cobra proteína">Pré-treino</button><button class="sm ghost" data-upm aria-label="Mover para cima" title="Mover para cima" ${mi === 0 ? 'disabled' : ''}>↑</button><button class="sm ghost" data-dnm aria-label="Mover para baixo" title="Mover para baixo">↓</button><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
   ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
@@ -4040,7 +4081,7 @@ function mealHTML(m, mi) {
 function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean); if (!ws.length) return []; return FOODS.filter(f => { if (cruOculto(f)) return false; const s = norm(f.n + ' ' + (f.d || '')); return ws.every(w => s.includes(w)); }).sort((a, b) => (norm(nomeA(a)).startsWith(ws[0]) ? 0 : 1) - (norm(nomeA(b)).startsWith(ws[0]) ? 0 : 1) || nomeA(a).length - nomeA(b).length).slice(0, n); }
 function bindMeals(t, p, meals) {
   t.querySelectorAll('.meal').forEach(sec => {
-    const m = meals[+sec.dataset.meal];
+    const m = meals[+sec.dataset.meal]; const pb = sec.querySelector('[data-pre]'); pb && (pb.onclick = () => { if (m.pre) delete m.pre; else m.pre = true; save(); render(); });
     sec.querySelectorAll('[data-mf]').forEach(i => i.onchange = () => { m[i.dataset.mf] = i.value; save();  });
     sec.querySelector('[data-rmm]').onclick = () => { meals.splice(+sec.dataset.meal, 1); save(); render(); };
     { const i0 = +sec.dataset.meal, mv = d => { const j = i0 + d; if (j < 0 || j >= meals.length) return; [meals[i0], meals[j]] = [meals[j], meals[i0]]; save(); render(); }; sec.querySelector('[data-upm]').onclick = () => mv(-1); sec.querySelector('[data-dnm]').onclick = () => mv(1); }
@@ -4074,7 +4115,7 @@ function subs(p, it) {
   <div class="scroll"><table><thead><tr><th>Alimento</th><th>Quantidade</th><th class="n">kcal</th><th></th></tr></thead><tbody>${cand.map((s, i) => `<tr><td>${esc(s.x.n)}</td><td>${s.mm[1] === 1 ? s.q + ' g' : String(s.q).replace('.', ',') + ' ' + esc(s.mm[0].toLowerCase()) + ` (${f0(s.g)} g)`}</td><td class="n">${f0(s.kcal)}</td><td><button class="sm" data-sw="${i}">Trocar</button></td></tr>`).join('')}</tbody></table></div><p class="note">No plano do paciente você pode deixar os substitutos visíveis como "opções de troca".</p>`, m => m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const s = cand[+b.dataset.sw]; it.fid = s.x.id; it.mi = 0; it.q = s.q; save(); closeModal(); render(); }));
 }
 function planoPaciente(meals) {
-  return meals.map(m => `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(c.m[0].toLowerCase())} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
+  return meals.map(m => `<div class="card ${m.pre ? 'precard' : ''}" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}${m.pre ? ' <span class="pill pret">Pré-treino</span>' : ''}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(c.m[0].toLowerCase())} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
 }
 
 /* ---------- monitoramento ---------- */
@@ -5374,7 +5415,7 @@ function planAlertas(p, pl, en, tot) {
   const lp = pc(tot.l * 9);
   if (tot.l > en.lip * 1.15 || lp > am.lip[1]) A(lp > am.lip[1] + 5 ? 'r' : 'o', 'l', 'cut', 'Gordura acima do recomendado', `${f0(tot.l)} g (${f0(lp)}% das calorias). Faixa para a idade: ${am.lip[0]} a ${am.lip[1]}%.`, tot.l - en.lip);
   else if (lp < am.lip[0]) A('o', 'l', 'add', 'Gordura abaixo do recomendado', `${f0(lp)}% das calorias. Faixa para a idade: ${am.lip[0]} a ${am.lip[1]}%.`, en.lip - tot.l);
-  if (p.atleta) { const baixas = pl.refeicoes.filter(m => m.itens.length && sumItems(m.itens).kcal > 250 && sumItems(m.itens).p / W < 0.2); if (baixas.length) A('', 'p', 'dist', 'Proteína mal distribuída', `${baixas.map(m => esc(m.nome)).join(', ')} ${baixas.length > 1 ? 'têm' : 'tem'} menos de 0,2 g/kg de proteína. O ideal é 0,25 a 0,4 g/kg por refeição.`, 0); }
+  if (p.atleta) { const baixas = pl.refeicoes.filter(m => m.itens.length && !m.pre && sumItems(m.itens).kcal > 250 && sumItems(m.itens).p / W < 0.2); if (baixas.length) A('', 'p', 'dist', 'Proteína mal distribuída', `${baixas.map(m => esc(m.nome)).join(', ')} ${baixas.length > 1 ? 'têm' : 'tem'} menos de 0,2 g/kg de proteína. O ideal é 0,25 a 0,4 g/kg por refeição.`, 0); }
   DRI.filter(d => d[7] && pm[d[0]] != null).forEach(d => { const ref = d[4][si], ul = d[5]?.[si], v = pm[d[0]], pct = v / ref * 100, ulS = ['mg', 'b3', 'vite', 'b9', 'vita'].includes(d[0]);
     if (ul && !ulS && v > ul) A('r', d[0], 'cut', `${d[1]} acima do limite`, `${fmtN(v)} ${d[2]} passa do ${d[0] === 'na' ? 'limite de redução de risco' : 'UL'} de ${fmtN(ul)} ${d[2]} para ${STG[si]}.`, v - ul);
     else if (pct < 80 && d[0] !== 'na') A(pct < 50 ? 'r' : 'o', d[0], 'add', `${d[1]} abaixo da recomendação`, `${fmtN(v)} de ${fmtN(ref)} ${d[2]} (${f0(pct)}%)${d[6] ? ', referência AI' : ''}.`, ref - v); });
