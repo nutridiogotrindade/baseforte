@@ -517,6 +517,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .pndt{flex:none;width:58px;height:62px;border-radius:12px;background:linear-gradient(160deg,#0b2a6b,#1d4ed8);color:#fff;display:grid;place-items:center;align-content:center;line-height:1}.pndt b{font-size:24px}.pndt small{font-size:11px;font-weight:700;letter-spacing:.06em;margin-top:3px}
 .pnbody{display:grid;gap:3px;min-width:0}.pnbody>b{font-size:16px}.pntags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .pnfil{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.pnfil input{flex:1;min-width:180px}.pnfil select{width:auto}
+.pndt.pnac{background:#eef3ff;color:#1d4ed8;gap:2px}.pndt.pnac small{font-size:9.5px;margin:0}.pnfh{margin:10px 0 -4px;font-size:13px;color:var(--pri);font-weight:700}.pill.r{background:#fee2e2;color:#b91c1c}
 .pndet{display:grid;gap:10px;margin-top:8px}.pnsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pnsec>span{display:block;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.04em;margin-bottom:4px}
 .cdprev{display:grid;place-items:center;background:#eef3ff;border-radius:14px;padding:10px;min-height:200px}.cdprev img{max-width:100%;max-height:62vh;border-radius:10px}
 .cdat{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}.cdat b{font-size:15px}
@@ -686,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796917860"><script src="real.js?v=1796917860" defer></script>
+<meta name="bf-versao" content="1796919565"><script src="real.js?v=1796919565" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2718,71 +2719,98 @@ document.addEventListener('click', e => {
 /* ---------- peneiras e avaliações: o nutri cadastra, paciente com acompanhamento ativo vê (bônus exclusivo) ---------- */
 const PN_MOD = ['Campo', 'Futsal', 'Society', 'Futebol de areia', 'Outro'], PN_SEXO = ['Masculino', 'Feminino', 'Misto'], PN_TIPO = ['Peneira', 'Avaliação', 'Seletiva', 'Camp / clínica'];
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
-const pnFim = x => x.dataFim || x.data, pnAberta = x => pnFim(x) >= dAdd(0);
-const pnAnos = x => x.de && x.ate ? (x.de === x.ate ? `Nascidos em ${x.de}` : `Nascidos de ${Math.min(x.de, x.ate)} a ${Math.max(x.de, x.ate)}`) : 'Todas as idades';
+// sem data definida (agendamento, "a combinar"): fica aberta 45 dias depois de cadastrada
+const pnFim = x => x.dataFim || x.data, pnAberta = x => x.data ? pnFim(x) >= dAdd(0) : (x.criado || dAdd(0)) >= dAdd(-45);
+const pnOrd = (a, b) => (a.data || '9999').localeCompare(b.data || '9999');
+const pnAnos = x => x.de && x.ate ? (x.de === x.ate ? `Nascidos em ${x.de}` : `Nascidos de ${Math.min(x.de, x.ate)} a ${Math.max(x.de, x.ate)}`) : '';
+const pnCat = x => [x.categoria, /nascid/i.test(x.categoria || '') ? '' : pnAnos(x)].filter(Boolean).join(' · ') || 'Categoria a confirmar';
 const pnServe = (x, ano) => !ano || !x.de || !x.ate || (ano >= Math.min(x.de, x.ate) && ano <= Math.max(x.de, x.ate));
 const pnMes = d => ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][+d.slice(5, 7) - 1];
 const pnDiaSem = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 const pnUrl = s => /^https?:\/\//i.test(s || '') ? s : /^www\./i.test(s || '') ? 'https://' + s : null;
 const pnWa = s => { const d = (s || '').replace(/\D/g, ''); return d.length >= 10 ? `https://wa.me/${d.length <= 11 ? '55' + d : d}` : null; };
 const pnInsta = s => { const u = (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''); return u ? {u, href: `https://instagram.com/${u}`} : null; };
+const pnHoje = x => x.data && x.data <= dAdd(0) && pnFim(x) >= dAdd(0);
+const pnLinks = s => esc(s || '').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 function pnCard(x, onclick) {
-  return `<button class="pncard ${pnAberta(x) ? '' : 'enc'}" data-${onclick}="${x.id}"><span class="pndt"><b>${x.data.slice(8)}</b><small>${pnMes(x.data)}</small></span><span class="pnbody"><b>${esc(x.clube)}</b><span class="note">${esc([x.cidade, x.uf].filter(Boolean).join(', '))}${x.hora ? ` · ${esc(x.hora)}` : ''}</span><span class="pntags"><span class="pill">${esc(x.mod || 'Campo')}</span>${x.sexo && x.sexo !== 'Masculino' ? `<span class="pill">${esc(x.sexo)}</span>` : ''}<span class="pill b">${esc(pnAnos(x))}</span>${/gr[aá]tis|gratuit/i.test(x.taxa || '') ? '<span class="pill g">Gratuita</span>' : ''}${x.tipo && x.tipo !== 'Peneira' ? `<span class="pill">${esc(x.tipo)}</span>` : ''}</span></span></button>`;
+  const dt = x.data ? `<span class="pndt"><b>${x.data.slice(8)}</b><small>${pnMes(x.data)}</small></span>` : '<span class="pndt pnac"><small>DATA A</small><small>COMBINAR</small></span>';
+  return `<button class="pncard ${pnAberta(x) ? '' : 'enc'}" data-${onclick}="${x.id}">${dt}<span class="pnbody"><b>${esc(x.clube)}</b><span class="note">${esc([x.cidade, x.uf].filter(Boolean).join(', '))}${x.hora ? ` · ${esc(x.hora)}` : ''}${x.dataFim && x.dataFim !== x.data ? ` · até ${dBR(x.dataFim).slice(0, 5)}` : ''}</span><span class="pntags">${pnHoje(x) ? '<span class="pill r">É hoje</span>' : ''}<span class="pill b">${esc(pnCat(x))}</span>${x.mod ? `<span class="pill">${esc(x.mod)}</span>` : ''}${x.sexo && x.sexo !== 'Masculino' ? `<span class="pill">${esc(x.sexo)}</span>` : ''}${/gr[aá]tis|gratuit/i.test(x.taxa || '') ? '<span class="pill g">Gratuita</span>' : ''}${x.tipo && x.tipo !== 'Peneira' ? `<span class="pill">${esc(x.tipo)}</span>` : ''}</span></span></button>`;
 }
 function pnDetalhe(x) {
-  const ig = pnInsta(x.insta), wa = pnWa(x.whats), insc = pnUrl(x.inscricao), mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(', '))}`;
+  const ig = pnInsta(x.insta), wa = pnWa(x.whats), insc = pnUrl(x.inscricao), fonte = pnUrl(x.fonte), mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(', '))}`;
   const sec = (t, h) => h ? `<div class="pnsec"><span>${t}</span><div>${h}</div></div>` : '';
   const anos = x.de && x.ate ? Array.from({length: Math.abs(x.ate - x.de) + 1}, (_, i) => Math.min(x.de, x.ate) + i).join(' · ') : '';
+  const pre = s => s ? `<div style="white-space:pre-line">${pnLinks(s)}</div>` : '';
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="pill b">${esc(x.tipo || 'Peneira')}</span><button class="ghost sm" data-x>Fechar</button></div>
-  <h2 style="margin:6px 0 2px">${esc(x.clube)}</h2><p class="note" style="margin:0 0 8px">${esc(pnAnos(x))} · ${esc(x.mod || 'Campo')} · ${esc(x.sexo || 'Masculino')}</p>
-  <div class="pndet">${sec('Categoria', `<b>${esc(pnAnos(x))}</b>${anos ? `<div class="note">${anos}</div>` : ''}`)}
-  ${sec('Data', `<b>${pnDiaSem(x.data)}</b>${x.dataFim && x.dataFim !== x.data ? `<div class="note">até ${pnDiaSem(x.dataFim)}</div>` : ''}`)}
-  ${sec('Horário', x.hora ? `<b>${esc(x.hora)}</b>` : '')}
+  <h2 style="margin:6px 0 2px">${esc(x.clube)}</h2><p class="note" style="margin:0 0 8px">${esc([x.cidade, x.uf].filter(Boolean).join(' - '))}${x.mod ? ' · ' + esc(x.mod) : ''}${x.sexo ? ' · ' + esc(x.sexo) : ''}</p>
+  <div class="pndet">${sec('Categoria', `<b>${esc(pnCat(x))}</b>${anos && anos.includes('·') ? `<div class="note">${anos}</div>` : ''}`)}
+  ${sec('Data', x.data ? `<b>${pnDiaSem(x.data)}</b>${x.dataFim && x.dataFim !== x.data ? `<div class="note">até ${pnDiaSem(x.dataFim)}</div>` : ''}` : `<b>${esc(x.dataTxt || 'A combinar com o organizador')}</b>`)}
+  ${sec('Horário', `${x.hora ? `<b>${esc(x.hora)}</b>` : ''}${pre(x.horarios)}`)}
   ${sec('Local', x.local || x.endereco || x.cidade ? `${x.local ? `<b>${esc(x.local)}</b>` : ''}${x.endereco ? `<div>${esc(x.endereco)}</div>` : ''}<div class="note">${esc([x.cidade, x.uf].filter(Boolean).join(' / '))}</div><a href="${mapa}" target="_blank" rel="noopener">Ver no mapa</a>` : '')}
-  ${sec('Inscrição', `${x.taxa ? `<div>Taxa: <b>${esc(x.taxa)}</b></div>` : ''}${x.inscricao ? (insc ? `<a href="${esc(insc)}" target="_blank" rel="noopener">Fazer inscrição</a>` : `<div>${esc(x.inscricao)}</div>`) : ''}`)}
-  ${sec('Leve com você', x.levar ? `<div style="white-space:pre-line">${esc(x.levar)}</div>` : '')}
-  ${sec('Documentos obrigatórios', x.docs ? `<div style="white-space:pre-line">${esc(x.docs)}</div>` : '')}
-  ${sec('Contato do organizador', [wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp ${esc(x.whats)}</a>` : x.whats ? esc(x.whats) : '', ig ? `<a href="${ig.href}" target="_blank" rel="noopener">Instagram @${esc(ig.u)}</a>` : '', x.contato ? esc(x.contato) : ''].filter(Boolean).join('<br>'))}
-  ${sec('Mais informações', x.obs ? `<div style="white-space:pre-line">${esc(x.obs)}</div>` : '')}</div>
-  <div class="row" style="margin-top:14px"><button class="pri" id="pnics">Adicionar ao calendário</button><button class="ghost" id="pnshare">Compartilhar</button></div>`, m => {
-    m.querySelector('#pnics').onclick = () => { const dt = (d, h) => d.replace(/-/g, '') + (h ? 'T' + h.replace(':', '') + '00' : ''), h = /^\d{2}:\d{2}/.test(x.hora || '') ? x.hora.slice(0, 5) : null;
+  ${sec('Inscrição', `${x.inscricao ? (insc ? `<a href="${esc(insc)}" target="_blank" rel="noopener">Fazer inscrição</a>` : pre(x.inscricao)) : ''}${x.prazo ? `<div>Prazo: <b>${esc(x.prazo)}</b></div>` : ''}`)}
+  ${sec('Custo', x.taxa ? `<b>${esc(x.taxa)}</b>` : '')}
+  ${sec('Documentos obrigatórios', pre(x.docs))}
+  ${sec('Material e roupa', pre(x.levar))}
+  ${sec('Contato', [x.contato ? `<b>${esc(x.contato)}</b>` : '', wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp ${esc(x.whats)}</a>` : x.whats ? esc(x.whats) : '', ig ? `<a href="${ig.href}" target="_blank" rel="noopener">Instagram @${esc(ig.u)}</a>` : ''].filter(Boolean).join('<br>'))}
+  ${sec('Observações', pre(x.obs))}
+  ${fonte ? `<p class="note" style="margin:2px 0 0">Fonte: <a href="${esc(fonte)}" target="_blank" rel="noopener">${esc(fonte.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a></p>` : ''}</div>
+  <div class="row" style="margin-top:14px">${x.data ? '<button class="pri" id="pnics">Adicionar ao calendário</button>' : ''}<button class="ghost" id="pnshare">Compartilhar</button></div>`, m => {
+    const ic = m.querySelector('#pnics'); ic && (ic.onclick = () => { const dt = (d, h) => d.replace(/-/g, '') + (h ? 'T' + h.replace(':', '') + '00' : ''), h = /^\d{2}:\d{2}/.test(x.hora || '') ? x.hora.slice(0, 5) : null;
       const fim = h ? dt(x.data, String(Math.min(23, +h.slice(0, 2) + 3)).padStart(2, '0') + h.slice(2)) : dt(addD(pnFim(x), 1));
-      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BASE FORTE//Peneiras//PT', 'BEGIN:VEVENT', `UID:${x.id}@baseforte`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, h ? `DTSTART:${dt(x.data, h)}` : `DTSTART;VALUE=DATE:${dt(x.data)}`, h ? `DTEND:${fim}` : `DTEND;VALUE=DATE:${fim}`, `SUMMARY:${x.tipo || 'Peneira'} ${x.clube}`.replace(/[,;]/g, ' '), `LOCATION:${[x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(' - ').replace(/[,;]/g, ' ')}`, `DESCRIPTION:${[pnAnos(x), x.levar && 'Levar: ' + x.levar, x.docs && 'Documentos: ' + x.docs].filter(Boolean).join(' | ').replace(/\n/g, ' ').replace(/[,;]/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `peneira-${slug(x.clube)}.ics`; a.click(); };
-    m.querySelector('#pnshare').onclick = async e => { const t = `${x.tipo || 'Peneira'} ${x.clube} · ${pnAnos(x)} · ${pnDiaSem(x.data)}${x.hora ? ' às ' + x.hora : ''} · ${[x.local, x.cidade, x.uf].filter(Boolean).join(', ')}`; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } } catch (er) {} };
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BASE FORTE//Peneiras//PT', 'BEGIN:VEVENT', `UID:${x.id}@baseforte`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, h ? `DTSTART:${dt(x.data, h)}` : `DTSTART;VALUE=DATE:${dt(x.data)}`, h ? `DTEND:${fim}` : `DTEND;VALUE=DATE:${fim}`, `SUMMARY:${x.tipo || 'Peneira'} ${x.clube}`.replace(/[,;]/g, ' '), `LOCATION:${[x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(' - ').replace(/[,;]/g, ' ')}`, `DESCRIPTION:${[pnCat(x), x.docs && 'Documentos: ' + x.docs, x.levar && 'Levar: ' + x.levar].filter(Boolean).join(' | ').replace(/\n/g, ' ').replace(/[,;]/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `peneira-${slug(x.clube)}.ics`; a.click(); });
+    m.querySelector('#pnshare').onclick = async e => { const t = `${x.tipo || 'Peneira'} ${x.clube} · ${pnCat(x)} · ${x.data ? pnDiaSem(x.data) : (x.dataTxt || 'data a combinar')}${x.hora ? ' às ' + x.hora : ''} · ${[x.local, x.cidade, x.uf].filter(Boolean).join(', ')}`; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } } catch (er) {} };
   });
 }
 const slug = s => norm(s || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'peneira';
 function pnForm(x) {
-  const novo = !x; x = x ? {...x} : {id: uid(), tipo: 'Peneira', mod: 'Campo', sexo: 'Masculino', criado: dAdd(0)};
-  const anoAt = TODAY.getFullYear(), opt = (l, v) => l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('');
+  const novo = !x; x = x ? {...x} : {id: uid(), tipo: 'Peneira', sexo: 'Masculino', criado: dAdd(0)};
+  const anoAt = TODAY.getFullYear(), opt = (l, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('');
+  const semData = !novo && !x.data;
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${novo ? 'Nova peneira' : 'Editar peneira'}</h2><button class="ghost sm" data-x>Fechar</button></div>
-  <form id="pnf" class="form"><label class="full">Clube ou organizador<input id="pn_clube" required value="${esc(x.clube || '')}" placeholder="Ex.: Tupi FC"></label>
-  <label>Tipo<select id="pn_tipo">${opt(PN_TIPO, x.tipo)}</select></label><label>Modalidade<select id="pn_mod">${opt(PN_MOD, x.mod)}</select></label>
-  <label>Sexo<select id="pn_sexo">${opt(PN_SEXO, x.sexo)}</select></label><span></span>
-  <label>Nascidos de (ano)<input id="pn_de" type="number" min="1990" max="${anoAt}" value="${x.de || ''}" placeholder="ex.: 2010"></label><label>até (ano)<input id="pn_ate" type="number" min="1990" max="${anoAt}" value="${x.ate || ''}" placeholder="ex.: 2012"></label>
-  <label>Data<input id="pn_data" type="date" required value="${x.data || ''}"></label><label>Último dia <span class="note">(se durar mais de um dia)</span><input id="pn_fim" type="date" value="${x.dataFim || ''}"></label>
-  <label>Horário<input id="pn_hora" type="time" value="${esc(x.hora || '')}"></label><label>Taxa<input id="pn_taxa" value="${esc(x.taxa || '')}" placeholder="Gratuita ou R$ 50,00"></label>
-  <label class="full">Local<input id="pn_local" value="${esc(x.local || '')}" placeholder="Ex.: CT do clube, Estádio Municipal"></label>
-  <label class="full">Endereço<input id="pn_end" value="${esc(x.endereco || '')}" placeholder="Rua, número, bairro"></label>
+  <form id="pnf" class="form">
+  <h4 class="full pnfh">Clube</h4>
+  <label class="full">Clube ou organizador<input id="pn_clube" required value="${esc(x.clube || '')}" placeholder="Ex.: Boa Vista Futebol de Base"></label>
   <label>Cidade<input id="pn_cid" value="${esc(x.cidade || '')}"></label><label>Estado<select id="pn_uf"><option value=""></option>${UFS.map(u => `<option ${u === x.uf ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
-  <label class="full">Inscrição <span class="note">(link ou como se inscrever)</span><input id="pn_insc" value="${esc(x.inscricao || '')}" placeholder="https://… ou: no local, chegar 30 min antes"></label>
-  <label>WhatsApp do organizador<input id="pn_wa" value="${esc(x.whats || '')}" placeholder="(32) 99999-9999"></label><label>Instagram<input id="pn_ig" value="${esc(x.insta || '')}" placeholder="@clube"></label>
-  <label class="full">Outro contato <span class="note">(telefone, e-mail, nome do responsável)</span><input id="pn_ct" value="${esc(x.contato || '')}"></label>
-  <label class="full">Leve com você<textarea id="pn_lev" rows="2" placeholder="Chuteira, caneleira, meião, água">${esc(x.levar || '')}</textarea></label>
-  <label class="full">Documentos obrigatórios<textarea id="pn_doc" rows="2" placeholder="Documento com foto, autorização dos pais">${esc(x.docs || '')}</textarea></label>
-  <label class="full">Mais informações<textarea id="pn_obs" rows="3">${esc(x.obs || '')}</textarea></label>
+  <label>Tipo<select id="pn_tipo">${opt(PN_TIPO, x.tipo)}</select></label><label>Modalidade<select id="pn_mod">${opt(PN_MOD, x.mod, 'Não informada')}</select></label>
+  <h4 class="full pnfh">Categoria</h4>
+  <label class="full">Categoria <span class="note">(como o clube divulgou)</span><input id="pn_cat" value="${esc(x.categoria || '')}" placeholder="Ex.: Sub-11 · Sub-15, Sub-17 e Sub-20"></label>
+  <label>Nascidos de (ano)<input id="pn_de" type="number" min="1990" max="${anoAt}" value="${x.de || ''}" placeholder="ex.: 2015"></label><label>até (ano)<input id="pn_ate" type="number" min="1990" max="${anoAt}" value="${x.ate || ''}" placeholder="ex.: 2018"></label>
+  <label>Sexo<select id="pn_sexo">${opt(PN_SEXO, x.sexo)}</select></label><span class="note" style="align-self:end">Deixe os anos em branco se o clube não informou: a peneira aparece para todos.</span>
+  <h4 class="full pnfh">Data e local</h4>
+  <label class="full chk" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="pn_sd" ${semData ? 'checked' : ''} style="width:auto"> Sem data definida (agendamento ou a combinar)</label>
+  <label class="pndt1">Data<input id="pn_data" type="date" value="${x.data || ''}"></label><label class="pndt1">Último dia <span class="note">(se durar mais de um dia)</span><input id="pn_fim" type="date" value="${x.dataFim || ''}"></label>
+  <label class="full pndt0" hidden>Como fica a data<input id="pn_dtxt" value="${esc(x.dataTxt || '')}" placeholder="Ex.: por agendamento no WhatsApp · sábado e domingo, data a definir"></label>
+  <label>Horário de início<input id="pn_hora" type="time" value="${esc(x.hora || '')}"></label><span></span>
+  <label class="full">Horários por categoria ou detalhes <span class="note">(opcional)</span><textarea id="pn_hrs" rows="2" placeholder="Ex.: 2017 e 2018 às 14h30 · 2016 às 15h30 · 2015 às 16h30">${esc(x.horarios || '')}</textarea></label>
+  <label class="full">Local<input id="pn_local" value="${esc(x.local || '')}" placeholder="Ex.: CT Real, Estádio Espanha"></label>
+  <label class="full">Endereço<input id="pn_end" value="${esc(x.endereco || '')}" placeholder="Rua, número, bairro"></label>
+  <h4 class="full pnfh">Inscrição e custo</h4>
+  <label class="full">Como se inscrever <span class="note">(link ou instrução)</span><input id="pn_insc" value="${esc(x.inscricao || '')}" placeholder="https://forms.gle/… ou: não precisa, é só ir no dia"></label>
+  <label>Prazo da inscrição<input id="pn_prazo" value="${esc(x.prazo || '')}" placeholder="Ex.: até 12/12, às 20h"></label><label>Custo<input id="pn_taxa" value="${esc(x.taxa || '')}" placeholder="Gratuita · R$ 50 · 2 kg de alimento"></label>
+  <h4 class="full pnfh">O que levar</h4>
+  <label class="full">Documentos obrigatórios<textarea id="pn_doc" rows="2" placeholder="Atestado médico com até 6 meses, documento com foto">${esc(x.docs || '')}</textarea></label>
+  <label class="full">Material e roupa<textarea id="pn_lev" rows="2" placeholder="Camisa branca, calção preto, chuteira, caneleira, garrafa de água">${esc(x.levar || '')}</textarea></label>
+  <h4 class="full pnfh">Contato</h4>
+  <label class="full">Responsável <span class="note">(nome e cargo)</span><input id="pn_ct" value="${esc(x.contato || '')}" placeholder="Ex.: Leandro Carvalho, coordenador do Sub-11 ao Sub-14"></label>
+  <label>WhatsApp<input id="pn_wa" value="${esc(x.whats || '')}" placeholder="(21) 99999-9999"></label><label>Instagram<input id="pn_ig" value="${esc(x.insta || '')}" placeholder="@clube"></label>
+  <h4 class="full pnfh">Mais</h4>
+  <label class="full">Observações<textarea id="pn_obs" rows="2" placeholder="Ex.: reprovados só podem ser avaliados de novo após 6 meses">${esc(x.obs || '')}</textarea></label>
+  <label class="full">Fonte <span class="note">(link da notícia ou do post)</span><input id="pn_fonte" value="${esc(x.fonte || '')}" placeholder="https://…"></label>
   <button class="pri full">${novo ? 'Publicar para os pacientes' : 'Salvar'}</button><p class="err full" id="pnerr"></p></form>`, m => {
-    const g = id => m.querySelector('#' + id).value.trim();
-    m.querySelector('#pnf').onsubmit = e => { e.preventDefault(); const de = +g('pn_de') || null, ate = +g('pn_ate') || de;
-      if (g('pn_fim') && g('pn_fim') < g('pn_data')) { m.querySelector('#pnerr').textContent = 'O último dia é antes da data de início.'; return; }
-      Object.assign(x, {clube: g('pn_clube'), tipo: g('pn_tipo'), mod: g('pn_mod'), sexo: g('pn_sexo'), de, ate: ate || null, data: g('pn_data'), dataFim: g('pn_fim') || null, hora: g('pn_hora'), taxa: g('pn_taxa'), local: g('pn_local'), endereco: g('pn_end'), cidade: g('pn_cid'), uf: g('pn_uf'), inscricao: g('pn_insc'), whats: g('pn_wa'), insta: g('pn_ig'), contato: g('pn_ct'), levar: g('pn_lev'), docs: g('pn_doc'), obs: g('pn_obs')});
+    const g = id => m.querySelector('#' + id).value.trim(), sd = m.querySelector('#pn_sd');
+    const tg = () => { m.querySelectorAll('.pndt1').forEach(e => e.hidden = sd.checked); m.querySelector('.pndt0').hidden = !sd.checked; }; sd.onchange = tg; tg();
+    m.querySelector('#pnf').onsubmit = e => { e.preventDefault(); const de = +g('pn_de') || null, ate = +g('pn_ate') || de, err = t => m.querySelector('#pnerr').textContent = t;
+      if (!sd.checked && !g('pn_data')) return err('Informe a data ou marque "Sem data definida".');
+      if (!sd.checked && g('pn_fim') && g('pn_fim') < g('pn_data')) return err('O último dia é antes da data de início.');
+      Object.assign(x, {clube: g('pn_clube'), tipo: g('pn_tipo'), mod: g('pn_mod'), sexo: g('pn_sexo'), categoria: g('pn_cat'), de, ate: ate || null, data: sd.checked ? null : g('pn_data'), dataFim: sd.checked ? null : g('pn_fim') || null, dataTxt: sd.checked ? g('pn_dtxt') : null, hora: g('pn_hora'), horarios: g('pn_hrs'), taxa: g('pn_taxa'), prazo: g('pn_prazo'), local: g('pn_local'), endereco: g('pn_end'), cidade: g('pn_cid'), uf: g('pn_uf'), inscricao: g('pn_insc'), whats: g('pn_wa'), insta: g('pn_ig'), contato: g('pn_ct'), levar: g('pn_lev'), docs: g('pn_doc'), obs: g('pn_obs'), fonte: g('pn_fonte')});
+      if (sd.checked) x.criado = x.criado || dAdd(0);
       Object.keys(x).forEach(k => (x[k] === '' || x[k] == null) && delete x[k]);
       DB.peneiras = DB.peneiras || []; const i = DB.peneiras.findIndex(y => y.id === x.id); if (i >= 0) DB.peneiras[i] = x; else DB.peneiras.push(x); save(); closeModal(); render(); };
   });
 }
 function peneirasNutri(v) {
-  const L = (DB.peneiras || []).slice().sort((a, b) => a.data.localeCompare(b.data)), ab = L.filter(pnAberta), enc = L.filter(x => !pnAberta(x)).reverse();
+  pnSeed(); const L = (DB.peneiras || []).slice().sort(pnOrd), ab = L.filter(pnAberta), enc = L.filter(x => !pnAberta(x)).reverse();
   const ativos = (DB.pacientes || []).filter(p => p.status !== 'Inativo' && contrato(p).ok);
   v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p>Bônus exclusivo: só pacientes com acompanhamento ativo (${ativos.length} hoje) veem esta lista no app, com destaque para as do ano de nascimento deles.</p></div><button class="pri" id="pnnova">Nova peneira</button></div>
   <h3 style="margin:8px 0 10px">Abertas (${ab.length})</h3>${ab.length ? `<div class="pnlist">${ab.map(x => `<div class="pnrow">${pnCard(x, 'pnv')}<div class="row" style="gap:6px"><span class="note">${ativos.filter(p => pnServe(x, +String(p.nasc || '').slice(0, 4))).length} paciente(s) na categoria</span><button class="sm ghost" data-pne="${x.id}">Editar</button><button class="sm ghost" data-pnd="${x.id}">Duplicar</button><button class="sm ghost danger" data-pnx="${x.id}">Excluir</button></div></div>`).join('')}</div>` : '<div class="empty">Nenhuma peneira aberta. Use "Nova peneira" para publicar a primeira.</div>'}
@@ -2797,8 +2825,8 @@ function peneirasNutri(v) {
 let PNF = {meu: true, mod: '', uf: '', q: ''};
 function portalPeneiras(v, p) {
   if (!contrato(p).ok) { v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p>Bônus exclusivo de quem está em acompanhamento com o Diogo.</p></div></div><div class="card"><p style="margin:0">Seu acompanhamento está pausado. Renove para voltar a ver as peneiras e avaliações abertas, com data, local e contato.</p></div>`; return; }
-  const ano = +String(p.nasc || '').slice(0, 4) || null, todas = (DB.peneiras || []).filter(pnAberta).sort((a, b) => a.data.localeCompare(b.data));
-  const L = todas.filter(x => (!PNF.meu || pnServe(x, ano)) && (!PNF.mod || x.mod === PNF.mod) && (!PNF.uf || x.uf === PNF.uf) && (!PNF.q || norm([x.clube, x.cidade, x.local, x.uf].join(' ')).includes(norm(PNF.q))));
+  const ano = +String(p.nasc || '').slice(0, 4) || null, todas = (DB.peneiras || []).filter(pnAberta).sort(pnOrd);
+  const L = todas.filter(x => (!PNF.meu || pnServe(x, ano)) && (!PNF.mod || x.mod === PNF.mod) && (!PNF.uf || x.uf === PNF.uf) && (!PNF.q || norm([x.clube, x.cidade, x.local, x.uf, x.categoria].join(' ')).includes(norm(PNF.q))));
   const ufs = [...new Set(todas.map(x => x.uf).filter(Boolean))].sort(), mods = [...new Set(todas.map(x => x.mod).filter(Boolean))];
   v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p><span class="pill pret">Bônus exclusivo BASE FORTE</span> ${todas.length} aberta${todas.length === 1 ? '' : 's'} agora</p></div></div>
   <div class="pnfil"><input id="pnq" placeholder="Buscar clube ou cidade" value="${esc(PNF.q)}">${ano ? `<button class="chipb ${PNF.meu ? 'on' : ''}" id="pnmeu">Nascidos em ${ano}</button>` : ''}<select id="pnmod" aria-label="Modalidade"><option value="">Todas as modalidades</option>${mods.map(m => `<option ${m === PNF.mod ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select><select id="pnuf" aria-label="Estado"><option value="">Todo o Brasil</option>${ufs.map(u => `<option ${u === PNF.uf ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
@@ -2813,6 +2841,21 @@ function peneiraBanner(p) {
   if (!contrato(p).ok) return ''; const ano = +String(p.nasc || '').slice(0, 4) || null, ab = (DB.peneiras || []).filter(pnAberta), meu = ab.filter(x => pnServe(x, ano));
   if (!ab.length) return '';
   return `<a class="card acaolink" href="#portal-peneiras"><span><b>Peneiras e avaliações</b><span class="note">${meu.length && ano ? `${meu.length} aberta${meu.length > 1 ? 's' : ''} para nascidos em ${ano}` : `${ab.length} aberta${ab.length > 1 ? 's' : ''} agora`} · bônus exclusivo</span></span><span class="pill pret">Ver</span></a>`;
+}
+/* peneiras trazidas pelo buscador em 10/12/2026: entram uma única vez; se você excluir, não voltam */
+const PN_SEED = [
+  {id: 'pn-boavista-1012', clube: 'Boa Vista Futebol de Base', cidade: 'Rio de Janeiro', uf: 'RJ', tipo: 'Peneira', sexo: 'Masculino', categoria: 'Sub-11 (temporada 2027)', de: 2016, ate: 2016, data: '2026-12-10', hora: '15:30', local: 'CT Real', endereco: 'Estrada da Ilha, 241, Guaratiba', inscricao: 'https://forms.gle/j6BF1Gz5oVQEGB3b7', prazo: 'Antes da peneira, pelo formulário', taxa: 'Gratuita', docs: 'Atestado médico original e uma cópia, com até 6 meses', levar: 'Camisa branca, calção preto, meiões pretos, chuteira com trava de borracha, caneleira (obrigatória) e garrafa de água própria', contato: 'Leandro Carvalho, coordenador do Sub-11 ao Sub-14', whats: '(21) 98152-9605', obs: 'Quem foi reprovado em peneira anterior só pode ser avaliado de novo depois de 6 meses.', fonte: 'https://futebolpeneira.com.br/boa-vista-futebol-de-base-rj-realiza-peneira-para-a-categoria-sub-11-visando-a-temporada-2027/'},
+  {id: 'pn-noroeste-1312', clube: 'EC Noroeste', cidade: 'Bauru', uf: 'SP', tipo: 'Avaliação', sexo: 'Masculino', categoria: 'Nascidos de 2015 a 2018', de: 2015, ate: 2018, data: '2026-12-13', hora: '14:30', horarios: '2017 e 2018: às 14h30\n2016: às 15h30\n2015: às 16h30', local: 'Estádio Nelson Reginato do Canto', endereco: 'Av. Nossa Senhora das Dores, 505, Jardim Redentor', inscricao: 'Somente pelo link da bio do Instagram oficial do clube', taxa: '2 kg de alimento não perecível ou 2 litros de leite', levar: 'Roupa neutra. Chegar 30 minutos antes.', fonte: 'https://futebolpeneira.com.br/esporte-clube-noroeste-sp-realiza-avaliacao-tecnica-para-atletas-nascidos-entre-2015-e-2018/'},
+  {id: 'pn-saocaetano-1412', clube: 'São Caetano Futebol', cidade: 'São Caetano do Sul', uf: 'SP', tipo: 'Seletiva', sexo: 'Masculino', categoria: 'Nascidos em 2011', de: 2011, ate: 2011, data: '2026-12-14', hora: '08:30', local: 'C.R.E. 7 de Setembro', endereco: 'Rua Nelson, 231, Mauá', inscricao: 'Não precisa se inscrever antes: é só ir no dia e horário', docs: 'Atestado médico (obrigatório)', levar: 'Chuteira society, camiseta branca, short preto e meiões pretos', fonte: 'https://futebolpeneira.com.br/sao-caetano-futebol-sp-realiza-seletiva-para-atletas-nascidos-em-2011/'},
+  {id: 'pn-jabaquara-1412', clube: 'Jabaquara', cidade: 'Santos', uf: 'SP', tipo: 'Avaliação', sexo: 'Masculino', categoria: 'Base masculina, nascidos de 2010 a 2013', de: 2010, ate: 2013, data: '2026-12-14', hora: '13:00', local: 'Estádio Espanha', endereco: 'Av. Francisco Ferreira Canto, 351, Caneleira', inscricao: 'Não é necessária', docs: 'Atestado de aptidão física e documento com foto', levar: 'Chuteira society, camisa preta e calção preto', contato: 'Patrick Aquino, gerente da base', fonte: 'https://www.ocuriosodofutebol.com.br/2026/12/jabaquara-avaliacao-categorias-base-atletas-2010-2013.html'},
+  {id: 'pn-saojose-1412', clube: 'São José E.C. SAF', uf: 'SP', tipo: 'Seletiva', sexo: 'Masculino', categoria: 'Sub-15, nascidos em 2012 e 2013', de: 2012, ate: 2013, data: '2026-12-14', dataFim: '2026-12-18', hora: '14:00', horarios: 'Das 14h às 17h30, de 14 a 18/12', local: 'CT Independente / Base São José E.C. (endereço completo não divulgado)', inscricao: 'Pelo QR Code do banner oficial do clube', prazo: 'Até 12/12, às 20h', docs: 'Atestado de aptidão com menos de 6 meses', levar: 'Camisa, calção e meiões brancos e caneleiras. Os coletes são do clube.', obs: 'O Sub-17 só será avaliado em janeiro, ainda sem data.', fonte: 'https://futebolpeneira.com.br/sao-jose-e-c-saf-realizam-seletiva-para-a-categoria-sub-15-visando-a-temporada-2026-2027/'},
+  {id: 'pn-magecity-1012', clube: 'Magé City', cidade: 'Magé', uf: 'RJ', tipo: 'Seletiva', sexo: 'Masculino', categoria: 'Sub-15, Sub-17 e Sub-20 (temporada 2027)', dataTxt: 'Por agendamento no WhatsApp', inscricao: 'Agendamento pelo WhatsApp (21) 96979-9523', whats: '(21) 96979-9523', obs: 'Competições em 2027: Cruzeiro Cup, Taça São Paulo e Star Soccer.', fonte: 'https://futebolpeneira.com.br/mage-city-rj-abre-seletivas-para-categorias-de-base-visando-a-temporada-de-2027/', criado: '2026-12-10'},
+  {id: 'pn-pinda-1012', clube: 'Pinda FC', cidade: 'Andradina', uf: 'SP', tipo: 'Avaliação', sexo: 'Masculino', categoria: 'Elenco do Campeonato Paulista 2027 (categoria a confirmar)', dataTxt: 'Sábado e domingo, data ainda não divulgada', horarios: 'Sábado a partir das 14h e domingo a partir das 8h', local: 'Estádio Municipal de Andradina', inscricao: 'Antes, pelo formulário no link da bio do Instagram oficial do clube', fonte: 'https://futebolpeneira.com.br/pinda-fc-sp-realizara-avaliacao-tecnica-em-andradina-sp/', criado: '2026-12-10'},
+];
+function pnSeed() {
+  if (SES.role !== 'nutri' || DB.pnSeed1) return false;
+  DB.peneiras = DB.peneiras || []; PN_SEED.forEach(x => { if (!DB.peneiras.some(y => y.id === x.id)) DB.peneiras.push({criado: '2026-12-10', ...x}); });
+  DB.pnSeed1 = true; save(); return true;
 }
 
 /* ---------- card do atleta BASE FORTE (imagem para os stories) ----------
@@ -3734,7 +3777,7 @@ function viewbar() {
 function bindViewbar() {
   $('#bfsair').onclick = () => window.BFR.sair();
   $('#bfsenha').onclick = () => window.BFR.trocarSenha();
-  $('#bfperfil') && ($('#bfperfil').onclick = perfilModal); $('#bfedp') && ($('#bfedp').onclick = perfilModal);
+  $('#bfperfil') && ($('#bfperfil').onclick = perfilModal); $('#bfedp') && ($('#bfedp').onclick = perfilModal); try { pnSeed(); } catch (e) {}
   $('#bfbkp') && ($('#bfbkp').onclick = () => window.BFR.backup());
 }
 let LASTH = null;
