@@ -505,7 +505,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
 .itsubs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 8px 28px;margin-top:-4px}.subchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft,#eef3ff);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}.subchip button{border:0;background:none;padding:0 6px;font-size:14px;color:var(--mute);cursor:pointer}
-.psubs{margin-top:2px}\n.pdia{cursor:pointer;border:1px solid var(--line);background:#fff;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px}.pdia small{font-size:10px;opacity:.75}.pdia.b{border-color:transparent}\n.balms{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 8px}.balms .chk{font-size:13px}.balmsg{background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
+.psubs{margin-top:2px}\n.adias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.adia{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:8px;border-radius:10px;border:1px solid #c7d7fe;background:#fff;cursor:pointer;font-size:12.5px}.adia small{color:var(--mute);font-size:11px}.adia span{font-weight:700;font-size:14px}.adia em{font-style:normal;font-size:11px;color:#b45309}.adia.lib em{color:#15803d}.adia.man{border-color:#f5d08a}@media(max-width:900px){.adias{grid-template-columns:repeat(4,minmax(0,1fr))}}\n.pdia{cursor:pointer;border:1px solid var(--line);background:#fff;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px}.pdia small{font-size:10px;opacity:.75}.pdia.b{border-color:transparent}\n.balms{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 8px}.balms .chk{font-size:13px}.balmsg{background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
 .viewbar{flex-wrap:nowrap}@media (max-width:640px){.viewbar>.note{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}.viewbar #bfedp{margin-left:4px!important;white-space:nowrap}.viewbar .sm{padding:6px 9px;font-size:12.5px;white-space:nowrap}}
 .av.avf{padding:0;overflow:hidden;background:#e2e8f0}.av.avf img{width:100%;height:100%;object-fit:cover;display:block}
 .avbtn{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;margin-right:8px;display:inline-flex}.avbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796928516"><script src="real.js?v=1796928516" defer></script>
+<meta name="bf-versao" content="1796929260"><script src="real.js?v=1796929260" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2675,58 +2675,80 @@ function diasBind(t, p, pl) {
    carboidratos pela meta de carboidrato, proteínas pela de proteína e gorduras pela de gordura. */
 const DIANOME = {jogo: 'Dia de jogo', md1: 'Véspera de jogo', treino: 'Dia de treino', leve: 'Dia regenerativo', folga: 'Dia de folga'};
 const GRUPO_ESC = {pao: 'cho', amido: 'cho', cereal: 'cho', 'c:cereais': 'cho', fruta: 'cho', 'fruta-seca': 'cho', doce: 'cho', leguminosa: 'cho', proteina: 'ptn', leite: 'ptn', queijo: 'ptn', gordura: 'lip', castanha: 'lip'};
-function metaTipo(p, t) { const e = energia(p, t); if (!e) return null; return {kcal: e.kcal, cho: e.cho * e.peso, ptn: e.ptn * e.peso, lip: e.lip, peso: e.peso}; }
+const DIASEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+// meta de cada dia da semana: periodização do treino (tipo e sessões do dia) + periodização nutricional (metas do dia)
+function metaDia(p, i) { const m = p.micro?.[i]; if (!m) return null; const e = energia(p, m.t, m); if (!e) return null; return {kcal: e.kcal, cho: e.cho * e.peso, ptn: e.ptn * e.peso, lip: e.lip, t: m.t, md: m.md, date: m.date}; }
 function arredQ(f, mi, q) { const m = f.m[mi] || f.m[0]; return m[1] === 1 ? Math.max(5, Math.round(q / 5) * 5) : Math.max(.5, Math.round(q * 2) / 2); }
-function escalarPlano(p, base, tipo) {
-  const A = metaTipo(p, base.ref || base.tipos[0] || 'treino'), B = metaTipo(p, tipo); if (!A || !B) return null;
+function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i = (p.micro || []).findIndex((m, k) => planoServeDia(base, p, k)); return i >= 0 ? i : 0; }
+function escalarPlano(p, base, i) {
+  const bi = baseDia(p, base), A = metaDia(p, bi), B = metaDia(p, i); if (!A || !B) return null;
   const fat = {cho: B.cho / Math.max(1, A.cho), ptn: B.ptn / Math.max(1, A.ptn), lip: B.lip / Math.max(1, A.lip)};
   Object.keys(fat).forEach(k => fat[k] = Math.max(.3, Math.min(3, fat[k] || 1)));
   const ref = JSON.parse(JSON.stringify(base.refeicoes));
-  ref.forEach(r => { r.id = uid(); r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (!g || tipo === (base.ref || base.tipos[0])) return;
-    it.q = arredQ(f, it.mi, it.q * fat[g]); (it.subs || []).forEach(s => { const x = FOODMAP[s.fid]; if (x) { s.q = arredQ(x, s.mi, s.q * fat[g]); } }); }); });
+  if (i !== bi) ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (!g) return;
+    it.q = arredQ(f, it.mi, it.q * fat[g]); }));
+  recalcSubs(ref);
   return {refeicoes: ref, fat, meta: B};
 }
-function tiposSemana(p) { return p.atleta ? [...new Set((p.micro || []).map(m => m.t))].filter(Boolean) : []; }
+const autoSig = pl => JSON.stringify(pl.refeicoes.map(r => [r.hora, r.nome, r.pre, r.itens.map(it => [it.fid, it.mi, it.q, (it.subs || []).map(s => [s.fid, s.mi, s.q])])]));
 function sincAuto(p) {
-  const base = p.planos.find(x => x.base); if (!base || !p.atleta) return false;
-  const tipos = tiposSemana(p); if (!tipos.length) return false;
-  const sig = JSON.stringify([base.refeicoes, base.ref, base.liberado, tipos, tipos.map(t => { const m = metaTipo(p, t); return m && [Math.round(m.cho), Math.round(m.ptn), Math.round(m.lip)]; })]);
-  if (base.sig === sig) return false;
-  let mudou = false;
-  tipos.forEach(t => {
-    let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.tipo === t);
+  const base = p.planos.find(x => x.base); if (!base || !p.atleta || !(p.micro || []).length) return false;
+  // planos automáticos antigos (por tipo de dia) saem
+  const velhos = p.planos.filter(x => x.auto?.base === base.id && x.auto.di == null && !x.auto.manual); if (velhos.length) p.planos = p.planos.filter(x => !velhos.includes(x));
+  let mudou = velhos.length > 0;
+  p.micro.forEach((m, i) => {
+    let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
+    if (pl && !pl.auto.manual && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { pl.auto.manual = true; mudou = true; }
     if (pl?.auto.manual) return;
-    const R = escalarPlano(p, base, t); if (!R) return;
-    if (!pl) { pl = {id: uid(), auto: {base: base.id, tipo: t}, tipos: [t], refeicoes: []}; p.planos.push(pl); }
-    pl.nome = DIANOME[t] || TIPOS[t].nome; pl.tipos = [t]; pl.refeicoes = R.refeicoes; pl.liberado = !!base.liberado; mudou = true;
+    const sig = JSON.stringify([autoSig(base), baseDia(p, base), metaDia(p, i), metaDia(p, baseDia(p, base))]);
+    if (pl && pl.auto.sig === sig) return;
+    const R = escalarPlano(p, base, i); if (!R) return;
+    if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
+    pl.nome = `${DIASEM[i]} · ${TIPOS[m.t]?.nome || ''}`; pl.tipos = [m.t]; pl.dias = [i]; pl.refeicoes = R.refeicoes; pl.auto.sig = sig; pl.auto.gen = autoSig(pl); mudou = true;
   });
-  // tipos que saíram da semana: o plano automático fica, mas sem dia (o paciente não vê)
-  p.planos.filter(x => x.auto?.base === base.id && !x.auto.manual && !tipos.includes(x.auto.tipo)).forEach(x => { x.liberado = false; });
-  base.sig = sig; return true;
+  base.liberado = false;
+  return mudou;
 }
 function autoBanner(p, pl) {
   if (pl.base) {
-    const tipos = tiposSemana(p), ref = pl.ref || pl.tipos[0] || 'treino';
-    const lin = tipos.map(t => { const a = p.planos.find(x => x.auto?.base === pl.id && x.auto.tipo === t), k = a ? dayTotal(a.refeicoes).kcal : 0, m = metaTipo(p, t); return `<button class="pill ${a?.auto.manual ? '' : 'b'}" data-pl="${a?.id || ''}" ${a ? '' : 'disabled'} title="${a?.auto.manual ? 'Editado à mão: não acompanha mais o principal' : 'Gerado do principal'}">${TIPOS[t].nome}: ${f0(k)} kcal${m ? ` / meta ${f0(m.kcal)}` : ''}${a?.auto.manual ? ' · manual' : ''}</button>`; }).join('');
-    return `<div class="autob"><b>Plano principal</b> <span class="note">· só você vê · referência: dia de</span> <select id="pref">${Object.keys(TIPOS).map(k => `<option value="${k}" ${k === ref ? 'selected' : ''}>${TIPOS[k].nome}</option>`).join('')}</select>
-      <p class="note" style="margin:6px 0">Os planos de cada tipo de dia da semana são gerados daqui e se atualizam sozinhos quando você muda o principal ou a periodização: carboidratos seguem a meta de carboidrato do dia, proteínas a de proteína e gorduras a de gordura. O paciente vê só os planos dos dias.</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${lin || '<span class="note">Monte a periodização da semana para gerar os dias.</span>'}</div>
-      <button class="sm ghost" id="pbaseoff" style="margin-top:8px">Deixar de ser o principal</button></div>`;
+    const bi = baseDia(p, pl);
+    const lin = (p.micro || []).map((m, i) => { const a = p.planos.find(x => x.auto?.base === pl.id && x.auto.di === i), k = a ? dayTotal(a.refeicoes).kcal : 0, mt = metaDia(p, i);
+      return `<button class="adia ${a?.liberado ? 'lib' : ''} ${a?.auto.manual ? 'man' : ''}" data-pl="${a?.id || ''}" ${a ? '' : 'disabled'}><b>${m.d} ${m.md || ''}</b><small>${esc(TIPOS[m.t]?.nome || '')}${i === bi ? ' · referência' : ''}</small><span>${f0(k)} kcal</span><small>meta ${mt ? f0(mt.kcal) : '–'}</small><em>${a?.auto.manual ? 'editado' : ''}${a?.liberado ? ' liberado' : ' rascunho'}</em></button>`; }).join('');
+    const nl = p.planos.filter(x => x.auto?.base === pl.id && !x.liberado).length;
+    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Plano principal</b> <span class="note">· só você vê · é o plano de</span> <select id="pref">${(p.micro || []).map((m, i) => `<option value="${i}" ${i === bi ? 'selected' : ''}>${m.d} ${m.md || ''} (${esc(TIPOS[m.t]?.nome || '')})</option>`).join('')}</select></div>${nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>'}</div>
+      <p class="note" style="margin:6px 0">Os planos dos 7 dias saem daqui, com a meta de cada dia da periodização do treino e da nutricional: carboidratos pela meta de carboidrato do dia, proteínas pela de proteína e gorduras pela de gordura. Eles nascem como rascunho: abra cada dia, confira, ajuste o que quiser e libere. O paciente vê só os dias liberados, nunca o principal.</p>
+      <div class="adias">${lin}</div><button class="lnk" id="pbaseoff" style="margin-top:6px">Deixar de ser o principal</button></div>`;
   }
   if (pl.auto) {
-    const b = p.planos.find(x => x.id === pl.auto.base);
-    return `<div class="autob ${pl.auto.manual ? 'man' : ''}">${pl.auto.manual ? `<b>Editado à mão</b> <span class="note">· não acompanha mais o principal "${esc(b?.nome || '')}"</span> <button class="sm ghost" id="pauto1">Voltar a gerar do principal</button>` : `<b>Gerado do plano principal "${esc(b?.nome || '')}"</b> <span class="note">· ajustado para dia de ${TIPOS[pl.auto.tipo].nome.toLowerCase()}. Para mudar, edite o principal.</span> <button class="sm ghost" id="pbase">Abrir principal</button> <button class="sm ghost" id="pauto0">Editar só este dia</button>`}</div>`;
+    const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
+    return `<div class="autob ${pl.auto.manual ? 'man' : ''}"><b>${pl.auto.manual ? 'Ajustado por você' : 'Gerado do plano principal'}</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal` : ''}. ${pl.auto.manual ? 'Não acompanha mais as mudanças do principal.' : 'Pode editar à vontade: ao editar, este dia deixa de acompanhar o principal.'}</span> <button class="sm ghost" id="pbase">Abrir principal</button>${pl.auto.manual ? ' <button class="sm ghost" id="pauto1">Gerar de novo do principal</button>' : ''}</div>`;
   }
-  return p.atleta ? `<div class="autob soft"><span class="note">Quer que este plano gere os outros dias da semana sozinho?</span> <button class="sm" id="pbaseon">Usar como plano principal</button></div>` : '';
+  return p.atleta && (p.micro || []).length ? `<div class="autob soft"><b>Montar a semana a partir deste plano?</b> <span class="note">Os 7 dias são gerados com a meta de cada dia da periodização. Você confere e libera cada um.</span> <button class="sm pri" id="pbaseon">Usar como plano principal</button></div>` : '';
 }
 function autoBind(p, pl) {
-  const r = $('#pref'); r && (r.onchange = () => { pl.ref = r.value; pl.tipos = [r.value]; delete pl.sig; save(); render(); });
-  const on = $('#pbaseon'); on && (on.onclick = () => { p.planos.forEach(x => { if (x.base) { delete x.base; delete x.sig; } }); pl.base = true; pl.ref = pl.tipos[0] || 'treino'; delete pl.sig; sincAuto(p); save(); render(); });
-  const off = $('#pbaseoff'); off && (off.onclick = () => { delete pl.base; delete pl.sig; p.planos.filter(x => x.auto?.base === pl.id).forEach(x => delete x.auto); save(); render(); });
+  const r = $('#pref'); r && (r.onchange = () => { pl.baseDi = +r.value; save(); render(); });
+  const on = $('#pbaseon'); on && (on.onclick = () => { p.planos.forEach(x => { if (x.base) delete x.base; }); pl.base = true; pl.baseDi = baseDia(p, pl); pl.liberadoAntes = pl.liberado; sincAuto(p); save(); render(); });
+  const off = $('#pbaseoff'); off && (off.onclick = () => { delete pl.base; if (pl.liberadoAntes != null) { pl.liberado = pl.liberadoAntes; delete pl.liberadoAntes; } p.planos.filter(x => x.auto?.base === pl.id).forEach(x => { delete x.auto; }); save(); render(); });
+  const lt = $('#plibtodos'); lt && (lt.onclick = () => { p.planos.filter(x => x.auto?.base === pl.id).forEach(x => x.liberado = true); save(); render(); });
   const ab = $('#pbase'); ab && (ab.onclick = () => { PLDAY[p.id] = pl.auto.base; render(); });
-  const a0 = $('#pauto0'); a0 && (a0.onclick = () => { pl.auto.manual = true; save(); render(); });
-  const a1 = $('#pauto1'); a1 && (a1.onclick = () => { delete pl.auto.manual; const b = p.planos.find(x => x.id === pl.auto.base); if (b) delete b.sig; sincAuto(p); save(); render(); });
+  const a1 = $('#pauto1'); a1 && (a1.onclick = () => { delete pl.auto.manual; delete pl.auto.sig; delete pl.auto.gen; sincAuto(p); save(); render(); });
   document.querySelectorAll('.autob [data-pl]').forEach(b => b.onclick = () => { if (b.dataset.pl) { PLDAY[p.id] = b.dataset.pl; render(); } });
+}
+/* ---------- histórico do plano: cada mudança de quantidade fica guardada para restaurar ---------- */
+function planoHist(pl) {
+  const sig = autoSig(pl); pl.hist = pl.hist || [];
+  if (pl.hist[0]?.sig === sig) return false;
+  pl.hist.unshift({sig, em: new Date().toISOString(), kcal: Math.round(dayTotal(pl.refeicoes).kcal), ref: JSON.parse(JSON.stringify(pl.refeicoes))});
+  pl.hist.forEach(h => { if (h !== pl.hist[0] && h.sig) delete h.sig; }); pl.hist[0].sig = sig;
+  if (pl.hist.length > 12) pl.hist.length = 12; return true;
+}
+function histModal(p, pl) {
+  const H = (pl.hist || []).slice(1);
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Histórico de "${esc(pl.nome)}"</h2><button class="ghost sm" data-x>Fechar</button></div>
+  <p class="note">As últimas versões do plano ficam guardadas. Restaurar troca as refeições de agora pela versão escolhida (a de agora também fica no histórico).</p>
+  ${H.length ? `<div class="list">${H.map((h, i) => `<div class="item"><div style="flex:1"><b>${new Date(h.em).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}</b><div class="note">${f0(h.kcal)} kcal · ${h.ref.length} refeições · ${h.ref.reduce((s, r) => s + r.itens.length, 0)} alimentos</div></div><button class="sm" data-hr="${i + 1}">Restaurar</button></div>`).join('')}</div>` : '<div class="empty">Ainda não há versões anteriores. A partir de agora cada mudança fica guardada aqui.</div>'}`, m => {
+    m.querySelectorAll('[data-hr]').forEach(b => b.onclick = () => { const h = pl.hist[+b.dataset.hr]; if (!h) return; pl.refeicoes = JSON.parse(JSON.stringify(h.ref)); planoHist(pl); save(); closeModal(); render(); });
+  });
 }
 // adaptação gradual: usar só uma parte da meta (ex.: come 1.400 e a meta é 3.600 → começar em 60%)
 const energia_cheia = energia;
@@ -4506,19 +4528,20 @@ function painelNut(p, rows, W) {
   if (ea30.length) al.push(['r', `Risco de REDs: disponibilidade energética abaixo de 30 kcal/kg MLG em ${ea30.length === n ? 'todos os dias' : nomes(ea30)}.`]);
   if (ea45.length) al.push(['o', `Disponibilidade energética entre 30 e 45 kcal/kg MLG em ${ea45.length === n ? 'todos os dias' : nomes(ea45)}${age < 19 ? '. Quem ainda está crescendo deve ficar em 45 ou mais' : ''}.`]);
   const dGet = (kc - gt) / gt * 100;
-  if (dGet < -10) al.push([dGet < -20 ? 'r' : 'o', `Calorias da semana ${f0(-dGet)}% abaixo do GET médio (${f0(kc)} de ${f0(gt)} kcal).`]);
-  const baixos = rows.filter(([m, e]) => e.kcal < e.get * 0.85); if (baixos.length && !(dGet < -10)) al.push(['o', `Meta mais de 15% abaixo do GET em ${nomes(baixos)}.`]);
-  if (p.atleta) { const ch = rows.filter(([m, e]) => m && ['treino', 'jogo', 'md1'].includes(m.t) && e.cho < (m.t === 'treino' ? 5 : 6)); if (ch.length) al.push(['o', `Carboidrato baixo para o tipo de dia em ${nomes(ch)} (abaixo de 5 g/kg no treino e 6 g/kg no jogo e na véspera).`]); }
-  else if (mac[0].gkg < 3) al.push(['o', 'Carboidrato abaixo de 3 g/kg.']);
-  const pmin = p.atleta ? 1.4 : 0.8; if (mac[1].gkg < pmin) al.push(['o', `Proteína abaixo de ${f1(pmin)} g/kg.`]);
+  const prog = +(p.ajusteCal?.prog || 100) < 100;
+  if (dGet < -10 && !prog) al.push([dGet < -20 ? 'r' : 'o', `Calorias da semana ${f0(-dGet)}% abaixo do GET médio (${f0(kc)} de ${f0(gt)} kcal).`]);
+  const baixos = rows.filter(([m, e]) => e.kcal < e.get * 0.85); if (baixos.length && !(dGet < -10) && !prog) al.push(['o', `Meta mais de 15% abaixo do GET em ${nomes(baixos)}.`]);
+  if (p.atleta) { const ch = rows.filter(([m, e]) => m && ['treino', 'jogo', 'md1'].includes(m.t) && e.cho < (m.t === 'treino' ? 5 : 6)); if (ch.length && !prog) al.push(['o', `Carboidrato baixo para o tipo de dia em ${nomes(ch)} (abaixo de 5 g/kg no treino e 6 g/kg no jogo e na véspera).`]); }
+  else if (mac[0].gkg < 3 && !prog) al.push(['o', 'Carboidrato abaixo de 3 g/kg.']);
+  const pmin = p.atleta ? 1.4 : 0.8; if (mac[1].gkg < pmin && !prog) al.push(['o', `Proteína abaixo de ${f1(pmin)} g/kg.`]);
   { const gl = rows.filter(([m, e]) => e.lip * 9 / e.kcal > 0.35); if (gl.length) al.push(['o', `Gordura acima de 35% das calorias em ${nomes(gl)} (faixa recomendada de 20 a 35%): dá para passar parte dessas calorias para o carboidrato.`]); }
   if (mac[2].pk < 20) al.push(['o', 'Gordura abaixo de 20% das calorias: falta energia e vitaminas lipossolúveis.']);
   const st = al.some(a => a[0] === 'r') ? 'r' : al.length ? 'o' : 'g';
   return `<section class="npan ${st}" aria-label="Resumo da semana"><div class="npg">
-   <div class="npc npk"><span>Média de calorias</span><b class="num">${f0(kc)}<small> kcal</small></b><em>GET médio ${f0(gt)} · <i class="${dGet < -10 ? 'neg' : ''}">${dGet >= 0 ? '+' : ''}${f0(dGet)}%</i></em></div>
+   <div class="npc npk"><span>Média de calorias</span><b class="num">${f0(kc)}<small> kcal</small></b><em>GET médio ${f0(gt)} · <i class="${dGet < -10 && !prog ? 'neg' : ''}">${dGet >= 0 ? '+' : ''}${f0(dGet)}%</i></em></div>
    ${mac.map(x => `<div class="npc"><span><i class="dotc" style="background:${x.c}"></i>${x.nome}</span><b class="num">${f1(x.gkg)}<small> g/kg</small></b><em>${f0(x.pg)}% do GET · ${f0(x.g)} g/dia</em><div class="npb"><i style="width:${Math.min(100, x.pg)}%;background:${x.c}"></i></div></div>`).join('')}
    ${eaMed != null ? `<div class="npc"><span>Disponibilidade energética</span><b class="num eav ${eaMed < 30 ? 'r' : eaMed < 45 ? 'o' : 'g'}">${f0(eaMed)}<small> kcal/kg MLG</small></b><em>mínimo ${f0(Math.min(...eas.map(r => r[1].ea)))} · ideal ≥ 45</em></div>` : ''}
-  </div><div class="nal">${al.length ? al.map(([c, t]) => `<p class="${c}"><span class="aic">${c === 'r' ? '!' : '•'}</span>${t}</p>`).join('') : `<p class="g"><span class="aic">✓</span>Energia e macros dentro do recomendado${p.atleta ? ' para a semana' : ''}. Sem sinal de baixa disponibilidade energética.</p>`}</div></section>`;
+  </div><div class="nal">${prog ? `<p class="g"><span class="aic">↗</span>Adaptação gradual ativa: prescrição com ${p.ajusteCal.prog}% da meta. Os avisos de calorias e carboidrato abaixo da meta ficam desligados enquanto ela estiver ativa.</p>` : ''}${al.length ? al.map(([c, t]) => `<p class="${c}"><span class="aic">${c === 'r' ? '!' : '•'}</span>${t}</p>`).join('') : prog ? '' : `<p class="g"><span class="aic">✓</span>Energia e macros dentro do recomendado${p.atleta ? ' para a semana' : ''}. Sem sinal de baixa disponibilidade energética.</p>`}</div></section>`;
 }
 /* ---------- periodização do treino ---------- */
 function periodizacao(t, p) {
@@ -4579,16 +4602,16 @@ function plano(t, p) {
   const pls = p.planos;
   if (!pls.length) { t.innerHTML = '<div class="empty"><p>Nenhum plano ainda.</p><button class="pri" id="np">Criar primeiro plano</button></div>'; $('#np').onclick = () => { pls.push({id: uid(), nome: 'Plano 1', tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: []}); save(); render(); }; return; }
   if (sincAuto(p)) save();
-  const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (recalcSubs(pl.refeicoes)) save();
+  const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (planoHist(pl)) save(); if (recalcSubs(pl.refeicoes)) save();
   PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
   MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.base ? ' <small class="pill b">principal</small>' : x.liberado ? '' : ' <small class="pill">rascunho</small>'}${x.auto && !x.auto.manual ? ' <small class="pill">automático</small>' : ''}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
   <div class="card" style="margin:14px 0 16px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:end"><label style="flex:1;min-width:200px">Nome do plano<input id="pn" value="${esc(pl.nome)}"></label>
-  <div class="row"><button class="sm" id="dup">Duplicar</button><button class="sm" id="cp">Copiar refeições de…</button><button class="sm" id="psug" title="Adiciona 2 substitutos equivalentes a cada alimento que ainda não tem">Sugerir substitutos</button><button class="sm" id="plc">Lista de compras</button><button class="sm" id="pv">Ver como o paciente</button><button class="sm danger" id="del" ${pls.length < 2 ? 'disabled' : ''}>Excluir</button></div></div>
-  <div class="librow ${pl.liberado ? 'on' : ''}"><label class="tgl"><input type="checkbox" id="plib" ${pl.liberado ? 'checked' : ''}><i></i><b>${pl.liberado ? 'Liberado para o paciente' : 'Rascunho: o paciente não vê'}</b></label><span class="note">${(() => { const k = contrato(p); return !k.ok ? `<b style="color:var(--r)">Contrato vencido em ${dBR(k.c.fim)}: o app está bloqueado até renovar na aba Gestão.</b>` : k.dias !== null ? `Fica visível até ${dBR(k.c.fim)} (fim do contrato) e bloqueia sozinho depois.` : 'Sem contrato cadastrado na aba Gestão.'; })()}</span></div>
+  <div class="row"><button class="sm" id="dup">Duplicar</button><button class="sm" id="cp">Copiar refeições de…</button><button class="sm" id="psug" title="Adiciona 2 substitutos equivalentes a cada alimento que ainda não tem">Sugerir substitutos</button><button class="sm" id="plc">Lista de compras</button><button class="sm" id="phist" title="Versões anteriores deste plano">Histórico</button><button class="sm" id="pv">Ver como o paciente</button><button class="sm danger" id="del" ${pls.length < 2 ? 'disabled' : ''}>Excluir</button></div></div>
+  <div class="librow ${pl.liberado ? 'on' : ''}" ${pl.base ? 'hidden' : ''}><label class="tgl"><input type="checkbox" id="plib" ${pl.liberado ? 'checked' : ''}><i></i><b>${pl.liberado ? 'Liberado para o paciente' : 'Rascunho: o paciente não vê'}</b></label><span class="note">${(() => { const k = contrato(p); return !k.ok ? `<b style="color:var(--r)">Contrato vencido em ${dBR(k.c.fim)}: o app está bloqueado até renovar na aba Gestão.</b>` : k.dias !== null ? `Fica visível até ${dBR(k.c.fim)} (fim do contrato) e bloqueia sozinho depois.` : 'Sem contrato cadastrado na aba Gestão.'; })()}</span></div>
   ${autoBanner(p, pl)}${p.atleta && !pl.base && !pl.auto ? `<div style="margin-top:12px"><span class="note">Usar este plano em dias de:</span><div class="row" style="margin-top:6px">${tiposDe(p).map(k => `<label class="chk"><input type="checkbox" data-tp="${k}" ${pl.tipos.includes(k) ? 'checked' : ''}>${TIPOS[k].nome}</label>`).join('')}</div><p class="note" style="margin:8px 0 0">Quando mais de um plano vale para o mesmo dia, o paciente vê todos como opções e escolhe qual seguir.</p>${p.micro?.[0]?.date ? `<div class="row" style="margin-top:8px"><span class="note">Nesta semana:</span>${diasPills(p, pl)}</div>` : ''}</div>` : ''}</div>
-  <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="pg"><div id="meals" class="${pl.auto && !pl.auto.manual ? 'autolock' : ''}">${meals.map((m, mi) => mealHTML(m, mi)).join('')}<button id="am" style="width:100%">+ Refeição</button></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="pg"><div id="meals">${meals.map((m, mi) => mealHTML(m, mi)).join('')}<button id="am" style="width:100%">+ Refeição</button></div>
   <aside class="card sticky"><h3>Total do plano</h3><p class="num" style="font-size:34px">${f0(tot.kcal)}<span style="font-size:16px;color:var(--mute)"> kcal</span></p><p class="note">meta para ${esc(tipoNome(p, tipoMeta).toLowerCase())}${en.dia?.date ? ` (${en.dia.d} ${dBR(en.dia.date).slice(0, 5)}${en.dia.md ? ', ' + en.dia.md : ''})` : ''}: ${f0(en.kcal)} kcal${en.prog ? ` (${en.prog}% da meta cheia de ${f0(en.kcalCheia)} kcal)` : ''} · ${f0(tot.kcal / peso)} kcal/kg</p><p class="note ajpl">GET ${f0(en.get)} kcal · ${ajusteTxt(en.get, en.kcal).replace(/ \(([^)]*) do GET de [^)]*\)/, ' ($1)').replace(/ \(meta igual ao GET de [^)]*\)/, '')} · meta ${f0(en.kcal)} kcal <a href="#p-${p.id}-nutricional">ajustar</a></p>
   ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
   ${bar(tot.fib, DRIK.fib[4][siA], 'Fibras', v => f0(v) + ' g')}${bar(tot.ca, DRIK.ca[4][siA], 'Cálcio', v => f0(v) + ' mg')}${bar(tot.fe, DRIK.fe[4][siA], 'Ferro', v => f1(v) + ' mg')}${bar(pmA.vitc || 0, DRIK.vitc[4][siA], 'Vitamina C', v => f0(v) + ' mg')}${bar(pmA.mg || 0, DRIK.mg[4][siA], 'Magnésio', v => f0(v) + ' mg')}
@@ -4608,7 +4631,7 @@ function plano(t, p) {
   $('#cp').onclick = () => modal(`<h2 style="margin-bottom:8px">Copiar refeições para "${esc(pl.nome)}"</h2><p class="note">Substitui as refeições deste plano.</p><div class="row">${pls.filter(x => x.id !== pl.id).map(x => `<button data-from="${x.id}">${esc(x.nome)}</button>`).join('')}<button class="ghost" data-x>Cancelar</button></div>`, m => m.querySelectorAll('[data-from]').forEach(b => b.onclick = () => { pl.refeicoes = JSON.parse(JSON.stringify(pls.find(x => x.id === b.dataset.from).refeicoes)).map(x => ({...x, id: uid()})); save(); closeModal(); render(); }));
   autoBind(p, pl);
   $('#psug').onclick = e => { const n = sugerirSubs(pl.refeicoes); save(); render(); const b = $('#psug'); if (b) { b.textContent = n ? `${n} alimento${n > 1 ? 's' : ''} com substitutos` : 'Todos já têm substitutos'; setTimeout(() => { const c = $('#psug'); c && (c.textContent = 'Sugerir substitutos'); }, 2500); } };
-  $('#plc').onclick = () => comprasModal(p);
+  $('#plc').onclick = () => comprasModal(p); $('#phist').onclick = () => histModal(p, pl);
   $('#pv').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${esc(pl.nome)}</h2><button class="ghost sm" data-x>Fechar</button></div>${planoPaciente(meals)}`);
   bindMeals(t, p, meals); bindBalao(t, p, pl);
   const as = $('#asal'); as && al.length && (as.onclick = () => { BALOPEN = true; render(); });
