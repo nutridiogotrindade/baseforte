@@ -666,7 +666,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796866198"><script src="real.js?v=1796866198" defer></script>
+<meta name="bf-versao" content="1796866649"><script src="real.js?v=1796866649" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -4012,7 +4012,7 @@ function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean
 function bindMeals(t, p, meals) {
   t.querySelectorAll('.meal').forEach(sec => {
     const m = meals[+sec.dataset.meal];
-    sec.querySelectorAll('[data-mf]').forEach(i => i.onchange = () => { m[i.dataset.mf] = i.value; save(); if (i.dataset.mf === 'hora') { meals.sort((a, b) => a.hora.localeCompare(b.hora)); render(); } });
+    sec.querySelectorAll('[data-mf]').forEach(i => i.onchange = () => { m[i.dataset.mf] = i.value; save();  });
     sec.querySelector('[data-rmm]').onclick = () => { meals.splice(+sec.dataset.meal, 1); save(); render(); };
     { const i0 = +sec.dataset.meal, mv = d => { const j = i0 + d; if (j < 0 || j >= meals.length) return; [meals[i0], meals[j]] = [meals[j], meals[i0]]; save(); render(); }; sec.querySelector('[data-upm]').onclick = () => mv(-1); sec.querySelector('[data-dnm]').onclick = () => mv(1); }
     sec.querySelector('[data-dupm]').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.nome = (m.nome || 'Refeição') + ' (cópia)'; meals.splice(+sec.dataset.meal + 1, 0, c); save(); render(); };
@@ -4463,7 +4463,7 @@ function bindRecEditor(el, p, R, redraw) {
   el.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { R.diaSel = +b.dataset.rd; redraw(); });
   const dd = el.querySelector('[data-rdd]'); dd.onchange = () => { D.d = dd.value; }; el.querySelector('[data-rdt]').onchange = e => { D.tipo = e.target.value; };
   el.querySelectorAll('[data-rm]').forEach(sec => { const m = D.refeicoes[+sec.dataset.rm]; const dp = sec.querySelector('[data-rdup]'); dp && (dp.onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.nome = (m.nome || 'Refeição') + ' (cópia)'; D.refeicoes.splice(+sec.dataset.rm + 1, 0, c); redraw(); });
-    sec.querySelector('[data-rh]').onchange = e => { m.hora = e.target.value; D.refeicoes.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')); redraw(); };
+    sec.querySelector('[data-rh]').onchange = e => { m.hora = e.target.value; };
     { const i0 = +sec.dataset.rm, mv = d => { const j = i0 + d; if (j < 0 || j >= D.refeicoes.length) return; [D.refeicoes[i0], D.refeicoes[j]] = [D.refeicoes[j], D.refeicoes[i0]]; redraw(); };
       const up = sec.querySelector('[data-rup]'), dn = sec.querySelector('[data-rdn]'), dl = sec.querySelector('[data-rdel]');
       up && (up.onclick = () => mv(-1)); dn && (dn.onclick = () => mv(1));
