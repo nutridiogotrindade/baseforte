@@ -503,6 +503,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .imt input{min-height:32px;font-size:13px;padding:4px 6px}.imt td{vertical-align:middle}
 .chips .lnk2{border-style:dashed}
 .mtop #mpdf{margin-left:auto}
+.pevh{font-size:18px;margin:22px 0 10px}
 .extab{width:100%}.extab td{vertical-align:middle}.extab .spk{vertical-align:middle}
 .borg{display:grid;gap:4px}.borg button{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-left:8px solid var(--bc);border-radius:10px;background:#fff;text-align:left;cursor:pointer;font-size:14px}
 .borg button b{font-size:18px;width:24px}.borg button.on{background:var(--bc);border-color:var(--bc);color:#0f172a;font-weight:600}.borg button.on b{color:#0f172a}
@@ -666,7 +667,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796867612"><script src="real.js?v=1796867612" defer></script>
+<meta name="bf-versao" content="1796868035"><script src="real.js?v=1796868035" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2573,6 +2574,34 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- portal do paciente: aba Evolução completa ---------- */
+// Mostra avaliações, todo o monitoramento (mesmos gráficos do nutricionista, sem os pontos de atenção),
+// as respostas dos questionários, passos e sono do relógio/celular, e gera o PDF.
+function portalEvol(v, p) {
+  p.resp = p.resp || []; p.atv = p.atv || [];
+  const temAv = p.avaliacoes.length, a = temAv ? lastAv(p) : null, prev = temAv ? p.avaliacoes[0] : null, age = ageAt(p.nasc, TODAY);
+  const resps = p.resp.slice().sort((x, y) => (y.d || '').localeCompare(x.d || ''));
+  v.innerHTML = `<div class="top"><div><h1>Minha evolução</h1><p>${temAv ? `${p.avaliacoes.length} ${p.avaliacoes.length === 1 ? 'avaliação' : 'avaliações'} desde ${dBR(prev.data)} · ` : ''}tudo o que você registra no app aparece aqui</p></div><button class="pri" id="pepdf">Baixar PDF</button></div>
+  ${temAv ? `<div class="grid g2" style="margin-bottom:16px"><div class="card kpi"><span>Estatura</span><div class="num">${f1(a.est)} cm</div><em class="up">${a.est - prev.est >= 0 ? '+' : ''}${f1(a.est - prev.est)} cm no acompanhamento</em></div><div class="card kpi"><span>Peso na avaliação</span><div class="num">${f1(a.peso)} kg</div><em>${a.peso - prev.peso >= 0 ? '+' : ''}${f1(a.peso - prev.peso)} kg no acompanhamento</em></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>${age < 19 ? 'Seu crescimento na curva da OMS' : 'Peso nas avaliações'}</h3><div class="fig" id="c1"></div>${age < 19 ? '<p class="note">A linha do meio é a média para a sua idade. Estar entre as linhas tracejadas é normal.</p>' : ''}</div>` : ''}
+  <h2 class="pevh">Meu dia a dia</h2><div id="pemon"></div>
+  <h2 class="pevh">Relógio e celular</h2><div id="peatv"></div>
+  <h2 class="pevh">Minhas respostas</h2><div class="card">${resps.length ? `<div class="list">${resps.map(r => FORMS[r.fid] ? `<button class="item" data-per2="${r.id}" style="width:100%;text-align:left"><div style="flex:1"><b>${esc(FORMS[r.fid].nome)}</b><div class="note">respondido em ${dBR(r.d)}</div></div>${r.score != null ? `<span class="pill ${scoreCls(r.score)}">${r.score}/100</span>` : ''}</button>` : '').join('')}</div>` : '<p class="note" style="margin:0">Quando você responder um questionário, as respostas ficam guardadas aqui.</p>'}</div>`;
+  if (temAv) { if (age < 19) growthChart($('#c1'), p, 'h'); else $('#c1').outerHTML = bars(p.avaliacoes.map(x => ({l: dBR(x.data).slice(0, 5), v: x.peso})), {fmt: x => f1(x) + ' kg', h: 240}); }
+  // monitoramento: o mesmo painel do nutricionista, sem os pontos de atenção (que são orientações para o profissional)
+  const mon = $('#pemon');
+  try { monitor_base(mon, p); } catch (e) { console.warn('monitor paciente', e); mon.innerHTML = '<div class="card"><p class="note">Seus registros aparecem aqui assim que você começar a usar a aba Registrar.</p></div>'; }
+  mon.querySelectorAll('#mbal, .balp').forEach(e => e.remove());
+  const mp = mon.querySelector('#mpdf'); mp && mp.remove();
+  // passos e sono: o mesmo quadro do nutricionista; a meta de passos quem define é o nutricionista
+  const at = $('#peatv'); atividadeTab(at, p);
+  const meta = at.querySelector('#atmeta'); if (meta) meta.outerHTML = `<b>${f0(p.metaPassos || 8000)}</b>`;
+  const h3 = at.querySelector('.exhead h3'); h3 && (h3.textContent = 'Passos e sono');
+  const nt = at.querySelector('.exhead .note'); nt && (nt.innerHTML = 'Tem relógio ou pulseira? Exporte os dados do app dele (Apple Saúde pelo Health Auto Export, Google Fit, Samsung Health, Garmin Connect, Fitbit, Mi Fitness) em CSV e importe aqui. Sem relógio, use “Lançar dia”. Os dados chegam direto para o seu nutricionista.');
+  $('#pepdf').onclick = e => monPDF(p, e.currentTarget, {pac: true});
+  v.querySelectorAll('[data-per2]').forEach(b => b.onclick = () => { const r = p.resp.find(x => x.id === b.dataset.per2); if (!r) return; modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${esc(FORMS[r.fid].nome)}</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note">Respondido em ${dBR(r.d)}${r.score != null ? ` · índice <span class="pill ${scoreCls(r.score)}">${r.score}/100</span>` : ''}</p>${respHTML(p, r)}`); });
+}
+
 /* ---------- periodização nutricional: tabela por dia só para atleta em g/kg ---------- */
 function nutricional(t, p) {
   nutricional_base(t, p); const B = baseCalc(p); if (!B) return;
@@ -4171,7 +4200,7 @@ function pdfTabela(k, cab, linhas, larg) { const {doc, W, X} = k, tw = W - 2 * X
   row(cab, true); linhas.forEach(l => row(l)); k.y += 4; }
 
 /* ---------- relatório de monitoramento em PDF ---------- */
-async function monPDF(p, btn) {
+async function monPDF(p, btn, opt = {}) {
   const say = t => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = 'Gerar relatório em PDF'; btn.disabled = false; }, 2500); } };
   const k = pdfNovo('a4'); if (!k) { say('PDF não carregou'); return; } if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
   const D = monDias('g'), d = monData(p, D), Dp = anter(D), dp = monData(p, Dp), age = ageAt(p.nasc, TODAY), rec = sonoRec(age), nome = p.nome.split(' ')[0], lab = D.map(x => dBR(x).slice(0, 5));
@@ -4186,9 +4215,9 @@ async function monPDF(p, btn) {
   if (p.atleta) kp.push(['Perda de peso no treino', pg == null ? '-' : f1(pg) + '%', ...dl(pg, pgp, v => f1(v) + '%', -1)]);
   kp.push(['Peso', ps.length ? f1(ps[ps.length - 1]) + ' kg' : '-', ps.length > 1 ? `${ps[ps.length - 1] - ps[0] > 0 ? '+' : ''}${f1(ps[ps.length - 1] - ps[0])} kg no período` : 'sem variação', PC.mu], ['Seguiu o plano', ad == null ? '-' : f0(ad) + '%', `${d.fot.length} fotos de refeições`, PC.mu], ['Check-in das metas', mt == null ? '-' : f0(mt) + '%', 'metas diárias', PC.mu], ['Questionários', String(d.resp.length), 'respondidos', PC.mu]);
   pdfSecao(k, 'Resumo do período'); pdfKpis(k, kp);
-  const ins = monInsights(p, D);
-  pdfSecao(k, 'Pontos de atenção e o que fazer', 20);
-  pdfAlertas(k, ins.length ? ins.map(a => [a.nivel, `${a.area}: ${a.titulo}`, `${a.det} ${a.dica}`]) : [['g', 'Sem pontos de atenção', 'Os indicadores do período estão dentro do esperado.']]);
+  const ins = opt.pac ? null : monInsights(p, D);
+  if (!opt.pac) pdfSecao(k, 'Pontos de atenção e o que fazer', 20);
+  if (!opt.pac) pdfAlertas(k, ins.length ? ins.map(a => [a.nivel, `${a.area}: ${a.titulo}`, `${a.det} ${a.dica}`]) : [['g', 'Sem pontos de atenção', 'Os indicadores do período estão dentro do esperado.']]);
   // gráficos em grade 2 colunas
   const gw = (k.W - 2 * k.X - 8) / 2, gh = 46, par = (a, b) => { k.need(gh + 16); const y = k.y; a(k.X, y); b && b(k.X + gw + 8, y); k.y = y + gh + 15; };
   pdfSecao(k, 'Gráficos', gh + 24);
@@ -5541,7 +5570,8 @@ function portal0(h) {
         m.querySelector('#ff').onsubmit = e => { e.preventDefault(); if (!img) { m.querySelector('#fe').textContent = 'Escolha uma foto primeiro.'; return; } const n = new Date(), d = st.tipo === 'diario'; p.fotos.push({id: uid(), tipo: st.tipo, d: dAdd(0), hora: `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`, refeicao: d ? 'Diário' : st.ref, img, nota: m.querySelector('#fn').value, plano: d ? '' : st.plano, fome: d ? 0 : st.fome, curtida: false, comentarios: [], lida: true}); if (!save()) { p.fotos.pop(); m.querySelector('#fe').textContent = 'O navegador ficou sem espaço para fotos (limite do protótipo).'; return; } closeModal(); render(); };
       });
     };
-  } else if (tab === 'evol' && !p.avaliacoes.length) { v.innerHTML = '<div class="top"><div><h1>Minha evolução</h1><p>Sua evolução aparece aqui depois da primeira avaliação com o nutricionista.</p></div></div>';
+  } else if (tab === 'evol') { portalEvol(v, p);
+  } else if (tab === 'evol-antigo' && !p.avaliacoes.length) { v.innerHTML = '<div class="top"><div><h1>Minha evolução</h1><p>Sua evolução aparece aqui depois da primeira avaliação com o nutricionista.</p></div></div>';
   } else if (tab === 'evol') {
     const a = lastAv(p), age = ageAt(p.nasc, TODAY), prev = p.avaliacoes[0];
     v.innerHTML = `<div class="top"><div><h1>Minha evolução</h1><p>${p.avaliacoes.length} avaliações desde ${dBR(prev.data)}</p></div></div>
