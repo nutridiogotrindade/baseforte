@@ -666,7 +666,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796866649"><script src="real.js?v=1796866649" defer></script>
+<meta name="bf-versao" content="1796867612"><script src="real.js?v=1796867612" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -5444,7 +5444,7 @@ function financeiro_antigo(v) {
 /* ---------- alimentos ---------- */
 function alimentos(v) {
   mesclarProprios();
-  v.innerHTML = `<div class="top"><div><h1>Alimentos e medidas caseiras</h1><p>${FOODS.length} alimentos: TACO (UNICAMP) completa, peixes da TBCA (USP), saladas montadas a partir da TACO, itens esportivos e os que você cadastrar. Valores por 100 g.</p></div><button class="pri" id="anovo">Cadastrar alimento</button></div>
+  v.innerHTML = `<div class="top"><div><h1>Alimentos e medidas caseiras</h1><p>${FOODS.length} alimentos: TACO (UNICAMP) completa, peixes e cereais da TBCA (USP), alimentos que faltavam na TACO (USDA e média de rótulos brasileiros), saladas montadas a partir da TACO, itens esportivos e os que você cadastrar. Valores por 100 g.</p></div><button class="pri" id="anovo">Cadastrar alimento</button></div>
   <div class="row" style="margin-bottom:14px"><input id="q" placeholder="Buscar alimento" style="max-width:420px"><label class="chk"><input type="checkbox" id="sofav"> Só favoritos (${favs().length})</label></div><div class="card scroll"><table><thead><tr><th></th><th>Alimento</th><th>Grupo</th><th class="n">kcal</th><th class="n">CHO</th><th class="n">PTN</th><th class="n">LIP</th><th class="n">Fibra</th><th>Medidas caseiras</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   const draw = () => { const q = $('#q').value.trim(), so = $('#sofav').checked; let r = q ? searchFoods(q, 60) : [...favs().map(id => FOODMAP[id]).filter(Boolean), ...FOODS.filter(f => !ehFav(f.id) && !cruOculto(f))];
     if (so) r = r.filter(f => ehFav(f.id)); r = r.slice(0, 60);
