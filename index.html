@@ -663,7 +663,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796850855"><script src="real.js?v=1796850855" defer></script>
+<meta name="bf-versao" content="1796863766"><script src="real.js?v=1796863766" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -3001,10 +3001,19 @@ function portalRecibos(v, p) {
   v.querySelectorAll('[data-rbx]').forEach(b => b.onclick = async () => { const f = p.fin.find(x => x.id === b.dataset.rbx); b.disabled = true; b.textContent = 'Gerando…'; await reciboPDF(p, f); b.disabled = false; b.textContent = 'Baixar PDF'; });
 }
 /* CRM: fechado → virar paciente ou ligar a um paciente já cadastrado */
+// acha a ficha do lead: ligada, mesmo nome, nome parecido (2 palavras iguais), mesmo telefone ou mesmo responsável
+function leadPaciente(l) {
+  if (l.pid) return DB.pacientes.find(x => x.id === l.pid) || null;
+  const pal = w => norm(w || '').split(/\s+/).filter(x => x.length > 2), ln = pal(l.atleta), dig = t => String(t || '').replace(/\D/g, '').slice(-9), lt = dig(l.tel);
+  return DB.pacientes.find(x => x.nome === l.atleta)
+    || DB.pacientes.find(x => pal(x.nome).filter(w => ln.includes(w)).length >= Math.min(2, ln.length) && ln.length > 0)
+    || (lt.length >= 8 ? DB.pacientes.find(x => [x.tel, x.responsavel?.tel].some(t => dig(t) === lt)) : null)
+    || (l.resp ? DB.pacientes.find(x => x.responsavel?.nome && pal(x.responsavel.nome).filter(w => pal(l.resp).includes(w)).length >= 2) : null) || null;
+}
 function crmFechado(l, e) {
-  if (e !== 4) return ''; const p = l.pid ? DB.pacientes.find(x => x.id === l.pid) : DB.pacientes.find(x => x.nome === l.atleta);
-  if (p) return `<a class="btn sm" href="#p-${p.id}-resumo">Ficha de ${esc(p.nome.split(' ')[0])}</a>`;
-  return `<button class="sm pri" data-cv="${l.id}">Virar paciente</button><button class="sm" data-lkp="${l.id}">Já é paciente</button>`;
+  if (e !== 4) return ''; const p = leadPaciente(l);
+  if (p) { if (!l.pid) { l.pid = p.id; setTimeout(save, 0); } return `<a class="btn sm" href="#p-${p.id}-resumo">Ficha de ${esc(p.nome.split(' ')[0])}</a>`; }
+  return `<button class="sm pri" data-cv="${l.id}">Virar paciente</button>`;
 }
 function leadLigar(l) {
   const pts = w => norm(w).split(/\s+/).filter(x => x.length > 2), ln = pts(l.atleta), sc = p => pts(p.nome).filter(x => ln.includes(x)).length;
