@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796932524"><script src="real.js?v=1796932524" defer></script>
+<meta name="bf-versao" content="1796933049"><script src="real.js?v=1796933049" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2696,7 +2696,22 @@ function escalarPlano(p, base, i) {
     const faltaLip = Math.max(0, alvo.lip - tot.lip), alvoCho = B.cho + faltaLip * 9 / 4;
     Object.keys(fat).forEach(g => { if (grp[g] <= 0) return; const meta = g === 'cho' ? alvoCho : alvo[g], outros = tot[g] - grp[g], quero = Math.max(grp[g] * .3, meta - outros); fat[g] = Math.max(g === 'ptn' ? .75 : .3, Math.min(g === 'lip' ? 2 : 3.5, fat[g] * quero / grp[g])); });
   }
-  its.forEach(x => x.it.q = arredQ(x.f, x.it.mi, x.q0 * fat[x.g]));
+  its.forEach(x => { x.ideal = x.q0 * fat[x.g]; x.it.q = arredQ(x.f, x.it.mi, x.ideal); const m = x.f.m[x.it.mi] || x.f.m[0]; x.step = m[1] === 1 ? 5 : 1; x.cap = m[1] === 1 ? Math.floor(x.ideal / 5) * 5 + 10 : Math.floor(x.ideal + 1e-6) + 1; });
+  // quantidades inteiras e o dia fechando na meta da periodização sem nunca passar dela:
+  // depois de arredondar para baixo, distribui unidades inteiras onde ainda falta (carboidrato, proteína ou gordura do dia)
+  const soma = () => { const t = {kcal: 0, cho: 0, ptn: 0, lip: 0}; ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; t.kcal += c.kcal; t.cho += c.cho; t.ptn += c.p; t.lip += c.l; })); return t; };
+  for (let k = 0; k < 300; k++) {
+    const t = soma(), fL = Math.max(0, alvo.lip - t.lip), falta = {cho: B.cho + fL * 9 / 4 - t.cho, ptn: alvo.ptn - t.ptn, lip: alvo.lip - t.lip}, resta = B.kcal - t.kcal;
+    let best = null;
+    its.forEach(x => {
+      if (x.it.q + x.step > x.cap || falta[x.g] <= 0) return;
+      const c0 = itemCalc(x.it); x.it.q += x.step; const c1 = itemCalc(x.it); x.it.q -= x.step; if (!c0 || !c1) return;
+      const dk = c1.kcal - c0.kcal, dm = c1[mk[x.g]] - c0[mk[x.g]]; if (dk > resta || dm > falta[x.g] * 1.5 + 2) return;
+      const sc = falta[x.g] / Math.max(1, x.g === 'cho' ? B.cho : alvo[x.g]) - dk / 5000;
+      if (!best || sc > best.sc) best = {x, sc};
+    });
+    if (!best) break; best.x.it.q += best.x.step;
+  }
   recalcSubs(ref);
   return {refeicoes: ref, fat, meta: B};
 }
@@ -2708,9 +2723,9 @@ function sincAuto(p) {
   let mudou = velhos.length > 0;
   p.micro.forEach((m, i) => {
     let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
-    if (pl && !pl.auto.manual && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { pl.auto.manual = true; mudou = true; }
-    if (pl?.auto.manual) return;
-    const sig = JSON.stringify(["v5", autoSig(base), metaDia(p, i)]);
+    if (pl?.auto.manual) { delete pl.auto.manual; delete pl.auto.sig; mudou = true; }
+    const sig = JSON.stringify(["v6", autoSig(base), metaDia(p, i)]);
+    if (pl && pl.auto.sig === sig && pl.auto.gen && autoSig(pl) !== pl.auto.gen) delete pl.auto.sig;
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
@@ -2722,11 +2737,11 @@ function sincAuto(p) {
 function autoBanner(p, pl) {
   if (pl.base) {
     const ds = p.planos.filter(x => x.auto?.base === pl.id), nl = ds.filter(x => !x.liberado).length;
-    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. Eles nascem como rascunho: abra cada aba, confira, ajuste e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
+    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. Tudo se faz aqui: cada mudança neste plano (alimentos, quantidades, substitutos, ajustes dos pontos) refaz sozinha os dias, cada um na meta do seu dia na periodização. Os dias nascem como rascunho: confira e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
   }
   if (pl.auto) {
     const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
-    return `<div class="autob ${pl.auto.manual ? 'man' : ''}"><b>${pl.auto.manual ? 'Ajustado por você' : 'Gerado do plano principal'}</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal` : ''}. ${pl.auto.manual ? 'Não acompanha mais as mudanças do principal.' : 'Pode editar à vontade: ao editar, este dia deixa de acompanhar o principal.'}</span> <button class="sm ghost" id="pbase">Abrir principal</button>${pl.auto.manual ? ' <button class="sm ghost" id="pauto1">Gerar de novo do principal</button>' : ''}</div>`;
+    return `<div class="autob"><b>Gerado do plano principal</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal (periodização nutricional)` : ''}. Só para conferir e liberar: para mudar alimentos ou quantidades, edite o principal e este dia se refaz sozinho.</span> <button class="sm pri" id="pbase">Editar no principal</button></div>`;
   }
   return p.atleta && (p.micro || []).length ? `<div class="autob soft"><b>Montar a semana a partir deste plano?</b> <span class="note">Os 7 dias são gerados com a meta de cada dia da periodização. Você confere e libera cada um.</span> <button class="sm pri" id="pbaseon">Usar como plano principal</button></div>` : '';
 }
@@ -2796,6 +2811,15 @@ function subEditar(it, k) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-subq]'); if (!b) return; const d = b.closest('[data-its]'), sec = b.closest('section.meal'); if (!d || !sec || !SUBCTX) return; const it = SUBCTX[+sec.dataset.meal]?.itens[+d.dataset.its]; if (it) subEditar(it, +b.dataset.subq); });
 let SUBCTX = null;
+
+// dias gerados: só leitura (a edição é feita no principal)
+function autoSoLeitura(t, pl) {
+  if (!pl.auto) return;
+  t.querySelectorAll('#meals input, #meals select, #meals textarea, #meals button').forEach(e => { e.disabled = true; });
+  ['#am', '#asal', '#cp', '#psug', '#del', '#dup'].forEach(q => { const e = t.querySelector(q); if (e) e.hidden = true; });
+  t.querySelectorAll('.balao, .balp, [data-sub], [data-subx], .subq').forEach(e => { e.hidden = true; });
+  const pg = t.querySelector('#meals'); pg && pg.classList.add('soleit');
+}
 
 /* ---------- substitutos equivalentes por alimento + lista de compras ----------
    Cada item do plano pode ter it.subs = [{fid, mi, q}]. A equivalência iguala o macronutriente principal
@@ -4614,7 +4638,7 @@ function plano(t, p) {
   if (sincAuto(p)) save();
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (planoHist(pl)) save(); if (recalcSubs(pl.refeicoes)) save();
   PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta && pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? p.micro[pl.dias[0]].t : p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? energia(p, p.micro[pl.dias[0]].t, p.micro[pl.dias[0]]) : energia(p, tipoMeta);
-  MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
+  MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = pl.auto ? [] : alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.base ? ' <small class="pill b">principal</small>' : x.liberado ? '' : ' <small class="pill">rascunho</small>'}${x.auto && !x.auto.manual ? ' <small class="pill">automático</small>' : ''}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
   <div class="card" style="margin:14px 0 16px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:end"><label style="flex:1;min-width:200px">Nome do plano<input id="pn" value="${esc(pl.nome)}"></label>
@@ -4626,7 +4650,7 @@ function plano(t, p) {
   ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
   ${bar(tot.fib, DRIK.fib[4][siA], 'Fibras', v => f0(v) + ' g')}${bar(tot.ca, DRIK.ca[4][siA], 'Cálcio', v => f0(v) + ' mg')}${bar(tot.fe, DRIK.fe[4][siA], 'Ferro', v => f1(v) + ' mg')}${bar(pmA.vitc || 0, DRIK.vitc[4][siA], 'Vitamina C', v => f0(v) + ' mg')}${bar(pmA.mg || 0, DRIK.mg[4][siA], 'Magnésio', v => f0(v) + ' mg')}
   ${meals.some(m => m.itens.length) ? `<button class="asal ${al.some(a => a.nivel === 'r') ? 'r' : al.length ? 'o' : 'g'}" id="asal">${al.length ? `<b>${al.length}</b> ${al.length === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}: ${al.slice(0, 2).map(a => a.titulo.toLowerCase()).join(', ')}${al.length > 2 ? '…' : ''}` : '✓ Macros e micros dentro das referências'}</button>` : ''}
-  ${macCard(p, meals)}${compCard(p, pl, tot)}<p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${balaoHTML(p, pl, al)}`;
+  ${macCard(p, meals)}${compCard(p, pl, tot)}<p class="note">Metas pela idade e sexo (DRI). Alimentos da TACO (UNICAMP) com medidas caseiras.</p></aside></div>${pl.auto ? '' : balaoHTML(p, pl, al)}`;
   if (innerWidth < 1000) $('#pg').style.gridTemplateColumns = 'minmax(0,1fr)'; bindCompCard(t, p, pl);
   t.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { PLDAY[p.id] = b.dataset.pl; render(); });
   $('#pn').onchange = e => { pl.nome = e.target.value || 'Sem nome'; save(); render(); };
@@ -4643,7 +4667,7 @@ function plano(t, p) {
   $('#psug').onclick = e => { const n = sugerirSubs(pl.refeicoes); save(); render(); const b = $('#psug'); if (b) { b.textContent = n ? `${n} alimento${n > 1 ? 's' : ''} com substitutos` : 'Todos já têm substitutos'; setTimeout(() => { const c = $('#psug'); c && (c.textContent = 'Sugerir substitutos'); }, 2500); } };
   $('#plc').onclick = () => comprasModal(p); $('#phist').onclick = () => histModal(p, pl);
   $('#pv').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${esc(pl.nome)}</h2><button class="ghost sm" data-x>Fechar</button></div>${planoPaciente(meals)}`);
-  bindMeals(t, p, meals); bindBalao(t, p, pl);
+  bindMeals(t, p, meals); bindBalao(t, p, pl); autoSoLeitura(t, pl);
   const as = $('#asal'); as && al.length && (as.onclick = () => { BALOPEN = true; render(); });
 }
 function mealHTML(m, mi) {
