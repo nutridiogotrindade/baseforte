@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796933049"><script src="real.js?v=1796933049" defer></script>
+<meta name="bf-versao" content="1796934597"><script src="real.js?v=1796934597" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2686,62 +2686,90 @@ function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i
 function escalarPlano(p, base, i) {
   const B = metaDia(p, i); if (!B) return null;
   const ref = JSON.parse(JSON.stringify(base.refeicoes)), its = [];
-  ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (g) its.push({it, f, g, q0: it.q}); }));
-  const fat = {cho: 1, ptn: 1, lip: 1}, alvo = {cho: B.cho, ptn: B.ptn, lip: B.lip}, mk = {cho: 'cho', ptn: 'p', lip: 'l'};
-  for (let k = 0; k < 8; k++) {
-    its.forEach(x => x.it.q = x.q0 * fat[x.g]);
-    const tot = {cho: 0, ptn: 0, lip: 0}, grp = {cho: 0, ptn: 0, lip: 0};
-    ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; tot.cho += c.cho; tot.ptn += c.p; tot.lip += c.l; const x = its.find(y => y.it === it); if (x) grp[x.g] += c[mk[x.g]]; }));
-    // o que a gordura não alcança (poucas fontes no plano) vira carboidrato, para o dia fechar as calorias da periodização
-    const faltaLip = Math.max(0, alvo.lip - tot.lip), alvoCho = B.cho + faltaLip * 9 / 4;
-    Object.keys(fat).forEach(g => { if (grp[g] <= 0) return; const meta = g === 'cho' ? alvoCho : alvo[g], outros = tot[g] - grp[g], quero = Math.max(grp[g] * .3, meta - outros); fat[g] = Math.max(g === 'ptn' ? .75 : .3, Math.min(g === 'lip' ? 2 : 3.5, fat[g] * quero / grp[g])); });
-  }
-  its.forEach(x => { x.ideal = x.q0 * fat[x.g]; x.it.q = arredQ(x.f, x.it.mi, x.ideal); const m = x.f.m[x.it.mi] || x.f.m[0]; x.step = m[1] === 1 ? 5 : 1; x.cap = m[1] === 1 ? Math.floor(x.ideal / 5) * 5 + 10 : Math.floor(x.ideal + 1e-6) + 1; });
-  // quantidades inteiras e o dia fechando na meta da periodização sem nunca passar dela:
-  // depois de arredondar para baixo, distribui unidades inteiras onde ainda falta (carboidrato, proteína ou gordura do dia)
+  ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (!g) return; const m = f.m[it.mi] || f.m[0], gr = m[1] === 1; it.q = gr ? Math.max(5, Math.floor(it.q / 5) * 5) : Math.max(1, Math.floor(it.q + 1e-6)); its.push({it, f, g, q0: it.q, step: gr ? 10 : 1, min: gr ? 10 : 1}); }));
+  // parte das quantidades inteiras do principal e soma ou tira uma medida caseira inteira por vez
+  // (sempre no alimento que menos mudou), até o dia ficar na meta da periodização sem passar dela
+  const mk = {cho: 'cho', ptn: 'p', lip: 'l'}, alvo = {cho: B.cho, ptn: B.ptn, lip: B.lip};
   const soma = () => { const t = {kcal: 0, cho: 0, ptn: 0, lip: 0}; ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; t.kcal += c.kcal; t.cho += c.cho; t.ptn += c.p; t.lip += c.l; })); return t; };
-  for (let k = 0; k < 300; k++) {
-    const t = soma(), fL = Math.max(0, alvo.lip - t.lip), falta = {cho: B.cho + fL * 9 / 4 - t.cho, ptn: alvo.ptn - t.ptn, lip: alvo.lip - t.lip}, resta = B.kcal - t.kcal;
-    let best = null;
-    its.forEach(x => {
-      if (x.it.q + x.step > x.cap || falta[x.g] <= 0) return;
-      const c0 = itemCalc(x.it); x.it.q += x.step; const c1 = itemCalc(x.it); x.it.q -= x.step; if (!c0 || !c1) return;
-      const dk = c1.kcal - c0.kcal, dm = c1[mk[x.g]] - c0[mk[x.g]]; if (dk > resta || dm > falta[x.g] * 1.5 + 2) return;
-      const sc = falta[x.g] / Math.max(1, x.g === 'cho' ? B.cho : alvo[x.g]) - dk / 5000;
-      if (!best || sc > best.sc) best = {x, sc};
-    });
-    if (!best) break; best.x.it.q += best.x.step;
+  const delta = (x, st) => { const c0 = itemCalc(x.it); x.it.q += st; const c1 = itemCalc(x.it); x.it.q -= st; return c0 && c1 ? {k: c1.kcal - c0.kcal, m: c1[mk[x.g]] - c0[mk[x.g]]} : null; };
+  const ratio = x => x.it.q / Math.max(x.min, x.q0);
+  for (let k = 0; k < 400; k++) {
+    const t = soma(), fL = Math.max(0, alvo.lip - t.lip), tgt = {cho: B.cho + fL * 9 / 4, ptn: alvo.ptn, lip: alvo.lip};
+    const rel = g => (t[g] - tgt[g]) / Math.max(1, tgt[g]);
+    let mv = null;
+    if (t.kcal > B.kcal) {
+      // passou da meta: tira do grupo que mais sobra
+      const gs = ['cho', 'ptn', 'lip'].filter(g => its.some(x => x.g === g && x.it.q - x.step >= x.min)).sort((a, b) => rel(b) - rel(a));
+      for (const g of gs) { const c = its.filter(x => x.g === g && x.it.q - x.step >= x.min && ratio(x) > .4).sort((a, b) => ratio(b) - ratio(a))[0]; if (c) { mv = {x: c, st: -c.step}; break; } }
+    } else {
+      const resta = B.kcal - t.kcal, gs = ['cho', 'ptn', 'lip'].sort((a, b) => rel(a) - rel(b));
+      for (const g of gs) {
+        if (rel(g) >= 0) {
+          // grupo acima da meta do dia: tira uma medida se isso não deixa o grupo abaixo da meta
+          const c = its.filter(x => x.g === g && x.it.q - x.step >= x.min && ratio(x) > .4).sort((a, b) => ratio(b) - ratio(a))[0];
+          if (c) { const d = delta(c, -c.step); if (d && t[g] + d.m >= tgt[g] - 1) { mv = {x: c, st: -c.step}; break; } }
+          continue;
+        }
+        const c = its.filter(x => x.g === g && ratio(x) < 3).map(x => ({x, d: delta(x, x.step)})).filter(o => o.d && o.d.k <= resta && t[g] + o.d.m <= tgt[g] + Math.abs(o.d.m) * .5).sort((a, b) => ratio(a.x) - ratio(b.x))[0];
+        if (c) { mv = {x: c.x, st: c.x.step}; break; }
+      }
+    }
+    if (!mv) break; mv.x.it.q += mv.st;
   }
   recalcSubs(ref);
-  return {refeicoes: ref, fat, meta: B};
+  return {refeicoes: ref, meta: B};
 }
 const autoSig = pl => JSON.stringify(pl.refeicoes.map(r => [r.hora, r.nome, r.pre, r.itens.map(it => [it.fid, it.mi, it.q, (it.subs || []).map(s => [s.fid, s.mi, s.q])])]));
+const chIt = (r, it) => r.id + '|' + it.fid;
+// o que o nutri mudou à mão num dia (em relação ao que o principal gerou) fica guardado e é reaplicado
+function lerAjustesDia(pl) {
+  const gq = pl.auto.gq; if (!gq) return;
+  const ov = pl.auto.ov = pl.auto.ov || {q: {}, add: [], rm: []}, vistos = new Set();
+  pl.refeicoes.forEach(r => r.itens.forEach(it => { const k = chIt(r, it); vistos.add(k);
+    if (k in gq) { if (gq[k][0] !== it.q || gq[k][1] !== it.mi) ov.q[k] = [it.q, it.mi]; else delete ov.q[k]; ov.rm = ov.rm.filter(x => x !== k); }
+    else { ov.add = ov.add.filter(a => a.k !== k); ov.add.push({k, r: r.id, it: JSON.parse(JSON.stringify(it))}); } }));
+  Object.keys(gq).forEach(k => { if (!vistos.has(k) && !ov.rm.includes(k)) ov.rm.push(k); });
+  ov.add = ov.add.filter(a => vistos.has(a.k));
+  if (!Object.keys(ov.q).length && !ov.add.length && !ov.rm.length) delete pl.auto.ov;
+}
+function aplicarAjustesDia(pl, ref) {
+  const gq = {}; ref.forEach(r => r.itens.forEach(it => { gq[chIt(r, it)] = [it.q, it.mi]; }));
+  const ov = pl.auto.ov;
+  if (ov) {
+    ref.forEach(r => { r.itens = r.itens.filter(it => !ov.rm.includes(chIt(r, it))); r.itens.forEach(it => { const o = ov.q[chIt(r, it)]; if (o) { it.q = o[0]; it.mi = o[1]; } }); });
+    ov.add.forEach(a => { const r = ref.find(x => x.id === a.r); if (r && !r.itens.some(it => chIt(r, it) === a.k)) r.itens.push(JSON.parse(JSON.stringify(a.it))); });
+  }
+  pl.auto.gq = gq; return ref;
+}
+const nAjustesDia = pl => { const o = pl.auto?.ov; return o ? Object.keys(o.q).length + o.add.length + o.rm.length : 0; };
 function sincAuto(p) {
   const base = p.planos.find(x => x.base); if (!base || !p.atleta || !(p.micro || []).length) return false;
-  // planos automáticos antigos (por tipo de dia) saem
   const velhos = p.planos.filter(x => x.auto?.base === base.id && x.auto.di == null && !x.auto.manual); if (velhos.length) p.planos = p.planos.filter(x => !velhos.includes(x));
   let mudou = velhos.length > 0;
   p.micro.forEach((m, i) => {
     let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
     if (pl?.auto.manual) { delete pl.auto.manual; delete pl.auto.sig; mudou = true; }
-    const sig = JSON.stringify(["v6", autoSig(base), metaDia(p, i)]);
-    if (pl && pl.auto.sig === sig && pl.auto.gen && autoSig(pl) !== pl.auto.gen) delete pl.auto.sig;
+    // ajustes feitos à mão neste dia
+    if (pl && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { lerAjustesDia(pl); pl.auto.gen = autoSig(pl); mudou = true; }
+    const sig = JSON.stringify(["v7", autoSig(base), metaDia(p, i), pl?.auto.ov || null]);
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
-    pl.nome = `${DIASEM[i]} · ${TIPOS[m.t]?.nome || ''}`; pl.tipos = [m.t]; pl.dias = [i]; pl.refeicoes = R.refeicoes; pl.auto.sig = sig; pl.auto.gen = autoSig(pl); mudou = true;
+    pl.nome = `${DIASEM[i]} · ${TIPOS[m.t]?.nome || ''}`; pl.tipos = [m.t]; pl.dias = [i]; pl.refeicoes = aplicarAjustesDia(pl, R.refeicoes); pl.auto.sig = sig; pl.auto.gen = autoSig(pl); mudou = true;
   });
   base.liberado = false;
   return mudou;
 }
+// sem porção partida: medida caseira sempre inteira, para baixo (gramas de 5 em 5)
+function inteirosPlano(pl) { let n = 0; pl.refeicoes.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f || typeof it.q !== 'number') return; const m = f.m[it.mi] || f.m[0]; if (m[0] === AV) return; const q = m[1] === 1 ? Math.floor(it.q / 5) * 5 : Math.floor(it.q + 1e-6); const v = it.q > 0 ? Math.max(m[1] === 1 ? 5 : 1, q) : 0; if (v !== it.q) { it.q = v; n++; } })); return n; }
 function autoBanner(p, pl) {
   if (pl.base) {
     const ds = p.planos.filter(x => x.auto?.base === pl.id), nl = ds.filter(x => !x.liberado).length;
-    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. Tudo se faz aqui: cada mudança neste plano (alimentos, quantidades, substitutos, ajustes dos pontos) refaz sozinha os dias, cada um na meta do seu dia na periodização. Os dias nascem como rascunho: confira e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
+    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. É a matriz: cada mudança aqui refaz sozinha os dias, cada um na meta do seu dia na periodização, com quantidades inteiras. Uma correção feita direto num dia vale só para ele. Os dias nascem como rascunho: confira e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
   }
   if (pl.auto) {
     const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
-    return `<div class="autob"><b>Gerado do plano principal</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal (periodização nutricional)` : ''}. Só para conferir e liberar: para mudar alimentos ou quantidades, edite o principal e este dia se refaz sozinho.</span> <button class="sm pri" id="pbase">Editar no principal</button></div>`;
+    return `<div class="autob"><b>Gerado do plano principal</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal (periodização nutricional)` : ''}. O que você mudar aqui vale só para este dia e continua valendo quando o principal mudar.${nAjustesDia(pl) ? ` <b>${nAjustesDia(pl)} ajuste${nAjustesDia(pl) > 1 ? 's' : ''} só deste dia.</b>` : ''}</span> <button class="sm ghost" id="pbase">Abrir principal</button>${nAjustesDia(pl) ? ' <button class="sm ghost" id="pauto1">Desfazer os ajustes deste dia</button>' : ''}</div>`;
   }
   return p.atleta && (p.micro || []).length ? `<div class="autob soft"><b>Montar a semana a partir deste plano?</b> <span class="note">Os 7 dias são gerados com a meta de cada dia da periodização. Você confere e libera cada um.</span> <button class="sm pri" id="pbaseon">Usar como plano principal</button></div>` : '';
 }
@@ -2751,7 +2779,7 @@ function autoBind(p, pl) {
   const off = $('#pbaseoff'); off && (off.onclick = () => { delete pl.base; if (pl.liberadoAntes != null) { pl.liberado = pl.liberadoAntes; delete pl.liberadoAntes; } p.planos.filter(x => x.auto?.base === pl.id).forEach(x => { delete x.auto; }); save(); render(); });
   const lt = $('#plibtodos'); lt && (lt.onclick = () => { p.planos.filter(x => x.auto?.base === pl.id).forEach(x => x.liberado = true); save(); render(); });
   const ab = $('#pbase'); ab && (ab.onclick = () => { PLDAY[p.id] = pl.auto.base; render(); });
-  const a1 = $('#pauto1'); a1 && (a1.onclick = () => { delete pl.auto.manual; delete pl.auto.sig; delete pl.auto.gen; sincAuto(p); save(); render(); });
+  const a1 = $('#pauto1'); a1 && (a1.onclick = () => { delete pl.auto.ov; delete pl.auto.sig; delete pl.auto.gen; sincAuto(p); save(); render(); });
   document.querySelectorAll('.autob [data-pl]').forEach(b => b.onclick = () => { if (b.dataset.pl) { PLDAY[p.id] = b.dataset.pl; render(); } });
 }
 /* ---------- histórico do plano: cada mudança de quantidade fica guardada para restaurar ---------- */
@@ -2815,10 +2843,8 @@ let SUBCTX = null;
 // dias gerados: só leitura (a edição é feita no principal)
 function autoSoLeitura(t, pl) {
   if (!pl.auto) return;
-  t.querySelectorAll('#meals input, #meals select, #meals textarea, #meals button').forEach(e => { e.disabled = true; });
-  ['#am', '#asal', '#cp', '#psug', '#del', '#dup'].forEach(q => { const e = t.querySelector(q); if (e) e.hidden = true; });
-  t.querySelectorAll('.balao, .balp, [data-sub], [data-subx], .subq').forEach(e => { e.hidden = true; });
-  const pg = t.querySelector('#meals'); pg && pg.classList.add('soleit');
+  // dias editáveis (o ajuste vale só para o dia); refeição nova, cópia e pontos para ajustar ficam no principal
+  ['#am', '#asal', '#cp', '#del', '#dup'].forEach(q => { const e = t.querySelector(q); if (e) e.hidden = true; });
 }
 
 /* ---------- substitutos equivalentes por alimento + lista de compras ----------
@@ -4635,6 +4661,7 @@ const tipoNome = (p, k) => p.atleta ? TIPOS[k].nome : 'Rotina';
 function plano(t, p) {
   const pls = p.planos;
   if (!pls.length) { t.innerHTML = '<div class="empty"><p>Nenhum plano ainda.</p><button class="pri" id="np">Criar primeiro plano</button></div>'; $('#np').onclick = () => { pls.push({id: uid(), nome: 'Plano 1', tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: []}); save(); render(); }; return; }
+  if (p.planos.reduce((n, x) => n + inteirosPlano(x), 0)) save();
   if (sincAuto(p)) save();
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (planoHist(pl)) save(); if (recalcSubs(pl.refeicoes)) save();
   PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta && pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? p.micro[pl.dias[0]].t : p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? energia(p, p.micro[pl.dias[0]].t, p.micro[pl.dias[0]]) : energia(p, tipoMeta);
@@ -4674,7 +4701,7 @@ function mealHTML(m, mi) {
   const s = sumItems(m.itens);
   return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal</span>${macPills(s, m)}<button class="sm ${m.pre ? 'pri' : 'ghost'}" data-pre aria-pressed="${m.pre ? 'true' : 'false'}" title="Marca como refeição pré-treino: destaca para o paciente e não cobra proteína">Pré-treino</button><button class="sm ghost" data-upm aria-label="Mover para cima" title="Mover para cima" ${mi === 0 ? 'disabled' : ''}>↑</button><button class="sm ghost" data-dnm aria-label="Mover para baixo" title="Mover para baixo">↓</button><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
-  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>${subsLinha(it, ii)}`; }).join('')}
+  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="1" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>${subsLinha(it, ii)}`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
   <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
@@ -4688,7 +4715,7 @@ function bindMeals(t, p, meals) {
     sec.querySelector('[data-dupm]').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.nome = (m.nome || 'Refeição') + ' (cópia)'; meals.splice(+sec.dataset.meal + 1, 0, c); save(); render(); };
     sec.querySelectorAll('[data-it]').forEach(row => {
       const it = m.itens[+row.dataset.it];
-      row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; save(); render(); };
+      row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; inteirosPlano({refeicoes: [{itens: [it]}]}); save(); render(); };
       row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = f.m[it.mi][0] === AV ? 1 : nm === 1 ? Math.round(old) : Math.max(0.5, Math.round(old / nm * 2) / 2); save(); render(); };
       row.querySelector('[data-rm]').onclick = () => { m.itens.splice(+row.dataset.it, 1); save(); render(); };
       row.querySelector('[data-sub]').onclick = () => subsModal(p, it); row.querySelector('[data-favi]').onclick = () => { togFav(it.fid); render(); };
