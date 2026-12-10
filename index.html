@@ -504,6 +504,19 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .chips .lnk2{border-style:dashed}
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
+.av.avf{padding:0;overflow:hidden;background:#e2e8f0}.av.avf img{width:100%;height:100%;object-fit:cover;display:block}
+.avbtn{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;margin-right:8px;display:inline-flex}.avbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.avmini{width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:6px}
+.pbio{font-style:italic;margin-top:4px;white-space:normal}
+#fn{resize:vertical;min-height:72px}
+.pnlist{display:grid;gap:10px}.pnrow{display:grid;gap:6px}
+.pncard{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}.pncard:hover{border-color:var(--pri)}.pncard.enc{opacity:.6}
+.pndt{flex:none;width:58px;height:62px;border-radius:12px;background:linear-gradient(160deg,#0b2a6b,#1d4ed8);color:#fff;display:grid;place-items:center;align-content:center;line-height:1}.pndt b{font-size:24px}.pndt small{font-size:11px;font-weight:700;letter-spacing:.06em;margin-top:3px}
+.pnbody{display:grid;gap:3px;min-width:0}.pnbody>b{font-size:16px}.pntags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.pnfil{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.pnfil input{flex:1;min-width:180px}.pnfil select{width:auto}
+.pndet{display:grid;gap:10px;margin-top:8px}.pnsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pnsec>span{display:block;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.04em;margin-bottom:4px}
+.cdprev{display:grid;place-items:center;background:#0b1633;border-radius:14px;padding:10px;min-height:200px}.cdprev img{max-width:100%;max-height:62vh;border-radius:10px}
+.cdat{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}.cdat b{font-size:15px}
 .pill.pret{background:#fff1d6;color:#9a5b00;font-weight:600}
 .card.precard{border:2px solid #f5a524;background:linear-gradient(#fffaf0,#fff)}
 .meal header [data-pre][aria-pressed=true]{background:#f5a524;border-color:#f5a524;color:#fff}
@@ -670,7 +683,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796868421"><script src="real.js?v=1796868421" defer></script>
+<meta name="bf-versao" content="1796869626"><script src="real.js?v=1796869626" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2577,6 +2590,202 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- foto de perfil (nutri e paciente), bio do paciente ---------- */
+function avHTML(nome, foto, st = '') { return foto ? `<div class="av avf" style="${st}"><img src="${esc(foto)}" alt=""></div>` : `<div class="av" style="${st}">${esc((nome || '?')[0])}</div>`; }
+function meuPerfil() { if (SES.role === 'nutri') return {nome: DB.nutri.nome, foto: DB.nutri.foto, nutri: true}; const p = getP(SES.pid); return p ? {nome: p.nome, foto: p.foto, bio: p.bio, p} : null; }
+function perfilBtn() { if (SES.role === 'resp') return ''; const m = meuPerfil(); if (!m) return ''; return `<button class="avbtn" id="bfperfil" title="Meu perfil: foto${m.nutri ? '' : ' e bio'}" aria-label="Meu perfil">${avHTML(m.nome, m.foto, 'width:30px;height:30px;font-size:13px')}</button>`; }
+function fotoAvatar(file) { return new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, S, S); ok(c.toDataURL('image/jpeg', .82)); }; im.src = r.result; }; r.readAsDataURL(file); }); }
+function perfilModal() {
+  const m = meuPerfil(); if (!m) return; let foto = m.foto || null;
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Meu perfil</h2><button class="ghost sm" data-x>Fechar</button></div>
+  <form id="pff" class="grid" style="gap:14px"><div class="row" style="gap:16px"><div id="pfav">${avHTML(m.nome, foto, 'width:96px;height:96px;font-size:34px')}</div><div class="grid" style="gap:8px"><label class="btn" tabindex="0">Escolher foto<input type="file" id="pffi" accept="image/*" hidden></label>${foto ? '<button type="button" class="ghost sm" id="pfrm">Remover foto</button>' : ''}<span class="note">${m.nutri ? 'Aparece para os pacientes nos comentários do diário.' : 'Aparece para o seu nutricionista e nas suas postagens.'}</span></div></div>
+  ${m.nutri ? '' : `<label>Bio <span class="note">(opcional, até 160 caracteres)</span><textarea id="pfbio" rows="3" maxlength="160" placeholder="Ex.: Volante do sub-15, sonho em jogar na Europa.">${esc(m.bio || '')}</textarea></label>`}
+  <button class="pri">Salvar</button>${m.nutri ? '' : '<button type="button" class="ghost" id="pfcard">Ver meu card BASE FORTE</button>'}<p class="err" id="pferr"></p></form>`, md => {
+    const fi = md.querySelector('#pffi'); fi.closest('label').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+    fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { foto = await fotoAvatar(f); md.querySelector('#pfav').innerHTML = avHTML(m.nome, foto, 'width:96px;height:96px;font-size:34px'); } catch (e) { md.querySelector('#pferr').textContent = 'Não consegui abrir essa imagem. Tente outra foto.'; } };
+    const cb = md.querySelector('#pfcard'); cb && (cb.onclick = () => { closeModal(); cardModal(m.p); });
+    const rm = md.querySelector('#pfrm'); rm && (rm.onclick = () => { foto = null; md.querySelector('#pfav').innerHTML = avHTML(m.nome, null, 'width:96px;height:96px;font-size:34px'); rm.remove(); });
+    md.querySelector('#pff').onsubmit = e => { e.preventDefault();
+      if (m.nutri) { if (foto) DB.nutri.foto = foto; else delete DB.nutri.foto; }
+      else { const p = m.p, bio = md.querySelector('#pfbio').value.trim(); if (foto) p.foto = foto; else delete p.foto; if (bio) p.bio = bio; else delete p.bio; }
+      save(); closeModal(); render(); };
+  });
+}
+// texto da postagem no diário: o paciente escreve ou edita depois de publicar
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-edcap]'); if (!b) return; const el = b.closest('.post'), p = el && getP(el.dataset.pid), f = p && (p.fotos || []).find(x => x.id === el.dataset.post); if (!f) return;
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Sobre esta refeição</h2><button class="ghost sm" data-x>Fechar</button></div><form id="ecf" class="grid" style="gap:12px"><textarea id="ect" rows="4" maxlength="600" placeholder="Como foi? Comeu tudo, trocou algo, estava com pressa…">${esc(f.nota || '')}</textarea><button class="pri">Salvar</button></form>`, md => {
+    md.querySelector('#ect').focus(); md.querySelector('#ecf').onsubmit = ev => { ev.preventDefault(); const t = md.querySelector('#ect').value.trim(); if (t) f.nota = t; else delete f.nota; save(); closeModal(); render(); }; });
+});
+
+/* ---------- peneiras e avaliações: o nutri cadastra, paciente com acompanhamento ativo vê (bônus exclusivo) ---------- */
+const PN_MOD = ['Campo', 'Futsal', 'Society', 'Futebol de areia', 'Outro'], PN_SEXO = ['Masculino', 'Feminino', 'Misto'], PN_TIPO = ['Peneira', 'Avaliação', 'Seletiva', 'Camp / clínica'];
+const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+const pnFim = x => x.dataFim || x.data, pnAberta = x => pnFim(x) >= dAdd(0);
+const pnAnos = x => x.de && x.ate ? (x.de === x.ate ? `Nascidos em ${x.de}` : `Nascidos de ${Math.min(x.de, x.ate)} a ${Math.max(x.de, x.ate)}`) : 'Todas as idades';
+const pnServe = (x, ano) => !ano || !x.de || !x.ate || (ano >= Math.min(x.de, x.ate) && ano <= Math.max(x.de, x.ate));
+const pnMes = d => ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][+d.slice(5, 7) - 1];
+const pnDiaSem = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+const pnUrl = s => /^https?:\/\//i.test(s || '') ? s : /^www\./i.test(s || '') ? 'https://' + s : null;
+const pnWa = s => { const d = (s || '').replace(/\D/g, ''); return d.length >= 10 ? `https://wa.me/${d.length <= 11 ? '55' + d : d}` : null; };
+const pnInsta = s => { const u = (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''); return u ? {u, href: `https://instagram.com/${u}`} : null; };
+function pnCard(x, onclick) {
+  return `<button class="pncard ${pnAberta(x) ? '' : 'enc'}" data-${onclick}="${x.id}"><span class="pndt"><b>${x.data.slice(8)}</b><small>${pnMes(x.data)}</small></span><span class="pnbody"><b>${esc(x.clube)}</b><span class="note">${esc([x.cidade, x.uf].filter(Boolean).join(', '))}${x.hora ? ` · ${esc(x.hora)}` : ''}</span><span class="pntags"><span class="pill">${esc(x.mod || 'Campo')}</span>${x.sexo && x.sexo !== 'Masculino' ? `<span class="pill">${esc(x.sexo)}</span>` : ''}<span class="pill b">${esc(pnAnos(x))}</span>${/gr[aá]tis|gratuit/i.test(x.taxa || '') ? '<span class="pill g">Gratuita</span>' : ''}${x.tipo && x.tipo !== 'Peneira' ? `<span class="pill">${esc(x.tipo)}</span>` : ''}</span></span></button>`;
+}
+function pnDetalhe(x) {
+  const ig = pnInsta(x.insta), wa = pnWa(x.whats), insc = pnUrl(x.inscricao), mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(', '))}`;
+  const sec = (t, h) => h ? `<div class="pnsec"><span>${t}</span><div>${h}</div></div>` : '';
+  const anos = x.de && x.ate ? Array.from({length: Math.abs(x.ate - x.de) + 1}, (_, i) => Math.min(x.de, x.ate) + i).join(' · ') : '';
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="pill b">${esc(x.tipo || 'Peneira')}</span><button class="ghost sm" data-x>Fechar</button></div>
+  <h2 style="margin:6px 0 2px">${esc(x.clube)}</h2><p class="note" style="margin:0 0 8px">${esc(pnAnos(x))} · ${esc(x.mod || 'Campo')} · ${esc(x.sexo || 'Masculino')}</p>
+  <div class="pndet">${sec('Categoria', `<b>${esc(pnAnos(x))}</b>${anos ? `<div class="note">${anos}</div>` : ''}`)}
+  ${sec('Data', `<b>${pnDiaSem(x.data)}</b>${x.dataFim && x.dataFim !== x.data ? `<div class="note">até ${pnDiaSem(x.dataFim)}</div>` : ''}`)}
+  ${sec('Horário', x.hora ? `<b>${esc(x.hora)}</b>` : '')}
+  ${sec('Local', x.local || x.endereco || x.cidade ? `${x.local ? `<b>${esc(x.local)}</b>` : ''}${x.endereco ? `<div>${esc(x.endereco)}</div>` : ''}<div class="note">${esc([x.cidade, x.uf].filter(Boolean).join(' / '))}</div><a href="${mapa}" target="_blank" rel="noopener">Ver no mapa</a>` : '')}
+  ${sec('Inscrição', `${x.taxa ? `<div>Taxa: <b>${esc(x.taxa)}</b></div>` : ''}${x.inscricao ? (insc ? `<a href="${esc(insc)}" target="_blank" rel="noopener">Fazer inscrição</a>` : `<div>${esc(x.inscricao)}</div>`) : ''}`)}
+  ${sec('Leve com você', x.levar ? `<div style="white-space:pre-line">${esc(x.levar)}</div>` : '')}
+  ${sec('Documentos obrigatórios', x.docs ? `<div style="white-space:pre-line">${esc(x.docs)}</div>` : '')}
+  ${sec('Contato do organizador', [wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp ${esc(x.whats)}</a>` : x.whats ? esc(x.whats) : '', ig ? `<a href="${ig.href}" target="_blank" rel="noopener">Instagram @${esc(ig.u)}</a>` : '', x.contato ? esc(x.contato) : ''].filter(Boolean).join('<br>'))}
+  ${sec('Mais informações', x.obs ? `<div style="white-space:pre-line">${esc(x.obs)}</div>` : '')}</div>
+  <div class="row" style="margin-top:14px"><button class="pri" id="pnics">Adicionar ao calendário</button><button class="ghost" id="pnshare">Compartilhar</button></div>`, m => {
+    m.querySelector('#pnics').onclick = () => { const dt = (d, h) => d.replace(/-/g, '') + (h ? 'T' + h.replace(':', '') + '00' : ''), h = /^\d{2}:\d{2}/.test(x.hora || '') ? x.hora.slice(0, 5) : null;
+      const fim = h ? dt(x.data, String(Math.min(23, +h.slice(0, 2) + 3)).padStart(2, '0') + h.slice(2)) : dt(addD(pnFim(x), 1));
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BASE FORTE//Peneiras//PT', 'BEGIN:VEVENT', `UID:${x.id}@baseforte`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, h ? `DTSTART:${dt(x.data, h)}` : `DTSTART;VALUE=DATE:${dt(x.data)}`, h ? `DTEND:${fim}` : `DTEND;VALUE=DATE:${fim}`, `SUMMARY:${x.tipo || 'Peneira'} ${x.clube}`.replace(/[,;]/g, ' '), `LOCATION:${[x.local, x.endereco, x.cidade, x.uf].filter(Boolean).join(' - ').replace(/[,;]/g, ' ')}`, `DESCRIPTION:${[pnAnos(x), x.levar && 'Levar: ' + x.levar, x.docs && 'Documentos: ' + x.docs].filter(Boolean).join(' | ').replace(/\n/g, ' ').replace(/[,;]/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `peneira-${slug(x.clube)}.ics`; a.click(); };
+    m.querySelector('#pnshare').onclick = async e => { const t = `${x.tipo || 'Peneira'} ${x.clube} · ${pnAnos(x)} · ${pnDiaSem(x.data)}${x.hora ? ' às ' + x.hora : ''} · ${[x.local, x.cidade, x.uf].filter(Boolean).join(', ')}`; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } } catch (er) {} };
+  });
+}
+const slug = s => norm(s || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'peneira';
+function pnForm(x) {
+  const novo = !x; x = x ? {...x} : {id: uid(), tipo: 'Peneira', mod: 'Campo', sexo: 'Masculino', criado: dAdd(0)};
+  const anoAt = TODAY.getFullYear(), opt = (l, v) => l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('');
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${novo ? 'Nova peneira' : 'Editar peneira'}</h2><button class="ghost sm" data-x>Fechar</button></div>
+  <form id="pnf" class="form"><label class="full">Clube ou organizador<input id="pn_clube" required value="${esc(x.clube || '')}" placeholder="Ex.: Tupi FC"></label>
+  <label>Tipo<select id="pn_tipo">${opt(PN_TIPO, x.tipo)}</select></label><label>Modalidade<select id="pn_mod">${opt(PN_MOD, x.mod)}</select></label>
+  <label>Sexo<select id="pn_sexo">${opt(PN_SEXO, x.sexo)}</select></label><span></span>
+  <label>Nascidos de (ano)<input id="pn_de" type="number" min="1990" max="${anoAt}" value="${x.de || ''}" placeholder="ex.: 2010"></label><label>até (ano)<input id="pn_ate" type="number" min="1990" max="${anoAt}" value="${x.ate || ''}" placeholder="ex.: 2012"></label>
+  <label>Data<input id="pn_data" type="date" required value="${x.data || ''}"></label><label>Último dia <span class="note">(se durar mais de um dia)</span><input id="pn_fim" type="date" value="${x.dataFim || ''}"></label>
+  <label>Horário<input id="pn_hora" type="time" value="${esc(x.hora || '')}"></label><label>Taxa<input id="pn_taxa" value="${esc(x.taxa || '')}" placeholder="Gratuita ou R$ 50,00"></label>
+  <label class="full">Local<input id="pn_local" value="${esc(x.local || '')}" placeholder="Ex.: CT do clube, Estádio Municipal"></label>
+  <label class="full">Endereço<input id="pn_end" value="${esc(x.endereco || '')}" placeholder="Rua, número, bairro"></label>
+  <label>Cidade<input id="pn_cid" value="${esc(x.cidade || '')}"></label><label>Estado<select id="pn_uf"><option value=""></option>${UFS.map(u => `<option ${u === x.uf ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+  <label class="full">Inscrição <span class="note">(link ou como se inscrever)</span><input id="pn_insc" value="${esc(x.inscricao || '')}" placeholder="https://… ou: no local, chegar 30 min antes"></label>
+  <label>WhatsApp do organizador<input id="pn_wa" value="${esc(x.whats || '')}" placeholder="(32) 99999-9999"></label><label>Instagram<input id="pn_ig" value="${esc(x.insta || '')}" placeholder="@clube"></label>
+  <label class="full">Outro contato <span class="note">(telefone, e-mail, nome do responsável)</span><input id="pn_ct" value="${esc(x.contato || '')}"></label>
+  <label class="full">Leve com você<textarea id="pn_lev" rows="2" placeholder="Chuteira, caneleira, meião, água">${esc(x.levar || '')}</textarea></label>
+  <label class="full">Documentos obrigatórios<textarea id="pn_doc" rows="2" placeholder="Documento com foto, autorização dos pais">${esc(x.docs || '')}</textarea></label>
+  <label class="full">Mais informações<textarea id="pn_obs" rows="3">${esc(x.obs || '')}</textarea></label>
+  <button class="pri full">${novo ? 'Publicar para os pacientes' : 'Salvar'}</button><p class="err full" id="pnerr"></p></form>`, m => {
+    const g = id => m.querySelector('#' + id).value.trim();
+    m.querySelector('#pnf').onsubmit = e => { e.preventDefault(); const de = +g('pn_de') || null, ate = +g('pn_ate') || de;
+      if (g('pn_fim') && g('pn_fim') < g('pn_data')) { m.querySelector('#pnerr').textContent = 'O último dia é antes da data de início.'; return; }
+      Object.assign(x, {clube: g('pn_clube'), tipo: g('pn_tipo'), mod: g('pn_mod'), sexo: g('pn_sexo'), de, ate: ate || null, data: g('pn_data'), dataFim: g('pn_fim') || null, hora: g('pn_hora'), taxa: g('pn_taxa'), local: g('pn_local'), endereco: g('pn_end'), cidade: g('pn_cid'), uf: g('pn_uf'), inscricao: g('pn_insc'), whats: g('pn_wa'), insta: g('pn_ig'), contato: g('pn_ct'), levar: g('pn_lev'), docs: g('pn_doc'), obs: g('pn_obs')});
+      Object.keys(x).forEach(k => (x[k] === '' || x[k] == null) && delete x[k]);
+      DB.peneiras = DB.peneiras || []; const i = DB.peneiras.findIndex(y => y.id === x.id); if (i >= 0) DB.peneiras[i] = x; else DB.peneiras.push(x); save(); closeModal(); render(); };
+  });
+}
+function peneirasNutri(v) {
+  const L = (DB.peneiras || []).slice().sort((a, b) => a.data.localeCompare(b.data)), ab = L.filter(pnAberta), enc = L.filter(x => !pnAberta(x)).reverse();
+  const ativos = (DB.pacientes || []).filter(p => p.status !== 'Inativo' && contrato(p).ok);
+  v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p>Bônus exclusivo: só pacientes com acompanhamento ativo (${ativos.length} hoje) veem esta lista no app, com destaque para as do ano de nascimento deles.</p></div><button class="pri" id="pnnova">Nova peneira</button></div>
+  <h3 style="margin:8px 0 10px">Abertas (${ab.length})</h3>${ab.length ? `<div class="pnlist">${ab.map(x => `<div class="pnrow">${pnCard(x, 'pnv')}<div class="row" style="gap:6px"><span class="note">${ativos.filter(p => pnServe(x, +String(p.nasc || '').slice(0, 4))).length} paciente(s) na categoria</span><button class="sm ghost" data-pne="${x.id}">Editar</button><button class="sm ghost" data-pnd="${x.id}">Duplicar</button><button class="sm ghost danger" data-pnx="${x.id}">Excluir</button></div></div>`).join('')}</div>` : '<div class="empty">Nenhuma peneira aberta. Use "Nova peneira" para publicar a primeira.</div>'}
+  ${enc.length ? `<details style="margin-top:18px"><summary class="note">Encerradas (${enc.length})</summary><div class="pnlist" style="margin-top:10px">${enc.map(x => `<div class="pnrow">${pnCard(x, 'pnv')}<div class="row" style="gap:6px"><button class="sm ghost" data-pnd="${x.id}">Duplicar</button><button class="sm ghost danger" data-pnx="${x.id}">Excluir</button></div></div>`).join('')}</div></details>` : ''}`;
+  const find = id => (DB.peneiras || []).find(x => x.id === id);
+  $('#pnnova').onclick = () => pnForm(null);
+  v.querySelectorAll('[data-pnv]').forEach(b => b.onclick = () => pnDetalhe(find(b.dataset.pnv)));
+  v.querySelectorAll('[data-pne]').forEach(b => b.onclick = () => pnForm(find(b.dataset.pne)));
+  v.querySelectorAll('[data-pnd]').forEach(b => b.onclick = () => { const c = {...find(b.dataset.pnd), id: uid(), criado: dAdd(0)}; delete c.data; delete c.dataFim; pnForm(c); });
+  v.querySelectorAll('[data-pnx]').forEach(b => b.onclick = () => { if (b.dataset.ok) { DB.peneiras = DB.peneiras.filter(x => x.id !== b.dataset.pnx); save(); render(); } else { b.dataset.ok = 1; b.textContent = 'Confirmar exclusão'; } });
+}
+let PNF = {meu: true, mod: '', uf: '', q: ''};
+function portalPeneiras(v, p) {
+  if (!contrato(p).ok) { v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p>Bônus exclusivo de quem está em acompanhamento com o Diogo.</p></div></div><div class="card"><p style="margin:0">Seu acompanhamento está pausado. Renove para voltar a ver as peneiras e avaliações abertas, com data, local e contato.</p></div>`; return; }
+  const ano = +String(p.nasc || '').slice(0, 4) || null, todas = (DB.peneiras || []).filter(pnAberta).sort((a, b) => a.data.localeCompare(b.data));
+  const L = todas.filter(x => (!PNF.meu || pnServe(x, ano)) && (!PNF.mod || x.mod === PNF.mod) && (!PNF.uf || x.uf === PNF.uf) && (!PNF.q || norm([x.clube, x.cidade, x.local, x.uf].join(' ')).includes(norm(PNF.q))));
+  const ufs = [...new Set(todas.map(x => x.uf).filter(Boolean))].sort(), mods = [...new Set(todas.map(x => x.mod).filter(Boolean))];
+  v.innerHTML = `<div class="top"><div><h1>Peneiras e avaliações</h1><p><span class="pill pret">Bônus exclusivo BASE FORTE</span> ${todas.length} aberta${todas.length === 1 ? '' : 's'} agora</p></div></div>
+  <div class="pnfil"><input id="pnq" placeholder="Buscar clube ou cidade" value="${esc(PNF.q)}">${ano ? `<button class="chipb ${PNF.meu ? 'on' : ''}" id="pnmeu">Nascidos em ${ano}</button>` : ''}<select id="pnmod" aria-label="Modalidade"><option value="">Todas as modalidades</option>${mods.map(m => `<option ${m === PNF.mod ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select><select id="pnuf" aria-label="Estado"><option value="">Todo o Brasil</option>${ufs.map(u => `<option ${u === PNF.uf ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+  ${L.length ? `<div class="pnlist">${L.map(x => pnCard(x, 'pnv')).join('')}</div>` : `<div class="empty">${todas.length ? 'Nenhuma peneira com esses filtros.' + (PNF.meu && ano ? ' Toque em "Nascidos em ' + ano + '" para ver todas.' : '') : 'Nenhuma peneira aberta no momento. Assim que o Diogo publicar, ela aparece aqui.'}</div>`}
+  <p class="note" style="margin-top:14px">Confirme sempre os detalhes com o organizador antes de ir. Toque na peneira para ver local, documentos e contato.</p>`;
+  const q = $('#pnq'); q.oninput = () => { PNF.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { render(); const n = $('#pnq'); n && (n.focus(), n.setSelectionRange(n.value.length, n.value.length)); }, 350); };
+  const mb = $('#pnmeu'); mb && (mb.onclick = () => { PNF.meu = !PNF.meu; render(); });
+  $('#pnmod').onchange = e => { PNF.mod = e.target.value; render(); }; $('#pnuf').onchange = e => { PNF.uf = e.target.value; render(); };
+  v.querySelectorAll('[data-pnv]').forEach(b => b.onclick = () => pnDetalhe((DB.peneiras || []).find(x => x.id === b.dataset.pnv)));
+}
+function peneiraBanner(p) {
+  if (!contrato(p).ok) return ''; const ano = +String(p.nasc || '').slice(0, 4) || null, ab = (DB.peneiras || []).filter(pnAberta), meu = ab.filter(x => pnServe(x, ano));
+  if (!ab.length) return '';
+  return `<a class="card acaolink" href="#portal-peneiras"><span><b>Peneiras e avaliações</b><span class="note">${meu.length && ano ? `${meu.length} aberta${meu.length > 1 ? 's' : ''} para nascidos em ${ano}` : `${ab.length} aberta${ab.length > 1 ? 's' : ''} agora`} · bônus exclusivo</span></span><span class="pill pret">Ver</span></a>`;
+}
+
+/* ---------- card do atleta BASE FORTE (imagem para os stories) ----------
+   Notas de 40 a 99 tiradas do que o paciente registrou nos últimos 30 dias; overall = média.
+   Sem registro em um item, a nota fica em 40: registrar no app sobe o card. */
+const POSAB = {Goleiro: 'GOL', Zagueiro: 'ZAG', 'Lateral direito': 'LD', 'Lateral esquerdo': 'LE', Lateral: 'LAT', Volante: 'VOL', Meia: 'MEI', 'Meia atacante': 'MEI', Ponta: 'PNT', Atacante: 'ATA', Centroavante: 'CA', Pivô: 'PIV', Fixo: 'FIX', Ala: 'ALA'};
+function cardNotas(p) {
+  const D = Array.from({length: 30}, (_, i) => dAdd(i - 29)), x = monData(p, D), age = p.nasc ? ageAt(p.nasc, TODAY) : 20, rec = sonoRec(age);
+  const nota = fr => fr == null ? 40 : Math.round(40 + 59 * Math.max(0, Math.min(1, fr)));
+  const ws = Object.values(x.W), hs = Object.values(x.H), mt = Object.values(x.met).filter(v => v != null);
+  const dias = D.filter(d => x.W[d] || x.H[d] || x.fot.some(f => f.d === d) || ((p.ci || {})[d] || []).length).length;
+  const sono = ws.length ? avg(ws.map(w => w.horas)) : null, hoop = ws.length ? avg(ws.map(hooper)) : null;
+  const ali = x.fot.length ? avg(x.fot.map(f => f.plano === 'fora' ? .2 : f.plano === 'trocou' ? .65 : 1)) : null;
+  const hid = hs.length ? hs.filter(h => h.ur <= 3 && perda(h) < 2).length / hs.length : null;
+  const at = [['FRQ', 'Frequência', nota(dias / 30)], ['ALI', 'Alimentação', nota(ali)], ['SON', 'Sono', nota(sono == null ? null : (sono - (rec[0] - 2)) / 2)], ['REC', 'Recuperação', nota(hoop == null ? null : (28 - hoop) / 20)], ['HID', 'Hidratação', nota(hid)], ['MET', 'Metas', nota(mt.length ? avg(mt) / 100 : null)]];
+  return {at, ovr: Math.round(avg(at.map(a => a[2])))};
+}
+function cardImg(src) { return new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }); }
+async function cardCanvas(p) {
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), N = cardNotas(p);
+  const [foto, logo] = await Promise.all([cardImg(p.foto), cardImg(LOGO)]);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const font = (w, s) => `${w} ${s}px "Inter", "Segoe UI", system-ui, sans-serif`;
+  // fundo
+  let gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#071433'); gr.addColorStop(.55, '#0b2a6b'); gr.addColorStop(1, '#061026'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.globalAlpha = .08; g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = -H; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); } g.globalAlpha = 1;
+  // logo
+  if (logo) { const lw = 420, lh = lw * logo.height / logo.width; rr(W / 2 - lw / 2 - 30, 120 - 20, lw + 60, lh + 40, 28); g.fillStyle = '#fff'; g.fill(); g.drawImage(logo, W / 2 - lw / 2, 120, lw, lh); }
+  // card
+  const cx = 150, cy = 380, cw = 780, ch = 1160; g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 20;
+  gr = g.createLinearGradient(cx, cy, cx + cw, cy + ch); gr.addColorStop(0, '#f6d77a'); gr.addColorStop(.5, '#c9962b'); gr.addColorStop(1, '#f3d06a'); g.fillStyle = gr; rr(cx, cy, cw, ch, 56); g.fill(); g.restore();
+  gr = g.createLinearGradient(0, cy, 0, cy + ch); gr.addColorStop(0, '#13285c'); gr.addColorStop(1, '#0a1838'); g.fillStyle = gr; rr(cx + 14, cy + 14, cw - 28, ch - 28, 46); g.fill();
+  // foto
+  const fx = cx + 14, fy = cy + 14, fw = cw - 28, fh = 640; g.save(); rr(fx, fy, fw, fh + 40, 46); g.clip();
+  if (foto) { const s = Math.max(fw / foto.width, fh / foto.height), dw = foto.width * s, dh = foto.height * s; g.drawImage(foto, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh); }
+  else { g.fillStyle = '#1d4ed8'; g.fillRect(fx, fy, fw, fh); g.fillStyle = '#ffffff33'; g.font = font(800, 360); g.textAlign = 'center'; g.fillText((p.nome || '?')[0].toUpperCase(), fx + fw / 2, fy + fh / 2 + 130); }
+  gr = g.createLinearGradient(0, fy + fh - 260, 0, fy + fh + 40); gr.addColorStop(0, '#0a183800'); gr.addColorStop(1, '#0d1f4a'); g.fillStyle = gr; g.fillRect(fx, fy + fh - 260, fw, 300); g.restore();
+  // overall e posição
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.shadowColor = '#000c'; g.shadowBlur = 18; g.font = font(900, 150); g.fillText(String(N.ovr), cx + 60, cy + 190);
+  g.font = font(800, 40); g.fillText('OVR', cx + 66, cy + 240);
+  const pos = p.atleta || p.atletaOutro ? (POSAB[p.posicao] || (p.posicao || '').slice(0, 3).toUpperCase() || 'ATL') : ''; if (pos) { g.font = font(800, 54); g.fillText(pos, cx + 64, cy + 310); }
+  g.shadowBlur = 0;
+  // nome
+  const prim = (p.nome || '').trim().split(/\s+/), nm = (prim.length > 1 ? prim[0] + ' ' + prim[prim.length - 1] : prim[0] || '').toUpperCase();
+  g.textAlign = 'center'; g.fillStyle = '#fff'; let fs = 86; g.font = font(900, fs); while (g.measureText(nm).width > cw - 120 && fs > 40) { fs -= 4; g.font = font(900, fs); } g.fillText(nm, W / 2, cy + 720);
+  const ano = String(p.nasc || '').slice(0, 4), linha = [p.atleta || p.atletaOutro ? (typeof perfilNome === 'function' ? perfilNome(p) : 'Futebol') : null, p.clube, ano ? 'Nascido em ' + ano : null].filter(Boolean).join('  ·  ');
+  g.fillStyle = '#f3d06a'; let f2 = 34; g.font = font(700, f2); while (g.measureText(linha.toUpperCase()).width > cw - 100 && f2 > 20) { f2 -= 2; g.font = font(700, f2); } g.fillText(linha.toUpperCase(), W / 2, cy + 778);
+  g.strokeStyle = '#f3d06a66'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + 90, cy + 812); g.lineTo(cx + cw - 90, cy + 812); g.stroke();
+  // atributos 2 colunas
+  N.at.forEach((a, i) => { const col = i % 2, row = Math.floor(i / 2), x0 = cx + 110 + col * 330, y0 = cy + 890 + row * 92; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = font(900, 62); g.fillText(String(a[2]), x0, y0); g.fillStyle = '#c7d2fe'; g.font = font(800, 44); g.fillText(a[0], x0 + 110, y0); });
+  g.strokeStyle = '#f3d06a55'; g.beginPath(); g.moveTo(W / 2, cy + 845); g.lineTo(W / 2, cy + 1110); g.stroke();
+  // rodapé
+  g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = font(800, 46); g.fillText('Construindo a base, um dia de cada vez.', W / 2, 1660);
+  g.fillStyle = '#c7d2fe'; g.font = font(600, 36); g.fillText('Acompanhamento nutricional esportivo', W / 2, 1724); g.fillText('@diogotrindaded', W / 2, 1774);
+  g.fillStyle = '#ffffff88'; g.font = font(500, 26); g.fillText('Notas dos últimos 30 dias no app BASE FORTE', W / 2, 1850);
+  return {c, N};
+}
+async function cardModal(p) {
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Meu card BASE FORTE</h2><button class="ghost sm" data-x>Fechar</button></div><div id="cdprev" class="cdprev"><p class="note">Montando o card…</p></div><div id="cdat" class="cdat"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="cdsh">Compartilhar</button><button class="ghost" id="cddl">Baixar imagem</button>${p.foto ? '' : '<button class="ghost" id="cdft">Colocar minha foto</button>'}</div><p class="note">As notas vêm do que você registrou no app nos últimos 30 dias: registre todo dia para subir o seu card.</p>`, async m => {
+    const {c, N} = await cardCanvas(p), url = c.toDataURL('image/png'), nome = `card-baseforte-${slug(p.nome)}.png`;
+    m.querySelector('#cdprev').innerHTML = `<img src="${url}" alt="Card do atleta com overall ${N.ovr}">`;
+    m.querySelector('#cdat').innerHTML = N.at.map(a => `<span><b>${a[2]}</b> ${a[1]}</span>`).join('');
+    const dl = () => { const a = document.createElement('a'); a.href = url; a.download = nome; a.click(); };
+    m.querySelector('#cddl').onclick = dl;
+    m.querySelector('#cdsh').onclick = async () => { try { const blob = await (await fetch(url)).blob(), f = new File([blob], nome, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f], text: 'Meu card BASE FORTE @diogotrindaded'}); else dl(); } catch (e) { if (e?.name !== 'AbortError') dl(); } };
+    const ft = m.querySelector('#cdft'); ft && (ft.onclick = () => { closeModal(); perfilModal(); });
+  });
+}
+
 /* ---------- carboidrato, proteína e gordura por refeição + refeição pré-treino ----------
    Proteína: alvo em g/kg por refeição conforme o objetivo (ptnRef: Schoenfeld & Aragon 2018; Jäger et al. ISSN 2017).
    Carboidrato e gordura: a meta diária da Periodização nutricional dividida pelo número de refeições do plano;
@@ -2622,7 +2831,7 @@ function portalEvol(v, p) {
   p.resp = p.resp || []; p.atv = p.atv || [];
   const temAv = p.avaliacoes.length, a = temAv ? lastAv(p) : null, prev = temAv ? p.avaliacoes[0] : null, age = ageAt(p.nasc, TODAY);
   const resps = p.resp.slice().sort((x, y) => (y.d || '').localeCompare(x.d || ''));
-  v.innerHTML = `<div class="top"><div><h1>Minha evolução</h1><p>${temAv ? `${p.avaliacoes.length} ${p.avaliacoes.length === 1 ? 'avaliação' : 'avaliações'} desde ${dBR(prev.data)} · ` : ''}tudo o que você registra no app aparece aqui</p></div><button class="pri" id="pepdf">Baixar PDF</button></div>
+  v.innerHTML = `<div class="top"><div><h1>Minha evolução</h1><p>${temAv ? `${p.avaliacoes.length} ${p.avaliacoes.length === 1 ? 'avaliação' : 'avaliações'} desde ${dBR(prev.data)} · ` : ''}tudo o que você registra no app aparece aqui</p></div><div class="row"><button class="pri" id="pecard">Meu card</button><button class="ghost" id="pepdf">Baixar PDF</button></div></div>
   ${temAv ? `<div class="grid g2" style="margin-bottom:16px"><div class="card kpi"><span>Estatura</span><div class="num">${f1(a.est)} cm</div><em class="up">${a.est - prev.est >= 0 ? '+' : ''}${f1(a.est - prev.est)} cm no acompanhamento</em></div><div class="card kpi"><span>Peso na avaliação</span><div class="num">${f1(a.peso)} kg</div><em>${a.peso - prev.peso >= 0 ? '+' : ''}${f1(a.peso - prev.peso)} kg no acompanhamento</em></div></div>
   <div class="card" style="margin-bottom:16px"><h3>${age < 19 ? 'Seu crescimento na curva da OMS' : 'Peso nas avaliações'}</h3><div class="fig" id="c1"></div>${age < 19 ? '<p class="note">A linha do meio é a média para a sua idade. Estar entre as linhas tracejadas é normal.</p>' : ''}</div>` : ''}
   <h2 class="pevh">Meu dia a dia</h2><div id="pemon"></div>
@@ -2639,6 +2848,7 @@ function portalEvol(v, p) {
   const meta = at.querySelector('#atmeta'); if (meta) meta.outerHTML = `<b>${f0(p.metaPassos || 8000)}</b>`;
   const h3 = at.querySelector('.exhead h3'); h3 && (h3.textContent = 'Passos e sono');
   const nt = at.querySelector('.exhead .note'); nt && (nt.innerHTML = 'Tem relógio ou pulseira? Exporte os dados do app dele (Apple Saúde pelo Health Auto Export, Google Fit, Samsung Health, Garmin Connect, Fitbit, Mi Fitness) em CSV e importe aqui. Sem relógio, use “Lançar dia”. Os dados chegam direto para o seu nutricionista.');
+  $('#pecard').onclick = () => cardModal(p);
   $('#pepdf').onclick = e => monPDF(p, e.currentTarget, {pac: true});
   v.querySelectorAll('[data-per2]').forEach(b => b.onclick = () => { const r = p.resp.find(x => x.id === b.dataset.per2); if (!r) return; modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${esc(FORMS[r.fid].nome)}</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note">Respondido em ${dBR(r.d)}${r.score != null ? ` · índice <span class="pill ${scoreCls(r.score)}">${r.score}/100</span>` : ''}</p>${respHTML(p, r)}`); });
 }
@@ -3378,6 +3588,7 @@ const dfmt = v => { const d = new Date(v); return d.getDate() + '/' + (d.getMont
 
 /* ---------- ícones ---------- */
 const IC = {
+  peneiras: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.2 2.6 1.9-1 3.1h-3.2l-1-3.1zM5.3 8.6l2.3.7 1 3.1-1.9 2.6-2.3-.2a7.8 7.8 0 0 1-.2-4.6zm13.4 0 1.1 1.6a7.8 7.8 0 0 1-.2 4.6l-2.3.2-1.9-2.6 1-3.1zM10.4 14h3.2l1.6 2.3-.9 2.6a7.9 7.9 0 0 1-4.6 0l-.9-2.6z" fill="currentColor"/>',
   metas: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   painel: '<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z" fill="currentColor"/>',
   crm: '<path d="M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v6h-4z" fill="currentColor"/>',
@@ -3411,11 +3622,12 @@ window.addEventListener('hashchange', () => render());
 
 function viewbar() {
   const pf = window.BFR.perfil || {};
-  return `<div class="viewbar"><span class="note">${esc(pf.nome || '')}${SES.role === 'resp' ? ' · responsável' : ''}</span><span style="flex:1"></span>${SES.role === 'nutri' ? '<button class="sm ghost" id="bfbkp" title="Baixa uma cópia de todos os dados">Backup</button>' : ''}<button class="sm ghost" id="bfsenha">Trocar senha</button><button class="sm ghost" id="bfsair">Sair</button></div>`;
+  return `<div class="viewbar">${perfilBtn()}<span class="note">${esc(pf.nome || '')}${SES.role === 'resp' ? ' · responsável' : ''}</span><span style="flex:1"></span>${SES.role === 'nutri' ? '<button class="sm ghost" id="bfbkp" title="Baixa uma cópia de todos os dados">Backup</button>' : ''}<button class="sm ghost" id="bfsenha">Trocar senha</button><button class="sm ghost" id="bfsair">Sair</button></div>`;
 }
 function bindViewbar() {
   $('#bfsair').onclick = () => window.BFR.sair();
   $('#bfsenha').onclick = () => window.BFR.trocarSenha();
+  $('#bfperfil') && ($('#bfperfil').onclick = perfilModal);
   $('#bfbkp') && ($('#bfbkp').onclick = () => window.BFR.backup());
 }
 let LASTH = null;
@@ -3441,6 +3653,7 @@ function render() {
   else if (h === 'alimentos') alimentos(v);
   else if (h === 'feed') feedNutri(v);
   else if (h === 'financeiro') financeiro(v);
+  else if (h === 'peneiras') peneirasNutri(v);
   else if (h.startsWith('p-')) { const [, pid, tab] = h.split('-'); paciente(v, pid, tab || 'resumo'); }
   else painel(v);
   if (keep) { scrollTo(0, y); const ps = $('#pside'); ps && (ps.scrollTop = psY); if (fk) { const el = $('#root ' + fk); el && el.focus({preventScroll: true}); } } else window.scrollTo(0, 0);
@@ -3448,7 +3661,7 @@ function render() {
 
 /* ---------- casca do nutricionista ---------- */
 function shellNutri(h) {
-  const nav = [['painel', 'Painel'], ['feed', 'Diário'], ['crm', 'CRM'], ['agenda', 'Agenda'], ['pacientes', 'Pacientes'], ['alimentos', 'Alimentos'], ['fin', 'Financeiro']];
+  const nav = [['painel', 'Painel'], ['feed', 'Diário'], ['crm', 'CRM'], ['agenda', 'Agenda'], ['pacientes', 'Pacientes'], ['alimentos', 'Alimentos'], ['fin', 'Financeiro'], ['peneiras', 'Peneiras']];
   const cur = h.startsWith('p-') ? 'pacientes' : h === 'financeiro' ? 'fin' : h;
   return `<div class="app ${h.startsWith('p-') ? 'compact' : ''}"><nav class="rail" aria-label="Menu"><div class="brand">${ball}<div><small>${esc(DB.nutri.crn)}<br>${esc(DB.nutri.cref || 'CREF 50437-G/RJ')}</small></div></div>
   ${nav.map(([k, n]) => `<a href="#${k === 'fin' ? 'financeiro' : k}" title="${n}" class="${cur === k ? 'on' : ''}">${ic(k)}<span class="lbl">${n}</span><span class="s">${n}</span></a>`).join('')}
@@ -3493,7 +3706,7 @@ function painel(v) {
    <div class="card kpi"><span>Leads em aberto</span><div class="num">${leadsAbertos.length}</div><em>${DB.leads.filter(l => l.etapa === 1).length} chamadas marcadas</em></div>
    <div class="card kpi"><span>Conversão de leads</span><div class="num">${f0(conv)}%</div><em>${fechados} fechados · ${perdidos} perdidos</em></div>
    <div class="card kpi"><span>Recebido no mês</span><div class="num">${money(receb)}</div><em class="${pend ? 'warn' : ''}">${pend ? money(pend) + ' pendente' : money(recebidoEm(dAdd(0).slice(0, 4))) + ' no ano'}</em></div></div>
-  <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>Alertas</h3>${alp.length ? `<div class="list">${alp.map(([p, as]) => `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc(p.nome[0])}</div><div style="flex:0 0 190px"><b>${esc(p.nome)}</b><div class="note">${p.atleta ? esc(catBase(p)) + ' · ' + esc(p.posicao) : esc(p.modalidade)}</div></div><div class="row" style="flex:1;justify-content:flex-end">${as.map(([c, t]) => alPill(p, c, t)).join('')}</div></a>`).join('')}</div>` : '<div class="empty">Nenhum alerta. Tudo em dia.</div>'}</div>
+  <div class="grid g3"><div class="card" style="grid-column:span 2"><h3>Alertas</h3>${alp.length ? `<div class="list">${alp.map(([p, as]) => `<a class="item" href="#p-${p.id}-resumo">${avHTML(p.nome, p.foto)}<div style="flex:0 0 190px"><b>${esc(p.nome)}</b><div class="note">${p.atleta ? esc(catBase(p)) + ' · ' + esc(p.posicao) : esc(p.modalidade)}</div></div><div class="row" style="flex:1;justify-content:flex-end">${as.map(([c, t]) => alPill(p, c, t)).join('')}</div></a>`).join('')}</div>` : '<div class="empty">Nenhum alerta. Tudo em dia.</div>'}</div>
   <div class="card"><h3>Hoje e próximos dias</h3><div class="list">${semana.sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h)).map(a => `<a class="item" href="${a.pid ? '#p-' + a.pid + '-resumo' : '#agenda'}"><div style="width:56px"><b class="num" style="font-size:16px">${esc(a.h)}</b><div class="note">${a.d === dAdd(0) ? 'Hoje' : wd(a.d)}</div></div><div><b>${esc(a.quem)}</b><div class="note">${esc(a.tipo)}${a.online ? ' · online' : ''}</div></div></a>`).join('')}</div></div></div>`;
   $('#nl').onclick = () => leadForm(); $('#np').onclick = () => pacienteForm();
 }
@@ -3563,7 +3776,7 @@ function pacientes(v) {
     const q = norm($('#q').value), fl = $('#fl').value;
     const ls = DB.pacientes.filter(p => (!q || norm([p.nome, p.clube, p.posicao, p.modalidade, p.email, ...(p.tags || [])].filter(Boolean).join(' ')).includes(q)) && (!fl || (fl === 'a') === !!p.atleta));
     $('#pl').innerHTML = ls.map(p => { try { const a = lastAv(p), age = p.nasc ? ageAt(p.nasc, TODAY) : null; let al = []; try { al = alertas(p) || []; } catch (e) {} const sub = [age != null && !isNaN(age) ? Math.floor(age) + ' anos' : '', p.atleta ? [(() => { try { return catBase(p); } catch (e) { return ''; } })(), p.posicao, p.clube].filter(Boolean).join(' · ') : (p.modalidade || '')].filter(Boolean).join(' · ');
-      return `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc((p.nome || '?')[0])}</div><div style="flex:1"><b>${esc(p.nome || 'Sem nome')}</b><div class="note">${esc(sub)}</div></div><div class="row">${(p.tags || []).map(t => `<span class="pill">${esc(t)}</span>`).join('')}${al.length ? `<span class="pill ${al[0][0]}">${al.length} alerta${al.length > 1 ? 's' : ''}</span>` : ''}<span class="note">${a?.data ? 'última avaliação ' + dBR(a.data) : 'sem avaliação ainda'}</span></div></a>`; } catch (e) { console.warn('lista', p.id, e); return `<a class="item" href="#p-${p.id}-resumo"><div class="av">${esc((p.nome || '?')[0])}</div><div style="flex:1"><b>${esc(p.nome || 'Sem nome')}</b></div></a>`; } }).join('') || '<div class="empty">Nenhum paciente encontrado.</div>';
+      return `<a class="item" href="#p-${p.id}-resumo">${avHTML(p.nome, p.foto)}<div style="flex:1"><b>${esc(p.nome || 'Sem nome')}</b><div class="note">${esc(sub)}</div></div><div class="row">${(p.tags || []).map(t => `<span class="pill">${esc(t)}</span>`).join('')}${al.length ? `<span class="pill ${al[0][0]}">${al.length} alerta${al.length > 1 ? 's' : ''}</span>` : ''}<span class="note">${a?.data ? 'última avaliação ' + dBR(a.data) : 'sem avaliação ainda'}</span></div></a>`; } catch (e) { console.warn('lista', p.id, e); return `<a class="item" href="#p-${p.id}-resumo">${avHTML(p.nome, p.foto)}<div style="flex:1"><b>${esc(p.nome || 'Sem nome')}</b></div></a>`; } }).join('') || '<div class="empty">Nenhum paciente encontrado.</div>';
   };
   $('#q').oninput = draw; $('#fl').onchange = draw; $('#np').onclick = () => pacienteForm(); $('#pmassa').onclick = () => envioMassa(); $('#pdep').onclick = () => depoModal(); draw();
 }
@@ -3580,7 +3793,7 @@ function paciente(v, pid, tab) {
   const cur = groups.flatMap(g => g[1]).find(x => x[0] === tab) || ['resumo', 'Resumo'];
   const meta = p.atleta ? [catBase(p), p.posicao].filter(Boolean).map(esc).join(' · ') : esc(perfilResumo(p));
   v.innerHTML = `<div class="pwrap"><aside class="pside" id="pside">
-  <div class="pcard"><div class="av" style="width:48px;height:48px;font-size:18px">${esc(p.nome[0])}</div><div style="min-width:0"><b>${esc(p.nome)}</b><div class="note">${Math.floor(age)} anos · ${meta}</div>${p.atleta && p.clube ? `<div class="note">${esc(p.clube)}</div>` : ''}</div></div>
+  <div class="pcard">${avHTML(p.nome, p.foto, 'width:48px;height:48px;font-size:18px')}<div style="min-width:0"><b>${esc(p.nome)}</b><div class="note">${Math.floor(age)} anos · ${meta}</div>${p.bio ? `<div class="note pbio">“${esc(p.bio)}”</div>` : ''}${p.atleta && p.clube ? `<div class="note">${esc(p.clube)}</div>` : ''}</div></div>
   <div class="pquick"><a class="sm qbtn" href="#p-${p.id}-diario">Enviar aviso</a><a class="sm qbtn" href="#p-${p.id}-avaliacoes">Avaliar</a><button type="button" class="sm qbtn" data-pedit="${p.id}">Editar dados</button></div>
   <nav aria-label="Seções do paciente">${groups.map(([g, it]) => `<div class="pgrp"><span>${g}</span>${it.map(([k, n]) => `<a href="#p-${p.id}-${k}" class="${tab === k ? 'on' : ''}">${n}${cnt[k] ? `<em>${cnt[k]}</em>` : ''}</a>`).join('')}</div>`).join('')}</nav>
   <a href="#pacientes" class="note pback">← Todos os pacientes</a></aside>
@@ -4886,11 +5099,11 @@ const PLANOLBL = {seguiu: ['Seguiu o plano', 'g'], trocou: ['Trocou algo', 'o'],
 const quando = d => d === dAdd(0) ? 'Hoje' : d === dAdd(-1) ? 'Ontem' : dBR(d).slice(0, 5);
 function post(f, p, viewer) {
   const pl = f.tipo === 'diario' ? ['Diário', ''] : (PLANOLBL[f.plano] || PLANOLBL.seguiu), nome = viewer === 'pac' ? 'Você' : p.nome;
-  return `<article class="post" data-post="${f.id}" data-pid="${p.id}"><header><div class="av">${esc(p.nome[0])}</div><div style="flex:1"><b>${viewer === 'nutri' ? `<a href="#p-${p.id}-diario">${esc(nome)}</a>` : esc(nome)}</b><div class="note">${f.tipo === 'diario' ? 'Diário' : esc(f.refeicao)} · ${quando(f.d)} às ${esc(f.hora)}</div></div><span class="pill ${pl[1]}">${pl[0]}</span></header>
+  return `<article class="post" data-post="${f.id}" data-pid="${p.id}"><header>${avHTML(p.nome, p.foto)}<div style="flex:1"><b>${viewer === 'nutri' ? `<a href="#p-${p.id}-diario">${esc(nome)}</a>` : esc(nome)}</b><div class="note">${f.tipo === 'diario' ? 'Diário' : esc(f.refeicao)} · ${quando(f.d)} às ${esc(f.hora)}</div></div><span class="pill ${pl[1]}">${pl[0]}</span></header>
   <div class="pimg"><img src="${esc(f.img)}" alt="Foto: ${esc(f.refeicao)}" loading="lazy">${f.curtida ? `<span class="liked">${ic('heart')}<span>Diogo curtiu</span></span>` : ''}</div>
   <div class="pbody"><div class="acts">${viewer === 'nutri' ? `<button class="ib ${f.curtida ? 'on' : ''}" data-like aria-label="Curtir">${ic(f.curtida ? 'heart' : 'heartO')}</button>` : `<span class="ib ${f.curtida ? 'on' : ''}" aria-hidden="true">${ic(f.curtida ? 'heart' : 'heartO')}</span>`}<button class="ib" data-focus aria-label="Comentar">${ic('chat')}</button><span class="note">${f.comentarios.length} comentário${f.comentarios.length === 1 ? '' : 's'}</span>${f.tipo === 'diario' ? '' : `<span class="note" style="margin-left:auto">fome antes: ${f.fome || '–'}/5</span>`}</div>
   ${f.nota ? `<p class="cap"><b>${esc(viewer === 'pac' ? 'Você' : p.nome.split(' ')[0])}</b> ${esc(f.nota)}</p>` : ''}
-  ${viewer === 'nutri' ? fotoIAHTML(f, p) : ''}<div class="thread">${f.comentarios.map(c => `<p class="${c.a}"><b>${c.a === 'nutri' ? 'Diogo' : esc(viewer === 'pac' ? 'Você' : p.nome.split(' ')[0])}</b> ${esc(c.t)}</p>`).join('')}</div>
+  ${viewer === 'pac' ? `<button type="button" class="lnk" data-edcap style="padding:0;font-size:13px">${f.nota ? 'Editar texto' : 'Escrever sobre esta refeição'}</button>` : ''}${viewer === 'nutri' ? fotoIAHTML(f, p) : ''}<div class="thread">${f.comentarios.map(c => `<p class="${c.a}">${c.a === 'nutri' && DB.nutri?.foto ? `<img class="avmini" src="${esc(DB.nutri.foto)}" alt="">` : ''}<b>${c.a === 'nutri' ? 'Diogo' : esc(viewer === 'pac' ? 'Você' : p.nome.split(' ')[0])}</b> ${esc(c.t)}</p>`).join('')}</div>
   <form class="cbox" data-cf><input placeholder="${viewer === 'nutri' ? 'Responder ' + esc(p.nome.split(' ')[0]) + '…' : 'Responder o Diogo…'}" aria-label="Comentário" required>${viewer === 'nutri' ? '<button type="button" class="sm chip" data-q="Ótimo prato, continue assim!">Ótimo</button><button type="button" class="sm chip" data-q="Faltou a salada, coloque na próxima.">Faltou salada</button><button type="button" class="sm chip" data-q="Porção de carboidrato baixa para dia de treino. Aumente um pouco.">Mais carbo</button>' : ''}<button class="sm pri">Enviar</button></form></div></article>`;
 }
 function bindFeed(root, viewer, after) {
@@ -4942,7 +5155,7 @@ function feedNutri(v) {
   v.innerHTML = `<div class="top"><div><h1>Diário</h1><p>Refeições e registros de todos os pacientes. Toque numa foto para curtir e responder.</p></div>${viewToggle()}</div>
   <div class="feedwrap wide"><div><div class="row seg" style="margin-bottom:14px"><button class="${fil === 'pend' ? 'on' : ''}" data-f="pend">Para responder (${pend.length})</button><button class="${fil === 'all' ? 'on' : ''}" data-f="all">Todos (${all.length})</button></div>
   ${board(lst, 'nutri', 'Tudo respondido. Novos registros aparecem aqui.')}</div>
-  <aside class="card sticky side"><h3>Quem está registrando</h3>${DB.pacientes.map(p => { const c = (p.fotos || []).filter(f => f.d >= dAdd(-6)).length; return `<a class="srow" href="#p-${p.id}-diario"><div class="av">${esc(p.nome[0])}</div><div style="flex:1"><b>${esc(p.nome.split(' ')[0])} ${esc(p.nome.split(' ').slice(-1)[0])}</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, c / 21 * 100)}%"></i></div></div><span class="note">${c} na semana</span></a>`; }).join('')}</aside></div>`;
+  <aside class="card sticky side"><h3>Quem está registrando</h3>${DB.pacientes.map(p => { const c = (p.fotos || []).filter(f => f.d >= dAdd(-6)).length; return `<a class="srow" href="#p-${p.id}-diario">${avHTML(p.nome, p.foto)}<div style="flex:1"><b>${esc(p.nome.split(' ')[0])} ${esc(p.nome.split(' ').slice(-1)[0])}</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, c / 21 * 100)}%"></i></div></div><span class="note">${c} na semana</span></a>`; }).join('')}</aside></div>`;
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FEEDF = b.dataset.f; render(); });
   bindBoard(v, 'nutri');
 }
@@ -5466,6 +5679,7 @@ function portal(h) {
   if (h.slice(7) === 'treino') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalTreino(v, p); return; }
   if (h.slice(7) === 'acao') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalAcao(v, p); return; }
   if (h.slice(7) === 'recibos') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalRecibos(v, p); return; }
+  if (h.slice(7) === 'peneiras') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalPeneiras(v, p); return; }
   if (h.slice(7) === 'metas') { const p = getP(SES.pid), v = $('#view'); if (!p) { v.innerHTML = '<div class="empty">Acesso negado.</div>'; return; } portalMetas(v, p); return; }
   portal0(h);
   const p = getP(SES.pid), tab = h.slice(7); if (!p || !['hoje', 'plano'].includes(tab)) return;
@@ -5477,6 +5691,7 @@ function portal(h) {
   if (tab === 'hoje' && window.BFR) b += '<div id="bfpush"></div>';
   if (tab === 'hoje') b = consultaCard(p) + b;
   if (tab === 'hoje') { const nr = (p.fin || []).filter(f => f.pago && f.recibo).length; if (nr) b += `<a class="card acaolink" href="#portal-recibos"><span><b>Meus recibos</b><span class="note">${nr} recibo${nr > 1 ? 's' : ''} para baixar em PDF.</span></span><span class="pill b">Abrir</span></a>`; }
+  if (tab === 'hoje') b += peneiraBanner(p);
   if (tab === 'hoje') { const vg = (p.viagens || []).find(x => x.lib && (x.volta || x.ida) >= dAdd(0) && diasEntre(dAdd(0), x.ida) <= 14); if (vg) b += `<a class="card acaolink" href="#portal-viagem"><span><b>${esc(vg.nome)}</b><span class="note">Viagem em ${dBR(vg.ida).slice(0, 5)}: veja o que levar e o que comer em cada horário.</span></span><span class="pill b">Abrir</span></a>`;
     if (p.sexo === 'F' && ageAt(p.nasc, TODAY) >= 9) b += `<div class="card acaolink"><span><b>Ciclo menstrual</b><span class="note">Menstruou? Registre o primeiro dia. Só o nutricionista vê.</span></span><button class="sm" id="pcic">Registrar</button></div>`; }
   if (tab === 'hoje' && k.ok && (p.fichas || []).some(f => f.lib && f.itens.length)) { const hj = (p.fichas || []).filter(f => f.lib && f.dias.includes(TODAY.getDay())); b += `<a class="card acaolink" href="#portal-treino"><span><b>Meu treino</b><span class="note">${hj.length ? 'Hoje: ' + hj.map(f => esc(f.nome)).join(' e ') : 'Suas fichas de academia e funcional, com vídeos.'}</span></span><span class="pill b">Abrir</span></a>`; }
@@ -5602,11 +5817,11 @@ function portal0(h) {
       <div class="onlymeal"><span class="note">Refeição</span><div class="row" style="margin-top:6px" id="rf">${[...(pl?.refeicoes || []).map(m => m.nome), 'Fora do plano'].map(n => `<button type="button" class="chipb ${n === st.ref ? 'on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
       <div class="onlymeal"><span class="note">Como foi?</span><div class="row seg" style="margin-top:6px" id="pl">${Object.entries(PLANOLBL).map(([k, x]) => `<button type="button" class="${k === st.plano ? 'on' : ''}" data-v="${k}">${x[0]}</button>`).join('')}</div></div>
       <div class="onlymeal"><span class="note">Fome antes de comer</span><div class="scale" id="fm" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:6px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === 3 ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div><div class="row note" style="justify-content:space-between"><span>sem fome</span><span>muita fome</span></div></div>
-      <label><span id="lgl">Legenda (opcional)</span><input id="fn" placeholder="Comeu tudo? Trocou algo?"></label><button class="pri">Publicar</button><p class="err" id="fe"></p></form>`, m => {
+      <label><span id="lgl">Escreva sobre a refeição (opcional)</span><textarea id="fn" rows="3" maxlength="600" placeholder="Como foi? Comeu tudo, trocou algo, estava com pressa…"></textarea></label><button class="pri">Publicar</button><p class="err" id="fe"></p></form>`, m => {
         let img = null;
         const pick = (id, key, num, cb) => m.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { m.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); st[key] = num ? +b.dataset.v : b.dataset.v; cb && cb(); });
         pick('rf', 'ref'); pick('pl', 'plano'); pick('fm', 'fome', 1);
-        pick('tp', 'tipo', 0, () => { const d = st.tipo === 'diario'; m.querySelectorAll('.onlymeal').forEach(x => x.hidden = d); m.querySelector('#lgl').textContent = d ? 'O que você quer contar?' : 'Legenda (opcional)'; m.querySelector('#fn').placeholder = d ? 'Ex.: compras da semana, treino, marmitas prontas' : 'Comeu tudo? Trocou algo?'; const h = m.querySelector('#dph'); h && (h.textContent = d ? 'compras, marmitas, treino, garrafa de água…' : 'antes de começar a comer'); });
+        pick('tp', 'tipo', 0, () => { const d = st.tipo === 'diario'; m.querySelectorAll('.onlymeal').forEach(x => x.hidden = d); m.querySelector('#lgl').textContent = d ? 'O que você quer contar?' : 'Escreva sobre a refeição (opcional)'; m.querySelector('#fn').placeholder = d ? 'Ex.: compras da semana, treino, marmitas prontas' : 'Como foi? Comeu tudo, trocou algo, estava com pressa…'; const h = m.querySelector('#dph'); h && (h.textContent = d ? 'compras, marmitas, treino, garrafa de água…' : 'antes de começar a comer'); });
         m.querySelector('#fi').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { img = await readImg(fl); m.querySelector('#dp').innerHTML = `<img src="${img}" alt="Prévia">`; } catch (er) { m.querySelector('#fe').textContent = 'Não consegui abrir essa imagem. Tente outra foto.'; } };
         m.querySelector('#ff').onsubmit = e => { e.preventDefault(); if (!img) { m.querySelector('#fe').textContent = 'Escolha uma foto primeiro.'; return; } const n = new Date(), d = st.tipo === 'diario'; p.fotos.push({id: uid(), tipo: st.tipo, d: dAdd(0), hora: `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`, refeicao: d ? 'Diário' : st.ref, img, nota: m.querySelector('#fn').value, plano: d ? '' : st.plano, fome: d ? 0 : st.fome, curtida: false, comentarios: [], lida: true}); if (!save()) { p.fotos.pop(); m.querySelector('#fe').textContent = 'O navegador ficou sem espaço para fotos (limite do protótipo).'; return; } closeModal(); render(); };
       });
