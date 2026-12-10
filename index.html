@@ -504,6 +504,9 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .chips .lnk2{border-style:dashed}
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
+.itsubs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 8px 28px;margin-top:-4px}.subchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft,#eef3ff);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}.subchip button{border:0;background:none;padding:0 6px;font-size:14px;color:var(--mute);cursor:pointer}
+.psubs{margin-top:2px}
+.viewbar{flex-wrap:nowrap}@media (max-width:640px){.viewbar>.note{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}.viewbar #bfedp{margin-left:4px!important;white-space:nowrap}.viewbar .sm{padding:6px 9px;font-size:12.5px;white-space:nowrap}}
 .av.avf{padding:0;overflow:hidden;background:#e2e8f0}.av.avf img{width:100%;height:100%;object-fit:cover;display:block}
 .avbtn{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;margin-right:8px;display:inline-flex}.avbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .avmini{width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:6px}
@@ -515,7 +518,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .pnbody{display:grid;gap:3px;min-width:0}.pnbody>b{font-size:16px}.pntags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .pnfil{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.pnfil input{flex:1;min-width:180px}.pnfil select{width:auto}
 .pndet{display:grid;gap:10px;margin-top:8px}.pnsec{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pnsec>span{display:block;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.04em;margin-bottom:4px}
-.cdprev{display:grid;place-items:center;background:#0b1633;border-radius:14px;padding:10px;min-height:200px}.cdprev img{max-width:100%;max-height:62vh;border-radius:10px}
+.cdprev{display:grid;place-items:center;background:#eef3ff;border-radius:14px;padding:10px;min-height:200px}.cdprev img{max-width:100%;max-height:62vh;border-radius:10px}
 .cdat{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}.cdat b{font-size:15px}
 .pill.pret{background:#fff1d6;color:#9a5b00;font-weight:600}
 .card.precard{border:2px solid #f5a524;background:linear-gradient(#fffaf0,#fff)}
@@ -683,7 +686,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796869626"><script src="real.js?v=1796869626" defer></script>
+<meta name="bf-versao" content="1796917860"><script src="real.js?v=1796917860" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2063,12 +2066,13 @@ const qtdC = x => { const liq = /leite|suco|bebida|iogurte|agua|água/i.test(x.f
 const nomeC = n => n.split(',')[0].trim();
 function comprasModal(p) { const S = acaoSemana(p), L = listaCompras(p, S), ck = new Set();
   modal(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Lista de compras da semana</h3><button class="ghost" data-x aria-label="Fechar">×</button></div><p class="note">Soma dos cardápios de ${dBR(S.w).slice(0, 5)} a ${dBR(addD(S.w, 6)).slice(0, 5)}, conforme o tipo de cada dia. Quantidades arredondadas para cima.</p>
-  ${L.length ? L.map(([c, l]) => `<h4 class="mgh">${esc(c)}</h4><div class="lclist">${l.map(x => `<label class="chk pedi"><input type="checkbox"><span>${esc(nomeC(x.f.n))} <span class="note">${esc(x.f.n.includes(',') ? x.f.n.split(',').slice(1).join(',').trim() : '')}</span></span><b>${qtdC(x)}</b></label>`).join('')}</div>`).join('') : '<p class="note">Os cardápios da semana ainda não têm alimentos.</p>'}
+  ${L.length ? L.map(([c, l]) => `<h4 class="mgh">${esc(c)}</h4><div class="lclist">${l.map(x => `<label class="chk pedi"><input type="checkbox"><span>${esc(nomeC(x.f.n))} <span class="note">${esc(x.f.n.includes(',') ? x.f.n.split(',').slice(1).join(',').trim() : '')}</span></span><b>${qtdC(x)}</b></label>`).join('')}</div>`).join('') : '<p class="note">Os cardápios da semana ainda não têm alimentos.</p>'}${(() => { const Ls = comprasSubs(S); return Ls.length ? `<h4 class="mgh" style="margin-top:16px">Substitutos (se for trocar)</h4><p class="note">Quantidade se usar o substituto todas as vezes.</p>${Ls.map(([c, l]) => `<h4 class="mgh">${esc(c)}</h4><div class="lclist">${l.map(x => `<label class="chk pedi"><input type="checkbox"><span>${esc(nomeA(x.f))}</span><b>${qtdC(x)}</b></label>`).join('')}</div>`).join('')}` : ''; })()}
   <div class="row pedfoot"><span class="note">${L.reduce((s, [, l]) => s + l.length, 0)} itens</span><button class="pri" id="lcpdf" ${L.length ? '' : 'disabled'}>Gerar PDF</button></div>`, m => { m.querySelector('.card').classList.add('pedcard'); const b = m.querySelector('#lcpdf'); b && (b.onclick = () => comprasPDF(p, S, L, b)); }); }
 async function comprasPDF(p, S, L, btn) { const old = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…'; const say = m => { btn.textContent = m; setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 2500); };
   const k = pdfNovo('a4'); if (!k) { say('PDF não carregou'); return; } pdfTopo(k); pdfTitulo(k, 'Lista de compras', `Semana de ${dBR(S.w)} a ${dBR(addD(S.w, 6))}`); pdfPaciente(k, p);
   const d = k.doc, tw = k.W - 2 * k.X, cw = tw / 2; let col = 0, y0 = k.y, yL = k.y, yR = k.y;
-  L.forEach(([c, l]) => { const h = 7 + l.length * 5.4; let left = yL <= yR, y = left ? yL : yR; if (y + h > k.H - 18) { d.addPage(); pdfTopo(k, true); yL = yR = y = k.y; left = true; } const x = left ? k.X : k.X + cw + 4;
+  const blocos = [...L, ...comprasSubs(S).map(([c, l]) => ['Substituto: ' + c, l])];
+  blocos.forEach(([c, l]) => { const h = 7 + l.length * 5.4; let left = yL <= yR, y = left ? yL : yR; if (y + h > k.H - 18) { d.addPage(); pdfTopo(k, true); yL = yR = y = k.y; left = true; } const x = left ? k.X : k.X + cw + 4;
     k.font(9.5, 'bold', PC.bl); k.t(c, x, y + 3); l.forEach((it, i) => { const yy = y + 9 + i * 5.4; d.setDrawColor(...PC.mu); d.setLineWidth(.25); d.rect(x, yy - 3, 3, 3); k.font(8.6, 'normal'); k.t(k.wrap(nomeC(it.f.n), cw - 46)[0], x + 5, yy - .3); k.font(8.2, 'bold', PC.mu); k.t(qtdC(it).replace(/ \(.*\)/, ''), x + cw - 6, yy - .3, {align: 'right'}); });
     if (left) yL = y + h + 4; else yR = y + h + 4; });
   k.y = Math.max(yL, yR); pdfPar(k, 'Quantidades somadas dos cardápios da semana. Ajuste ao que você já tem em casa.', 7.4, PC.mu);
@@ -2590,15 +2594,108 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- substitutos equivalentes por alimento + lista de compras ----------
+   Cada item do plano pode ter it.subs = [{fid, mi, q}]. A equivalência iguala o macronutriente principal
+   do alimento (carboidrato, proteína ou gordura) dentro da mesma família de alimentos. */
+const SUBF = [
+  ['pao', /^(Pão|Torrada|Bisnaguinha|Wrap|Tapioca|Cuscuz, de milho|Cuscuz de milho|Flocão|Biscoito de arroz|Biscoito água e sal|Biscoito, salgado, cream cracker|Biscoito de milho|Beiju|Crepioca)/i],
+  ['amido', /^(Arroz|Macarrão|Batata|Mandioca|Inhame|Cará|Mandioquinha|Cuscuz marroquino|Quinoa cozida|Polenta|Purê|Nhoque|Milho verde|Milho, verde)/i],
+  ['cereal', /^(Aveia|Farelo de aveia|Farinha de aveia|Granola|Quinoa em flocos|Cereais, milho, flocos|Cereal matinal|Flocos)/i],
+];
+const NAOSUB = /recheado|chocolate|wafer|bolo|frit[oa]|lasanha|pastel|pizza|refogad|com ovos|instantâneo|glúten|com sal|em calda|cristalizad|com manteiga|com margarina|ao alho|à milanesa|empanad/i;
+const COMUM = /^(Pão (francês|de forma)|Pão, trigo, (francês|forma)|Tapioca|Cuscuz|Biscoito de arroz|Torrada|Bisnaguinha|Wrap|Arroz,? (tipo 1|branco|integral)|Macarrão,? trigo|Batata,? (doce|inglesa)|Batata doce|Mandioca|Inhame|Aveia|Granola|Banana|Maçã|Mamão|Laranja|Pera|Uva|Abacaxi|Melancia|Manga|Morango|Kiwi|Frango|Ovo|Carne, bovina, patinho|Patinho|Tilápia|Atum|Sardinha|Iogurte|Leite|Queijo, minas|Queijo minas|Requeijão|Feijão,? (carioca|preto)|Lentilha|Grão-de-bico|Peito de peru|Pasta de amendoim|Azeite|Castanha|Amendoim|Mel|Geleia|Uva-passa|Tâmara)/i;
+function famAlim(f) {
+  const n = f.n || '', c = f.c || '';
+  if (/Frutas/.test(c)) return /passa|seca|seco|desidratad|chips/i.test(n) ? 'fruta-seca' : 'fruta';
+  for (const [k, rx] of SUBF) if (rx.test(n) || rx.test(f.d || '')) return k;
+  if (/Cereais/.test(c)) return 'c:cereais';
+  if (/Carnes|Pescados|Ovos/.test(c) || /Peito de peru|Atum|Sardinha/.test(n)) return 'proteina';
+  if (/Leite e derivados/.test(c)) return /Queijo|Requeijão|cottage/i.test(n) ? 'queijo' : 'leite';
+  if (/Leguminosas/.test(c)) return 'leguminosa';
+  if (/Óleos|gorduras/.test(c) || /Pasta de amendoim/i.test(n)) return 'gordura';
+  if (/Nozes/.test(c)) return 'castanha';
+  if (/açucarados/.test(c)) return 'doce';
+  return 'c:' + c;
+}
+function macroChave(f) { const k = {cho: f.cho * 4, p: f.p * 4, l: f.l * 9}; return Object.entries(k).sort((a, b) => b[1] - a[1])[0][0]; }
+function qtdEquiv(x, g) {
+  // escolhe a medida caseira que dá um número "redondo" e prático
+  const ms = x.m.map((mm, i) => ({mm, i})).filter(o => o.mm[1] !== 1 && o.mm[0] !== AV);
+  let best = null;
+  ms.forEach(o => { const q = Math.max(.5, Math.round(g / o.mm[1] * 2) / 2), err = Math.abs(q * o.mm[1] - g) / g, pen = err + .06 * Math.max(0, q - 3) + (q > 8 ? .5 : 0) + (q < 1 ? .1 : 0) - (/^Unidade|^Fatia/i.test(o.mm[0]) ? .04 : 0) + (/^Metade|^Meia/i.test(o.mm[0]) ? .25 : 0); if (!best || pen < best.pen) best = {mi: o.i, q, pen}; });
+  if (best && best.pen < .35) return {mi: best.mi, q: best.q};
+  const gi = x.m.findIndex(mm => mm[1] === 1); return {mi: gi >= 0 ? gi : 0, q: Math.round(g)};
+}
+function candSubs(it, n = 8) {
+  const c = itemCalc(it); if (!c || ehAV(c)) return [];
+  const f = c.f, key = macroChave(f), fam = famAlim(f), alvo = c[key === 'cho' ? 'cho' : key === 'p' ? 'p' : 'l'], cru = /\bcru|crua\b/.test(f.n);
+  if (!alvo) return [];
+  const vistos = new Set(), out = [];
+  const igual = x => Math.abs(x.kcal - f.kcal) < 1 && Math.abs(x[key] - f[key]) < .2;
+  FOODS.filter(x => x.id !== f.id && !cruOculto(x) && famAlim(x) === fam && macroChave(x) === key && x[key] > 0 && /\bcru|crua\b/.test(x.n) === cru && !/^Salada/.test(x.n) && !NAOSUB.test(x.n) && !igual(x))
+    .map(x => { const g = alvo / x[key] * 100, e = qtdEquiv(x, g), gg = e.q * x.m[e.mi][1], kcal = x.kcal * gg / 100; return {x, ...e, g: gg, kcal, has: x.m.length > 1, dk: Math.abs(kcal - c.kcal) / Math.max(1, c.kcal)}; })
+    .filter(s => s.g <= 600 && s.dk < .6)
+    .sort((a, b) => (b.has - a.has) || (COMUM.test(b.x.n) - COMUM.test(a.x.n)) || a.dk - b.dk)
+    .forEach(s => { const k = norm(nomeA(s.x)).split(' ').slice(0, 2).join(' '); if (vistos.has(k) || out.length >= n) return; vistos.add(k); out.push(s); });
+  return out;
+}
+const plW = w => /ão$/.test(w) ? w.replace(/ão$/, 'ões') : /[rz]$/.test(w) ? w + 'es' : /l$/.test(w) ? w.replace(/l$/, 'is') : /[aeiouáéíóú]$/.test(w) ? w + 's' : w;
+function medPl(med, q) { if (q <= 1) return med; const ws = med.split(' '); return ws.map((w, i) => i === 0 || /^(média|médio|pequena|pequeno|grande|cheia|cheio|rasa|raso|fina|grossa)$/.test(w) ? plW(w) : w).join(' '); }
+const minus = s => s && !/^[A-Z]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+function subTxt(s) { const x = FOODMAP[s.fid]; if (!x) return ''; const mm = x.m[s.mi] || x.m[0], q = s.q % 1 ? String(s.q).replace('.', ',') : s.q; return mm[1] === 1 ? `${f0(s.q)} g de ${minus(nmP(x))}` : `${q} ${medPl(mm[0].toLowerCase(), s.q)} de ${minus(nmP(x))}`; }
+function subsLinha(it, ii) {
+  const L = (it.subs || []).filter(s => FOODMAP[s.fid]); if (!L.length) return '';
+  return `<div class="itsubs" data-its="${ii}"><span class="note">ou</span>${L.map((s, k) => `<span class="subchip">${esc(subTxt(s))}<button type="button" data-subx="${k}" aria-label="Remover substituto">×</button></span>`).join('')}</div>`;
+}
+function subsModal(p, it) {
+  const c = itemCalc(it); if (!c) return; const f = c.f, key = macroChave(f), lbl = {cho: 'carboidrato', p: 'proteína', l: 'gordura'}[key];
+  it.subs = it.subs || []; const cand = candSubs(it);
+  const ja = s => it.subs.some(y => y.fid === s.x.id);
+  const linha = (s, i) => `<tr><td>${esc(nomeA(s.x))}</td><td>${esc(subTxt({fid: s.x.id, mi: s.mi, q: s.q}))}${s.x.m[s.mi][1] !== 1 ? ` <span class="note">(${f0(s.g)} g)</span>` : ''}</td><td class="n">${f0(s.kcal)}</td><td style="white-space:nowrap"><button class="sm ${ja(s) ? 'pri' : ''}" data-add="${i}">${ja(s) ? 'Substituto ✓' : '+ Substituto'}</button> <button class="sm ghost" data-sw="${i}">Trocar</button></td></tr>`;
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Substitutos</h2><button class="ghost sm" data-x>Fechar</button></div>
+  <p class="note">Equivalentes em ${lbl} a ${esc(subTxt({fid: f.id, mi: it.mi, q: it.q}))} (${f1(c[key === 'cho' ? 'cho' : key === 'p' ? 'p' : 'l'])} g de ${lbl} · ${f0(c.kcal)} kcal). "+ Substituto" mantém o alimento e mostra a opção de troca ao paciente; "Trocar" substitui o alimento do plano.</p>
+  ${it.subs.length ? `<p style="margin:6px 0"><b>Já no plano:</b> ${it.subs.map(s => esc(subTxt(s))).join(' · ')}</p>` : ''}
+  <div class="scroll"><table><thead><tr><th>Alimento</th><th>Quantidade equivalente</th><th class="n">kcal</th><th></th></tr></thead><tbody id="sbt">${cand.map(linha).join('') || '<tr><td colspan="4" class="note">Nenhum equivalente automático para este alimento. Busque abaixo.</td></tr>'}</tbody></table></div>
+  <div class="srch" style="margin-top:10px"><input id="sbq" placeholder="Buscar outro alimento para usar como substituto" aria-label="Buscar substituto"><div class="res" id="sbr" hidden></div></div>`, m => {
+    let lista = cand.slice();
+    const bind = () => {
+      m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const s = lista[+b.dataset.add], i = it.subs.findIndex(y => y.fid === s.x.id); if (i >= 0) it.subs.splice(i, 1); else it.subs.push({fid: s.x.id, mi: s.mi, q: s.q}); if (!it.subs.length) delete it.subs; save(); closeModal(); render(); subsModal(p, it); });
+      m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const s = lista[+b.dataset.sw], antigo = {fid: it.fid, mi: it.mi, q: it.q}; it.fid = s.x.id; it.mi = s.mi; it.q = s.q; it.subs = (it.subs || []).filter(y => y.fid !== s.x.id); if (!it.subs.some(y => y.fid === antigo.fid)) it.subs.unshift(antigo); save(); closeModal(); render(); });
+    };
+    bind();
+    const q = m.querySelector('#sbq'), r = m.querySelector('#sbr');
+    q.oninput = () => { const t = q.value.trim(); if (t.length < 2) { r.hidden = true; return; } const L = searchFoods(t, 8).filter(x => x.id !== f.id && x[key] > 0);
+      r.innerHTML = L.map((x, i) => `<button type="button" data-sr="${i}">${esc(nomeA(x))}</button>`).join('') || '<div class="note" style="padding:8px">Nada encontrado.</div>'; r.hidden = false;
+      r.querySelectorAll('[data-sr]').forEach(b => b.onclick = () => { const x = L[+b.dataset.sr], g = c[key === 'cho' ? 'cho' : key === 'p' ? 'p' : 'l'] / x[key] * 100, e = qtdEquiv(x, g); it.subs = it.subs || []; if (!it.subs.some(y => y.fid === x.id)) it.subs.push({fid: x.id, mi: e.mi, q: e.q}); save(); closeModal(); render(); subsModal(p, it); }); };
+  });
+}
+function sugerirSubs(meals, n = 2) {
+  let k = 0; meals.forEach(m => m.itens.forEach(it => { if ((it.subs || []).length) return; const c = itemCalc(it); if (!c || ehAV(c) || /Bebidas|Miscel|Esportivos/.test(c.f.c)) return; const L = candSubs(it, n); if (L.length) { it.subs = L.map(s => ({fid: s.x.id, mi: s.mi, q: s.q})); k++; } }));
+  return k;
+}
+/* ---------- lista de compras: substitutos somados à parte (a lista principal é a listaCompras do Plano de ação) ---------- */
+function comprasSubs(S) { const tot = {}, princ = new Set();
+  S.col.forEach(c => (c.pl?.refeicoes || []).forEach(r => r.itens.forEach(it => { princ.add(it.fid); (it.subs || []).forEach(s => { const f = FOODMAP[s.fid]; if (!f) return; const m = f.m[s.mi] || f.m[f.m.length - 1], g = s.q * m[1]; const x = tot[f.id] = tot[f.id] || {f, g: 0, un: 0, unN: null}; x.g += g; const u = f.m.find(mm => /unidade/i.test(mm[0])); if (u) { x.un += g / u[1]; x.unN = u[0].toLowerCase(); } }); })));
+  Object.keys(tot).forEach(k => princ.has(k) && delete tot[k]);
+  const grp = {}; Object.values(tot).forEach(x => (grp[x.f.c || 'Outros'] = grp[x.f.c || 'Outros'] || []).push(x)); Object.values(grp).forEach(l => l.sort((a, b) => a.f.n.localeCompare(b.f.n)));
+  return Object.entries(grp).sort((a, b) => a[0].localeCompare(b[0])); }
+function comprasPac(p) {
+  const S = acaoSemana(p), L = listaCompras(p, S), Ls = comprasSubs(S);
+  const bloco = ([c, l]) => `<div class="card" style="margin-bottom:12px"><h3>${esc(c)}</h3>${l.map(x => `<label class="chk hab"><input type="checkbox"><span style="flex:1">${esc(nomeA(x.f))}</span><span class="note">${qtdC(x)}</span></label>`).join('')}</div>`;
+  return `<p class="note">Quantidades para a semana de ${dBR(S.w).slice(0, 5)} a ${dBR(addD(S.w, 6)).slice(0, 5)}, somando o cardápio de cada dia. Marque o que já comprou.</p>${L.length ? L.map(bloco).join('') : '<div class="empty">Seu cardápio ainda não tem alimentos.</div>'}${Ls.length ? `<h3 style="margin:18px 0 6px">Substitutos</h3><p class="note" style="margin:0 0 10px">Quantidade se você trocar todas as vezes. Compre só o que pretende usar.</p>${Ls.map(bloco).join('')}` : ''}<button class="ghost" id="lcpac">Baixar PDF</button>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('#lcpac'); if (!b) return; const p = getP(SES.pid); if (!p) return; const S = acaoSemana(p); comprasPDF(p, S, listaCompras(p, S), b); });
+
 /* ---------- foto de perfil (nutri e paciente), bio do paciente ---------- */
 function avHTML(nome, foto, st = '') { return foto ? `<div class="av avf" style="${st}"><img src="${esc(foto)}" alt=""></div>` : `<div class="av" style="${st}">${esc((nome || '?')[0])}</div>`; }
 function meuPerfil() { if (SES.role === 'nutri') return {nome: DB.nutri.nome, foto: DB.nutri.foto, nutri: true}; const p = getP(SES.pid); return p ? {nome: p.nome, foto: p.foto, bio: p.bio, p} : null; }
-function perfilBtn() { if (SES.role === 'resp') return ''; const m = meuPerfil(); if (!m) return ''; return `<button class="avbtn" id="bfperfil" title="Meu perfil: foto${m.nutri ? '' : ' e bio'}" aria-label="Meu perfil">${avHTML(m.nome, m.foto, 'width:30px;height:30px;font-size:13px')}</button>`; }
+function perfilBtn() { if (SES.role === 'resp') return ''; const m = meuPerfil(); if (!m) return ''; return `<button class="avbtn" id="bfperfil" title="Meu perfil: foto${m.nutri ? '' : ' e bio'}" aria-label="Meu perfil">${avHTML(m.nome, m.foto, 'width:44px;height:44px;font-size:18px')}</button>`; }
 function fotoAvatar(file) { return new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, S, S); ok(c.toDataURL('image/jpeg', .82)); }; im.src = r.result; }; r.readAsDataURL(file); }); }
 function perfilModal() {
   const m = meuPerfil(); if (!m) return; let foto = m.foto || null;
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Meu perfil</h2><button class="ghost sm" data-x>Fechar</button></div>
   <form id="pff" class="grid" style="gap:14px"><div class="row" style="gap:16px"><div id="pfav">${avHTML(m.nome, foto, 'width:96px;height:96px;font-size:34px')}</div><div class="grid" style="gap:8px"><label class="btn" tabindex="0">Escolher foto<input type="file" id="pffi" accept="image/*" hidden></label>${foto ? '<button type="button" class="ghost sm" id="pfrm">Remover foto</button>' : ''}<span class="note">${m.nutri ? 'Aparece para os pacientes nos comentários do diário.' : 'Aparece para o seu nutricionista e nas suas postagens.'}</span></div></div>
+  ${m.nutri ? '' : `<div class="row" style="gap:10px;flex-wrap:wrap">${m.p.atleta ? `<label style="flex:2;min-width:180px">Clube ou equipe<input id="pfclb" value="${esc(m.p.clube || '')}" placeholder="Ex.: Tupi FC"></label>` : ''}<label style="flex:2;min-width:160px">Cidade<input id="pfcd" value="${esc(m.p.cidade || '')}"></label><label style="flex:1;min-width:90px">Estado<select id="pfu"><option value=""></option>${UFS.map(u => `<option ${m.p.uf === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>`}
   ${m.nutri ? '' : `<label>Bio <span class="note">(opcional, até 160 caracteres)</span><textarea id="pfbio" rows="3" maxlength="160" placeholder="Ex.: Volante do sub-15, sonho em jogar na Europa.">${esc(m.bio || '')}</textarea></label>`}
   <button class="pri">Salvar</button>${m.nutri ? '' : '<button type="button" class="ghost" id="pfcard">Ver meu card BASE FORTE</button>'}<p class="err" id="pferr"></p></form>`, md => {
     const fi = md.querySelector('#pffi'); fi.closest('label').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
@@ -2607,7 +2704,7 @@ function perfilModal() {
     const rm = md.querySelector('#pfrm'); rm && (rm.onclick = () => { foto = null; md.querySelector('#pfav').innerHTML = avHTML(m.nome, null, 'width:96px;height:96px;font-size:34px'); rm.remove(); });
     md.querySelector('#pff').onsubmit = e => { e.preventDefault();
       if (m.nutri) { if (foto) DB.nutri.foto = foto; else delete DB.nutri.foto; }
-      else { const p = m.p, bio = md.querySelector('#pfbio').value.trim(); if (foto) p.foto = foto; else delete p.foto; if (bio) p.bio = bio; else delete p.bio; }
+      else { const p = m.p, bio = md.querySelector('#pfbio').value.trim(); if (foto) p.foto = foto; else delete p.foto; if (bio) p.bio = bio; else delete p.bio; const cl = md.querySelector('#pfclb'); if (cl) p.clube = cl.value.trim(); p.cidade = md.querySelector('#pfcd').value.trim(); p.uf = md.querySelector('#pfu').value; }
       save(); closeModal(); render(); };
   });
 }
@@ -2721,7 +2818,6 @@ function peneiraBanner(p) {
 /* ---------- card do atleta BASE FORTE (imagem para os stories) ----------
    Notas de 40 a 99 tiradas do que o paciente registrou nos últimos 30 dias; overall = média.
    Sem registro em um item, a nota fica em 40: registrar no app sobe o card. */
-const POSAB = {Goleiro: 'GOL', Zagueiro: 'ZAG', 'Lateral direito': 'LD', 'Lateral esquerdo': 'LE', Lateral: 'LAT', Volante: 'VOL', Meia: 'MEI', 'Meia atacante': 'MEI', Ponta: 'PNT', Atacante: 'ATA', Centroavante: 'CA', Pivô: 'PIV', Fixo: 'FIX', Ala: 'ALA'};
 function cardNotas(p) {
   const D = Array.from({length: 30}, (_, i) => dAdd(i - 29)), x = monData(p, D), age = p.nasc ? ageAt(p.nasc, TODAY) : 20, rec = sonoRec(age);
   const nota = fr => fr == null ? 40 : Math.round(40 + 59 * Math.max(0, Math.min(1, fr)));
@@ -2730,55 +2826,64 @@ function cardNotas(p) {
   const sono = ws.length ? avg(ws.map(w => w.horas)) : null, hoop = ws.length ? avg(ws.map(hooper)) : null;
   const ali = x.fot.length ? avg(x.fot.map(f => f.plano === 'fora' ? .2 : f.plano === 'trocou' ? .65 : 1)) : null;
   const hid = hs.length ? hs.filter(h => h.ur <= 3 && perda(h) < 2).length / hs.length : null;
-  const at = [['FRQ', 'Frequência', nota(dias / 30)], ['ALI', 'Alimentação', nota(ali)], ['SON', 'Sono', nota(sono == null ? null : (sono - (rec[0] - 2)) / 2)], ['REC', 'Recuperação', nota(hoop == null ? null : (28 - hoop) / 20)], ['HID', 'Hidratação', nota(hid)], ['MET', 'Metas', nota(mt.length ? avg(mt) / 100 : null)]];
+  const at = [['FRQ', 'Constância nos registros', nota(dias / 30)], ['ALI', 'Alimentação no plano', nota(ali)], ['SON', 'Rotina de sono', nota(sono == null ? null : (sono - (rec[0] - 2)) / 2)], ['REC', 'Recuperação', nota(hoop == null ? null : (28 - hoop) / 20)], ['HID', 'Hidratação', nota(hid)], ['MET', 'Metas cumpridas', nota(mt.length ? avg(mt) / 100 : null)]];
   return {at, ovr: Math.round(avg(at.map(a => a[2])))};
 }
 function cardImg(src) { return new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }); }
+function cardLinha(p) {
+  const fut = p.atleta && (p.clube || '').trim();
+  if (fut) return p.clube.trim();
+  return [p.cidade, p.uf].filter(Boolean).join(' - ');
+}
 async function cardCanvas(p) {
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), N = cardNotas(p);
   const [foto, logo] = await Promise.all([cardImg(p.foto), cardImg(LOGO)]);
+  const AZ = '#1d4ed8', NV = '#0b2a6b', CZ = '#64748b', LN = '#e2e8f0', SOFT = '#eef3ff';
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const font = (w, s) => `${w} ${s}px "Inter", "Segoe UI", system-ui, sans-serif`;
-  // fundo
-  let gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#071433'); gr.addColorStop(.55, '#0b2a6b'); gr.addColorStop(1, '#061026'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.globalAlpha = .08; g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = -H; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); } g.globalAlpha = 1;
-  // logo
-  if (logo) { const lw = 420, lh = lw * logo.height / logo.width; rr(W / 2 - lw / 2 - 30, 120 - 20, lw + 60, lh + 40, 28); g.fillStyle = '#fff'; g.fill(); g.drawImage(logo, W / 2 - lw / 2, 120, lw, lh); }
-  // card
-  const cx = 150, cy = 380, cw = 780, ch = 1160; g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 20;
-  gr = g.createLinearGradient(cx, cy, cx + cw, cy + ch); gr.addColorStop(0, '#f6d77a'); gr.addColorStop(.5, '#c9962b'); gr.addColorStop(1, '#f3d06a'); g.fillStyle = gr; rr(cx, cy, cw, ch, 56); g.fill(); g.restore();
-  gr = g.createLinearGradient(0, cy, 0, cy + ch); gr.addColorStop(0, '#13285c'); gr.addColorStop(1, '#0a1838'); g.fillStyle = gr; rr(cx + 14, cy + 14, cw - 28, ch - 28, 46); g.fill();
-  // foto
-  const fx = cx + 14, fy = cy + 14, fw = cw - 28, fh = 640; g.save(); rr(fx, fy, fw, fh + 40, 46); g.clip();
-  if (foto) { const s = Math.max(fw / foto.width, fh / foto.height), dw = foto.width * s, dh = foto.height * s; g.drawImage(foto, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh); }
-  else { g.fillStyle = '#1d4ed8'; g.fillRect(fx, fy, fw, fh); g.fillStyle = '#ffffff33'; g.font = font(800, 360); g.textAlign = 'center'; g.fillText((p.nome || '?')[0].toUpperCase(), fx + fw / 2, fy + fh / 2 + 130); }
-  gr = g.createLinearGradient(0, fy + fh - 260, 0, fy + fh + 40); gr.addColorStop(0, '#0a183800'); gr.addColorStop(1, '#0d1f4a'); g.fillStyle = gr; g.fillRect(fx, fy + fh - 260, fw, 300); g.restore();
-  // overall e posição
-  g.textAlign = 'left'; g.fillStyle = '#fff'; g.shadowColor = '#000c'; g.shadowBlur = 18; g.font = font(900, 150); g.fillText(String(N.ovr), cx + 60, cy + 190);
-  g.font = font(800, 40); g.fillText('OVR', cx + 66, cy + 240);
-  const pos = p.atleta || p.atletaOutro ? (POSAB[p.posicao] || (p.posicao || '').slice(0, 3).toUpperCase() || 'ATL') : ''; if (pos) { g.font = font(800, 54); g.fillText(pos, cx + 64, cy + 310); }
-  g.shadowBlur = 0;
-  // nome
-  const prim = (p.nome || '').trim().split(/\s+/), nm = (prim.length > 1 ? prim[0] + ' ' + prim[prim.length - 1] : prim[0] || '').toUpperCase();
-  g.textAlign = 'center'; g.fillStyle = '#fff'; let fs = 86; g.font = font(900, fs); while (g.measureText(nm).width > cw - 120 && fs > 40) { fs -= 4; g.font = font(900, fs); } g.fillText(nm, W / 2, cy + 720);
-  const ano = String(p.nasc || '').slice(0, 4), linha = [p.atleta || p.atletaOutro ? (typeof perfilNome === 'function' ? perfilNome(p) : 'Futebol') : null, p.clube, ano ? 'Nascido em ' + ano : null].filter(Boolean).join('  ·  ');
-  g.fillStyle = '#f3d06a'; let f2 = 34; g.font = font(700, f2); while (g.measureText(linha.toUpperCase()).width > cw - 100 && f2 > 20) { f2 -= 2; g.font = font(700, f2); } g.fillText(linha.toUpperCase(), W / 2, cy + 778);
-  g.strokeStyle = '#f3d06a66'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + 90, cy + 812); g.lineTo(cx + cw - 90, cy + 812); g.stroke();
-  // atributos 2 colunas
-  N.at.forEach((a, i) => { const col = i % 2, row = Math.floor(i / 2), x0 = cx + 110 + col * 330, y0 = cy + 890 + row * 92; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = font(900, 62); g.fillText(String(a[2]), x0, y0); g.fillStyle = '#c7d2fe'; g.font = font(800, 44); g.fillText(a[0], x0 + 110, y0); });
-  g.strokeStyle = '#f3d06a55'; g.beginPath(); g.moveTo(W / 2, cy + 845); g.lineTo(W / 2, cy + 1110); g.stroke();
+  const fit = (txt, w, s, max) => { let f = s; g.font = font(w, f); while (g.measureText(txt).width > max && f > 18) { f -= 2; g.font = font(w, f); } };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  // faixas azuis discretas no topo e na base
+  g.fillStyle = SOFT; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 360); g.quadraticCurveTo(W / 2, 470, 0, 360); g.closePath(); g.fill();
+  g.fillStyle = AZ; g.fillRect(0, H - 14, W, 14);
+  if (logo) { const lw = 380, lh = lw * logo.height / logo.width; g.drawImage(logo, W / 2 - lw / 2, 90, lw, lh); }
+  // cartão
+  const cx = 90, cy = 330, cw = W - 180, ch = 1330;
+  g.save(); g.shadowColor = 'rgba(15,23,42,.14)'; g.shadowBlur = 50; g.shadowOffsetY = 18; g.fillStyle = '#fff'; rr(cx, cy, cw, ch, 48); g.fill(); g.restore();
+  g.lineWidth = 6; g.strokeStyle = AZ; rr(cx, cy, cw, ch, 48); g.stroke();
+  // foto redonda
+  const R = 190, fx = W / 2, fy = cy + 60 + R;
+  g.save(); g.beginPath(); g.arc(fx, fy, R, 0, Math.PI * 2); g.clip();
+  if (foto) { const s = Math.max(2 * R / foto.width, 2 * R / foto.height), dw = foto.width * s, dh = foto.height * s; g.drawImage(foto, fx - dw / 2, fy - dh / 2, dw, dh); }
+  else { g.fillStyle = SOFT; g.fillRect(fx - R, fy - R, 2 * R, 2 * R); g.fillStyle = AZ; g.font = font(800, 200); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((p.nome || '?')[0].toUpperCase(), fx, fy + 8); g.textBaseline = 'alphabetic'; }
+  g.restore(); g.lineWidth = 10; g.strokeStyle = AZ; g.beginPath(); g.arc(fx, fy, R + 5, 0, Math.PI * 2); g.stroke();
+  // nota geral (selo ao lado da foto)
+  const bx = fx + R - 10, by = fy - R + 40; g.fillStyle = NV; g.beginPath(); g.arc(bx + 40, by + 10, 92, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = font(900, 84); g.fillText(String(N.ovr), bx + 40, by + 32); g.font = font(700, 22); g.fillText('NOTA', bx + 40, by + 64);
+  // nome, posição e clube/cidade
+  const prim = (p.nome || '').trim().split(/\s+/), nm = prim.length > 1 ? prim[0] + ' ' + prim[prim.length - 1] : prim[0] || '';
+  let y = fy + R + 110; g.fillStyle = NV; g.textAlign = 'center'; fit(nm, 900, 84, cw - 100); g.fillText(nm, W / 2, y);
+  const pos = (p.atleta || p.atletaOutro) && p.posicao ? p.posicao : (p.atletaOutro ? perfilNome(p) : ''), lin = cardLinha(p);
+  y += 66; g.font = font(700, 38);
+  const parts = [pos, lin].filter(Boolean);
+  if (parts.length) { const txt = parts.join('  ·  '); fit(txt, 700, 38, cw - 120); const tw = g.measureText(txt).width + 64; g.fillStyle = SOFT; rr(W / 2 - tw / 2, y - 44, tw, 62, 31); g.fill(); g.fillStyle = AZ; g.fillText(txt, W / 2, y); }
+  // notas com barras
+  y += 70; g.textAlign = 'left'; g.fillStyle = CZ; g.font = font(700, 28); g.fillText('Nota BASE FORTE nos últimos 30 dias', cx + 70, y);
+  g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + 70, y + 22); g.lineTo(cx + cw - 70, y + 22); g.stroke();
+  y += 82; const bw = cw - 140;
+  N.at.forEach(a => { g.textAlign = 'left'; g.fillStyle = NV; g.font = font(700, 36); g.fillText(a[1], cx + 70, y); g.textAlign = 'right'; g.fillStyle = AZ; g.font = font(900, 40); g.fillText(String(a[2]), cx + cw - 70, y);
+    g.fillStyle = LN; rr(cx + 70, y + 16, bw, 14, 7); g.fill(); g.fillStyle = AZ; rr(cx + 70, y + 16, Math.max(14, bw * a[2] / 100), 14, 7); g.fill(); y += 92; });
   // rodapé
-  g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = font(800, 46); g.fillText('Construindo a base, um dia de cada vez.', W / 2, 1660);
-  g.fillStyle = '#c7d2fe'; g.font = font(600, 36); g.fillText('Acompanhamento nutricional esportivo', W / 2, 1724); g.fillText('@diogotrindaded', W / 2, 1774);
-  g.fillStyle = '#ffffff88'; g.font = font(500, 26); g.fillText('Notas dos últimos 30 dias no app BASE FORTE', W / 2, 1850);
+  g.textAlign = 'center'; g.fillStyle = NV; g.font = font(800, 44); g.fillText('Construindo a base, um dia de cada vez.', W / 2, 1745);
+  g.fillStyle = CZ; g.font = font(600, 32); g.fillText('Acompanhamento nutricional esportivo  ·  @diogotrindaded', W / 2, 1805);
   return {c, N};
 }
 async function cardModal(p) {
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Meu card BASE FORTE</h2><button class="ghost sm" data-x>Fechar</button></div><div id="cdprev" class="cdprev"><p class="note">Montando o card…</p></div><div id="cdat" class="cdat"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" id="cdsh">Compartilhar</button><button class="ghost" id="cddl">Baixar imagem</button>${p.foto ? '' : '<button class="ghost" id="cdft">Colocar minha foto</button>'}</div><p class="note">As notas vêm do que você registrou no app nos últimos 30 dias: registre todo dia para subir o seu card.</p>`, async m => {
+  <div class="row" style="margin-top:12px"><button class="pri" id="cdsh">Compartilhar</button><button class="ghost" id="cddl">Baixar imagem</button><button class="ghost" id="cdft">${p.foto ? 'Editar perfil' : 'Colocar minha foto'}</button></div><p class="note">As notas vão de 40 a 99 e vêm do que você registrou no app nos últimos 30 dias. Quanto mais você registra e segue o plano, maior a nota. Item sem registro fica com 40.</p>`, async m => {
     const {c, N} = await cardCanvas(p), url = c.toDataURL('image/png'), nome = `card-baseforte-${slug(p.nome)}.png`;
     m.querySelector('#cdprev').innerHTML = `<img src="${url}" alt="Card do atleta com overall ${N.ovr}">`;
-    m.querySelector('#cdat').innerHTML = N.at.map(a => `<span><b>${a[2]}</b> ${a[1]}</span>`).join('');
+    m.querySelector('#cdat').innerHTML = `<span><b>${N.ovr}</b> Nota BASE FORTE (média das seis)</span>` + N.at.map(a => `<span><b>${a[2]}</b> ${a[1]}</span>`).join('');
     const dl = () => { const a = document.createElement('a'); a.href = url; a.download = nome; a.click(); };
     m.querySelector('#cddl').onclick = dl;
     m.querySelector('#cdsh').onclick = async () => { try { const blob = await (await fetch(url)).blob(), f = new File([blob], nome, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f], text: 'Meu card BASE FORTE @diogotrindaded'}); else dl(); } catch (e) { if (e?.name !== 'AbortError') dl(); } };
@@ -2884,7 +2989,9 @@ function perfilHTML(p, idAt = 'at') {
   <label>Esporte ou atividade<select id="pfesp">${perfilEsportes().map(([k, n]) => `<option value="${k}" ${k === e0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
   <label id="pfoutl" ${e0 === 'outro' ? '' : 'hidden'}>Qual esporte?<input id="pfout" value="${esc(p?.esporteNome || '')}" placeholder="Ex.: rugby"></label>
   <label id="pfposl" ${pos.length ? '' : 'hidden'}>Posição<select id="pfpos"><option value=""></option>${pos.map(x => `<option ${p?.posicao === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-  <label id="pfclubl" ${at ? '' : 'hidden'}>Clube ou equipe<input id="pfclub" value="${esc(p?.clube || '')}"></label>`;
+  <label id="pfclubl" ${at ? '' : 'hidden'}>Clube ou equipe<input id="pfclub" value="${esc(p?.clube || '')}"></label>
+  <label>Cidade<input id="pfcid" value="${esc(p?.cidade || '')}" placeholder="Ex.: Três Rios"></label>
+  <label>Estado<select id="pfuf"><option value=""></option>${['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'].map(u => `<option ${p?.uf === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>`;
 }
 function perfilBind(m, idAt = 'at') {
   const at = m.querySelector('#' + idAt), es = m.querySelector('#pfesp'), ps = m.querySelector('#pfpos');
@@ -2893,7 +3000,7 @@ function perfilBind(m, idAt = 'at') {
 }
 function perfilLer(m, idAt = 'at') {
   const atl = m.querySelector('#' + idAt).value === '1', e = m.querySelector('#pfesp').value, fut = ['futebol', 'society', 'futsal'].includes(e);
-  return {atleta: atl && fut, atletaOutro: atl && !fut && e !== 'nenhum', esporteSel: e, esporte: atl && fut ? 'futebol' : (e === 'futebol' || e === 'society') ? 'futsal' : e, modalidade: fut ? {futebol: 'Campo', society: 'Society', futsal: 'Futsal'}[e] : 'Outra', esporteNome: e === 'outro' ? m.querySelector('#pfout').value.trim() : '', posicao: ESP_POS[e] ? m.querySelector('#pfpos').value : '', clube: atl ? m.querySelector('#pfclub').value.trim() : ''};
+  return {atleta: atl && fut, atletaOutro: atl && !fut && e !== 'nenhum', esporteSel: e, esporte: atl && fut ? 'futebol' : (e === 'futebol' || e === 'society') ? 'futsal' : e, modalidade: fut ? {futebol: 'Campo', society: 'Society', futsal: 'Futsal'}[e] : 'Outra', esporteNome: e === 'outro' ? m.querySelector('#pfout').value.trim() : '', posicao: ESP_POS[e] ? m.querySelector('#pfpos').value : '', clube: atl ? m.querySelector('#pfclub').value.trim() : '', cidade: m.querySelector('#pfcid')?.value.trim() || '', uf: m.querySelector('#pfuf')?.value || ''};
 }
 function perfilResumo(p) { if (p.atleta) return null; const nome = perfilNome(p); if (p.atletaOutro) return `Atleta de ${nome.toLowerCase()}${p.posicao ? ' · ' + p.posicao : ''}`; return !nome || p.esporte === 'nenhum' ? 'Não atleta' : `Não atleta · ${nome.toLowerCase()}`; }
 
@@ -3622,12 +3729,12 @@ window.addEventListener('hashchange', () => render());
 
 function viewbar() {
   const pf = window.BFR.perfil || {};
-  return `<div class="viewbar">${perfilBtn()}<span class="note">${esc(pf.nome || '')}${SES.role === 'resp' ? ' · responsável' : ''}</span><span style="flex:1"></span>${SES.role === 'nutri' ? '<button class="sm ghost" id="bfbkp" title="Baixa uma cópia de todos os dados">Backup</button>' : ''}<button class="sm ghost" id="bfsenha">Trocar senha</button><button class="sm ghost" id="bfsair">Sair</button></div>`;
+  return `<div class="viewbar">${perfilBtn()}<span class="note">${esc(pf.nome || '')}${SES.role === 'resp' ? ' · responsável' : ''}</span>${SES.role !== 'resp' ? '<button class="sm ghost" id="bfedp" style="margin-left:8px">Editar perfil</button>' : ''}<span style="flex:1"></span>${SES.role === 'nutri' ? '<button class="sm ghost" id="bfbkp" title="Baixa uma cópia de todos os dados">Backup</button>' : ''}<button class="sm ghost" id="bfsenha">Trocar senha</button><button class="sm ghost" id="bfsair">Sair</button></div>`;
 }
 function bindViewbar() {
   $('#bfsair').onclick = () => window.BFR.sair();
   $('#bfsenha').onclick = () => window.BFR.trocarSenha();
-  $('#bfperfil') && ($('#bfperfil').onclick = perfilModal);
+  $('#bfperfil') && ($('#bfperfil').onclick = perfilModal); $('#bfedp') && ($('#bfedp').onclick = perfilModal);
   $('#bfbkp') && ($('#bfbkp').onclick = () => window.BFR.backup());
 }
 let LASTH = null;
@@ -4259,7 +4366,7 @@ function plano(t, p) {
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.liberado ? '' : ' <small class="pill">rascunho</small>'}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
   <div class="card" style="margin:14px 0 16px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:end"><label style="flex:1;min-width:200px">Nome do plano<input id="pn" value="${esc(pl.nome)}"></label>
-  <div class="row"><button class="sm" id="dup">Duplicar</button><button class="sm" id="cp">Copiar refeições de…</button><button class="sm" id="pv">Ver como o paciente</button><button class="sm danger" id="del" ${pls.length < 2 ? 'disabled' : ''}>Excluir</button></div></div>
+  <div class="row"><button class="sm" id="dup">Duplicar</button><button class="sm" id="cp">Copiar refeições de…</button><button class="sm" id="psug" title="Adiciona 2 substitutos equivalentes a cada alimento que ainda não tem">Sugerir substitutos</button><button class="sm" id="plc">Lista de compras</button><button class="sm" id="pv">Ver como o paciente</button><button class="sm danger" id="del" ${pls.length < 2 ? 'disabled' : ''}>Excluir</button></div></div>
   <div class="librow ${pl.liberado ? 'on' : ''}"><label class="tgl"><input type="checkbox" id="plib" ${pl.liberado ? 'checked' : ''}><i></i><b>${pl.liberado ? 'Liberado para o paciente' : 'Rascunho: o paciente não vê'}</b></label><span class="note">${(() => { const k = contrato(p); return !k.ok ? `<b style="color:var(--r)">Contrato vencido em ${dBR(k.c.fim)}: o app está bloqueado até renovar na aba Gestão.</b>` : k.dias !== null ? `Fica visível até ${dBR(k.c.fim)} (fim do contrato) e bloqueia sozinho depois.` : 'Sem contrato cadastrado na aba Gestão.'; })()}</span></div>
   ${p.atleta ? `<div style="margin-top:12px"><span class="note">Usar este plano em dias de:</span><div class="row" style="margin-top:6px">${tiposDe(p).map(k => `<label class="chk"><input type="checkbox" data-tp="${k}" ${pl.tipos.includes(k) ? 'checked' : ''}>${TIPOS[k].nome}</label>`).join('')}</div><p class="note" style="margin:8px 0 0">Quando mais de um plano vale para o mesmo dia, o paciente vê todos como opções e escolhe qual seguir.</p>${p.micro?.[0]?.date ? `<div class="row" style="margin-top:8px"><span class="note">Nesta semana:</span>${p.micro.map(m => `<span class="pill ${pl.tipos.includes(m.t) ? 'b' : ''}" title="${esc(resumoDia(m.dia))}">${m.d} ${m.md || ''}</span>`).join('')}</div>` : ''}</div>` : ''}</div>
   <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="pg"><div id="meals">${meals.map((m, mi) => mealHTML(m, mi)).join('')}<button id="am" style="width:100%">+ Refeição</button></div>
@@ -4279,6 +4386,8 @@ function plano(t, p) {
   $('#del').onclick = () => modal(`<h2 style="margin-bottom:8px">Excluir "${esc(pl.nome)}"?</h2><p class="note">O paciente deixa de ver este plano.</p><div class="row"><button class="pri" id="ok" style="background:var(--r);border-color:var(--r)">Excluir</button><button data-x>Cancelar</button></div>`, m => m.querySelector('#ok').onclick = () => { p.planos = pls.filter(x => x.id !== pl.id); delete PLDAY[p.id]; save(); closeModal(); render(); });
   $('#am').onclick = () => { meals.push({id: uid(), hora: '12:00', nome: 'Nova refeição', nota: '', itens: []}); save(); render(); };
   $('#cp').onclick = () => modal(`<h2 style="margin-bottom:8px">Copiar refeições para "${esc(pl.nome)}"</h2><p class="note">Substitui as refeições deste plano.</p><div class="row">${pls.filter(x => x.id !== pl.id).map(x => `<button data-from="${x.id}">${esc(x.nome)}</button>`).join('')}<button class="ghost" data-x>Cancelar</button></div>`, m => m.querySelectorAll('[data-from]').forEach(b => b.onclick = () => { pl.refeicoes = JSON.parse(JSON.stringify(pls.find(x => x.id === b.dataset.from).refeicoes)).map(x => ({...x, id: uid()})); save(); closeModal(); render(); }));
+  $('#psug').onclick = e => { const n = sugerirSubs(pl.refeicoes); save(); render(); const b = $('#psug'); if (b) { b.textContent = n ? `${n} alimento${n > 1 ? 's' : ''} com substitutos` : 'Todos já têm substitutos'; setTimeout(() => { const c = $('#psug'); c && (c.textContent = 'Sugerir substitutos'); }, 2500); } };
+  $('#plc').onclick = () => comprasModal(p);
   $('#pv').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${esc(pl.nome)}</h2><button class="ghost sm" data-x>Fechar</button></div>${planoPaciente(meals)}`);
   bindMeals(t, p, meals); bindBalao(t, p, pl);
   const as = $('#asal'); as && al.length && (as.onclick = () => { BALOPEN = true; render(); });
@@ -4287,14 +4396,14 @@ function mealHTML(m, mi) {
   const s = sumItems(m.itens);
   return `<section class="meal" data-meal="${mi}"><header><input type="time" value="${esc(m.hora)}" data-mf="hora" aria-label="Horário"><input value="${esc(m.nome)}" data-mf="nome" aria-label="Nome da refeição" style="flex:1;min-width:160px;font-weight:600"><span class="note" style="white-space:nowrap">${f0(s.kcal)} kcal</span>${macPills(s, m)}<button class="sm ${m.pre ? 'pri' : 'ghost'}" data-pre aria-pressed="${m.pre ? 'true' : 'false'}" title="Marca como refeição pré-treino: destaca para o paciente e não cobra proteína">Pré-treino</button><button class="sm ghost" data-upm aria-label="Mover para cima" title="Mover para cima" ${mi === 0 ? 'disabled' : ''}>↑</button><button class="sm ghost" data-dnm aria-label="Mover para baixo" title="Mover para baixo">↓</button><button class="sm ghost" data-dupm aria-label="Duplicar refeição">Duplicar</button><button class="sm ghost danger" data-rmm aria-label="Remover refeição">Remover</button></header>
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
-  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>`; }).join('')}
+  ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="0.5" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>${subsLinha(it, ii)}`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
   <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
 function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean); if (!ws.length) return []; return FOODS.filter(f => { if (cruOculto(f)) return false; const s = norm(f.n + ' ' + (f.d || '')); return ws.every(w => s.includes(w)); }).sort((a, b) => (norm(nomeA(a)).startsWith(ws[0]) ? 0 : 1) - (norm(nomeA(b)).startsWith(ws[0]) ? 0 : 1) || nomeA(a).length - nomeA(b).length).slice(0, n); }
 function bindMeals(t, p, meals) {
   t.querySelectorAll('.meal').forEach(sec => {
-    const m = meals[+sec.dataset.meal]; const pb = sec.querySelector('[data-pre]'); pb && (pb.onclick = () => { if (m.pre) delete m.pre; else m.pre = true; save(); render(); });
+    const m = meals[+sec.dataset.meal]; sec.querySelectorAll('[data-its]').forEach(d => { const it = m.itens[+d.dataset.its]; d.querySelectorAll('[data-subx]').forEach(b => b.onclick = () => { it.subs.splice(+b.dataset.subx, 1); if (!it.subs.length) delete it.subs; save(); render(); }); }); const pb = sec.querySelector('[data-pre]'); pb && (pb.onclick = () => { if (m.pre) delete m.pre; else m.pre = true; save(); render(); });
     sec.querySelectorAll('[data-mf]').forEach(i => i.onchange = () => { m[i.dataset.mf] = i.value; save();  });
     sec.querySelector('[data-rmm]').onclick = () => { meals.splice(+sec.dataset.meal, 1); save(); render(); };
     { const i0 = +sec.dataset.meal, mv = d => { const j = i0 + d; if (j < 0 || j >= meals.length) return; [meals[i0], meals[j]] = [meals[j], meals[i0]]; save(); render(); }; sec.querySelector('[data-upm]').onclick = () => mv(-1); sec.querySelector('[data-dnm]').onclick = () => mv(1); }
@@ -4304,7 +4413,7 @@ function bindMeals(t, p, meals) {
       row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; save(); render(); };
       row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = f.m[it.mi][0] === AV ? 1 : nm === 1 ? Math.round(old) : Math.max(0.5, Math.round(old / nm * 2) / 2); save(); render(); };
       row.querySelector('[data-rm]').onclick = () => { m.itens.splice(+row.dataset.it, 1); save(); render(); };
-      row.querySelector('[data-sub]').onclick = () => subs(p, it); row.querySelector('[data-favi]').onclick = () => { togFav(it.fid); render(); };
+      row.querySelector('[data-sub]').onclick = () => subsModal(p, it); row.querySelector('[data-favi]').onclick = () => { togFav(it.fid); render(); };
     });
     const s = sec.querySelector('[data-s]'), res = sec.querySelector('.res');
     const mostrar = () => { const q = s.value.trim(), r = listaBusca(q); res.hidden = !!q && !r.length;
@@ -4328,7 +4437,7 @@ function subs(p, it) {
   <div class="scroll"><table><thead><tr><th>Alimento</th><th>Quantidade</th><th class="n">kcal</th><th></th></tr></thead><tbody>${cand.map((s, i) => `<tr><td>${esc(s.x.n)}</td><td>${s.mm[1] === 1 ? s.q + ' g' : String(s.q).replace('.', ',') + ' ' + esc(s.mm[0].toLowerCase()) + ` (${f0(s.g)} g)`}</td><td class="n">${f0(s.kcal)}</td><td><button class="sm" data-sw="${i}">Trocar</button></td></tr>`).join('')}</tbody></table></div><p class="note">No plano do paciente você pode deixar os substitutos visíveis como "opções de troca".</p>`, m => m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const s = cand[+b.dataset.sw]; it.fid = s.x.id; it.mi = 0; it.q = s.q; save(); closeModal(); render(); }));
 }
 function planoPaciente(meals) {
-  return meals.map(m => `<div class="card ${m.pre ? 'precard' : ''}" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}${m.pre ? ' <span class="pill pret">Pré-treino</span>' : ''}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(c.m[0].toLowerCase())} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
+  return meals.map(m => `<div class="card ${m.pre ? 'precard' : ''}" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}${m.pre ? ' <span class="pill pret">Pré-treino</span>' : ''}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(medPl(c.m[0].toLowerCase(), it.q))} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}${(it.subs || []).length ? `<div class="note psubs">ou ${it.subs.map(subTxt).filter(Boolean).map(esc).join(' · ou ')}</div>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
 }
 
 /* ---------- monitoramento ---------- */
@@ -5761,8 +5870,8 @@ function planosHoje(p) { const di = (TODAY.getDay() + 6) % 7, hojeT = p.atleta &
 function sequencia(p) { let n = 0; for (let i = 0; i < 60; i++) { const d = dAdd(-i); const ok = p.reg.wellness.some(w => w.d === d) || (p.fotos || []).some(f => f.d === d); if (ok) n++; else if (i > 0) break; } return n; }
 function shellPortal(h) {
   const p = getP(SES.pid), np = pendencias(p).length;
-  const nav = [['hoje', 'Hoje'], ['metas', 'Metas'], ['plano', 'Meu plano'], ['diario', 'Diário'], ['reg', 'Registrar'], ['evol', 'Evolução']];
-  const icp = {metas: 'metas', hoje: 'hoje', plano: 'plano', diario: 'feed', reg: 'reg', evol: 'evol'};
+  const nav = [['hoje', 'Hoje'], ['metas', 'Metas'], ['plano', 'Meu plano'], ['diario', 'Diário'], ['reg', 'Registrar'], ['evol', 'Evolução']]; if (p.atleta) nav.push(['peneiras', 'Peneiras']);
+  const icp = {metas: 'metas', hoje: 'hoje', plano: 'plano', diario: 'feed', reg: 'reg', evol: 'evol', peneiras: 'peneiras'};
   return `<div class="app"><nav class="rail" aria-label="Menu"><div class="brand">${ball}<div><small>${esc(p.nome.split(' ')[0])}</small></div></div>${nav.map(([k, n]) => `<a href="#portal-${k}" class="${h === 'portal-' + k ? 'on' : ''}">${ic(icp[k])}<span class="lbl">${n}</span><span class="s">${n}</span>${k === 'hoje' && np ? `<em class="badge">${np}</em>` : ''}</a>`).join('')}<div class="who">Nutri: ${esc(DB.nutri.nome)}</div></nav><div class="mlogo"><img src="${LOGO}" alt="BASE FORTE"></div><main class="main" id="view" style="max-width:900px"></main></div>`;
 }
 function readImg(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 720 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .72)); }; im.onerror = rej; im.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); }); }
@@ -5795,8 +5904,8 @@ function portal0(h) {
     const compras = () => { const m = {}; sel.refeicoes.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; const k = c.f.id; m[k] = m[k] || {f: c.f, g: 0}; m[k].g += c.g * 7; })); const by = {}; Object.values(m).forEach(x => (by[x.f.c] = by[x.f.c] || []).push(x)); return Object.entries(by).map(([c, l]) => `<div class="card" style="margin-bottom:12px"><h3>${esc(c)}</h3>${l.map(x => `<label class="chk hab"><input type="checkbox"><span style="flex:1">${esc(x.f.n.split(',').slice(0, 2).join(','))}</span><span class="note">${x.g >= 1000 ? f1(x.g / 1000) + ' kg' : f0(Math.ceil(x.g / 50) * 50) + ' g'}</span></label>`).join('')}</div>`).join(''); };
     v.innerHTML = `<div class="top"><div><h1>Meu plano</h1><p>${opc.length > 1 ? `${opc.length} opções para hoje. Escolha uma e siga até o fim do dia.` : 'Siga o cardápio do tipo de dia.'}</p></div></div>
     <div class="row seg" style="margin-bottom:14px">${[['card', 'Cardápio'], ['compras', 'Lista de compras'], ['ori', 'Orientações'], ['sup', 'Suplementos']].map(([k, n]) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${n}</button>`).join('')}</div>
-    ${sub === 'card' || sub === 'compras' ? `<div class="plans" style="margin-bottom:16px">${ord.map(x => `<button class="plan ${x.id === sel.id ? 'on' : ''}" data-d="${x.id}"><b>${esc(x.nome)}</b><span>${opc.includes(x) ? 'opção para hoje' : x.tipos.map(k => tipoNome(p, k)).join(', ')}</span></button>`).join('')}</div>` : ''}
-    ${sub === 'card' ? compPaciente(p, sel) + planoPaciente(sel.refeicoes) : sub === 'compras' ? `<p class="note">Quantidades para 7 dias seguindo "${esc(sel.nome)}". Marque o que já comprou.</p>${compras()}` : sub === 'ori' ? (p.orientacoes || []).map(o => `<div class="card" style="margin-bottom:12px"><h3>${esc(o.titulo)}</h3><p style="margin:0">${esc(o.t)}</p></div>`).join('') || '<div class="empty">Sem orientações.</div>' : (contrato(p).ok ? suplPaciente(p) : '<div class="empty">Seus suplementos ficam disponíveis de novo quando o acompanhamento for renovado.</div>')}
+    ${sub === 'card' ? `<div class="plans" style="margin-bottom:16px">${ord.map(x => `<button class="plan ${x.id === sel.id ? 'on' : ''}" data-d="${x.id}"><b>${esc(x.nome)}</b><span>${opc.includes(x) ? 'opção para hoje' : x.tipos.map(k => tipoNome(p, k)).join(', ')}</span></button>`).join('')}</div>` : ''}
+    ${sub === 'card' ? compPaciente(p, sel) + planoPaciente(sel.refeicoes) : sub === 'compras' ? comprasPac(p) : sub === 'ori' ? (p.orientacoes || []).map(o => `<div class="card" style="margin-bottom:12px"><h3>${esc(o.titulo)}</h3><p style="margin:0">${esc(o.t)}</p></div>`).join('') || '<div class="empty">Sem orientações.</div>' : (contrato(p).ok ? suplPaciente(p) : '<div class="empty">Seus suplementos ficam disponíveis de novo quando o acompanhamento for renovado.</div>')}
     <p class="note">Dúvidas sobre trocas? Fale com o Diogo no WhatsApp (32) 99126-0661.</p>`;
     v.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { PLDAY.portal = b.dataset.d; render(); });
     v.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { PSUB = b.dataset.sub; render(); });
