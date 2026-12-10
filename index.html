@@ -473,6 +473,8 @@ button.hc,.adw .hc{border:0;padding:0;cursor:pointer;display:block;width:100%;as
 .mday{margin-bottom:16px;border-color:#c9d6f8;background:#fbfcff}.mdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}.mdg>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}.mdg span{font-size:12px;color:var(--mute)}.mdg em{font-style:normal;font-size:13px;color:var(--mute)}
 .alpill{display:inline-flex;align-items:center;gap:4px}.alok{border:0;background:transparent;padding:0 2px;margin:0 -2px 0 2px;font-size:14px;line-height:1;cursor:pointer;color:inherit;opacity:.55;min-height:0}.alok:hover{opacity:1}
 .rsext p{font-size:15px;line-height:1.65;margin:0 0 10px;max-width:72ch}.rsfoco{margin:0;padding-left:20px;line-height:1.6}.rsfoco li{margin:4px 0}
+.cbx{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.16);overflow:auto;z-index:10001;padding:4px}.cbx button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:7px;font:inherit;cursor:pointer;min-height:0}.cbx button:hover,.cbx button.kb{background:#eff6ff}.cbx button.on{font-weight:600}.cbx button span{color:#64748b;font-size:12px;white-space:nowrap}
+.sesbusca{width:100%;margin:0 0 8px}
 .bact{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
 .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .fcard{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-left:3px solid #cbd2de;border-radius:12px;background:#fff}.fcard.on{border-left-color:var(--c)}
@@ -663,7 +665,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796863766"><script src="real.js?v=1796863766" defer></script>
+<meta name="bf-versao" content="1796864775"><script src="real.js?v=1796864775" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2423,7 +2425,7 @@ function sessHTML(d) {
   const sel = d.sessoes || [], vel = z => f1(z.dist / 1000 / (z.min / 60));
   return `<div class="sesl">${sel.map(z => { const x = SESS[z.k]; if (!x) return ''; return `<div class="sesr on" style="--c:${x.cor}"><label class="chk"><input type="checkbox" data-sk="${z.k}" checked>${x.nome}</label><label>min<input type="number" data-sm="${z.k}" value="${z.min || ''}"></label><label>MET<input type="number" step="0.1" data-se="${z.k}" value="${z.met || metPos(z.k, SESSPOS)}"></label>
     ${MET_VEL[z.k] ? `<div class="sesd"><label>Distância <span class="note">(opcional)</span><input type="number" step="0.1" min="0" data-sd="${z.k}" value="${z.dist ? (z.un === 'm' ? z.dist : +(z.dist / 1000).toFixed(2)) : ''}"></label><label>Unidade<select data-su="${z.k}"><option value="km"${z.un !== 'm' ? ' selected' : ''}>km</option><option value="m"${z.un === 'm' ? ' selected' : ''}>m</option></select></label><span class="note">${z.dist && z.min ? `≈ ${vel(z)} km/h, MET ${String(z.met).replace('.', ',')} pela velocidade` : 'Com distância e minutos, o MET é calculado pela velocidade.'}</span></div>` : ''}</div>`; }).join('')}</div>
-    <p class="note" style="margin:12px 0 6px">${sel.length ? 'Adicionar outra atividade' : 'Marque as atividades do dia'}${SESSPOS && POSF[SESSPOS] ? ` · primeiro os trabalhos mais comuns para ${SESSPOS.toLowerCase()}, com MET já ajustado à posição` : ''}</p><div class="sesadd">${Object.entries(SESS).filter(([k]) => !sel.some(z => z.k === k)).sort((a, b) => sessRank(b[0]) - sessRank(a[0])).map(([k, x]) => `<label class="chk sesc" style="--c:${x.cor}"><input type="checkbox" data-sk="${k}">${x.nome}</label>`).join('')}</div>`;
+    <p class="note" style="margin:12px 0 6px">${sel.length ? 'Adicionar outra atividade' : 'Marque as atividades do dia'}${SESSPOS && POSF[SESSPOS] ? ` · primeiro os trabalhos mais comuns para ${SESSPOS.toLowerCase()}, com MET já ajustado à posição` : ''}</p><input type="search" class="sesbusca" placeholder="Digite para buscar: corrida, goleiro, musculação…" aria-label="Buscar atividade" autocomplete="off"><div class="sesadd">${Object.entries(SESS).filter(([k]) => !sel.some(z => z.k === k)).sort((a, b) => sessRank(b[0]) - sessRank(a[0])).map(([k, x]) => `<label class="chk sesc" style="--c:${x.cor}"><input type="checkbox" data-sk="${k}" data-busca="${esc(norm(x.nome + ' ' + k))}">${x.nome}</label>`).join('')}</div>`;
 }
 function sessBind(m, d, draw) {
   const z = k => (d.sessoes || []).find(y => y.k === k);
@@ -2570,6 +2572,31 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- busca de atividades (cálculo energético e periodização) ---------- */
+// a mesma lista da periodização, sem distância no nome, mais as atividades do dia a dia
+const METS_BASE = [['Futebol · jogo', 10], ['Futebol · treino', 7], ['Caminhada', 3.5], ['Educação física escolar', 5], ['Musculação intensa', 6]];
+function metsLista() { const vistos = new Set(), out = []; [...Object.values(SESS).map(x => [x.nome, x.met]), ...METS_BASE].forEach(([n, m]) => { const k = norm(n); if (!vistos.has(k)) { vistos.add(k); out.push([n, m]); } }); return out.sort((a, b) => a[0].localeCompare(b[0], 'pt')); }
+METS.length = 0; METS.push(...metsLista());
+let CBX = null;
+function cbxFechar() { CBX?.remove(); CBX = null; }
+function cbxAbrir(inp, filtrar) {
+  const q = norm(inp.value.trim()), todos = metsLista(), lst = !filtrar || !q ? todos : todos.filter(m => norm(m[0]).includes(q));
+  cbxFechar(); const r = inp.getBoundingClientRect(), d = document.createElement('div'); d.className = 'cbx'; d.setAttribute('role', 'listbox');
+  d.style.cssText = `position:fixed;left:${r.left}px;top:${r.bottom + 4}px;width:${Math.max(r.width, 260)}px;max-height:${Math.min(320, innerHeight - r.bottom - 12)}px`;
+  d.innerHTML = lst.length ? lst.map(([n, m], i) => `<button type="button" role="option" data-cbn="${esc(n)}" data-cbm="${m}" class="${norm(n) === q ? 'on' : ''}">${esc(n)}<span>MET ${String(m).replace('.', ',')}</span></button>`).join('') : '<p class="note" style="padding:8px 10px;margin:0">Nenhuma atividade com esse nome. Pode digitar o nome e o MET à mão.</p>';
+  d.addEventListener('mousedown', e => { const b = e.target.closest('[data-cbn]'); if (!b) return; e.preventDefault(); inp.value = b.dataset.cbn; cbxFechar(); inp.dispatchEvent(new Event('change', {bubbles: true})); });
+  document.body.appendChild(d); CBX = d; CBX.inp = inp;
+}
+document.addEventListener('focusin', e => { const i = e.target; if (i.matches?.('input[data-an]')) { METS.length = 0; METS.push(...metsLista()); i.removeAttribute('list'); i.setAttribute('autocomplete', 'off'); i.setAttribute('placeholder', 'Digite ou escolha a atividade'); i.select?.(); cbxAbrir(i, false); } });
+document.addEventListener('input', e => { const i = e.target; if (i.matches?.('input[data-an]')) cbxAbrir(i, true);
+  if (i.matches?.('.sesbusca')) { const q = norm(i.value.trim()); i.parentElement.querySelectorAll('.sesadd label').forEach(l => { l.hidden = !!q && !(l.querySelector('[data-busca]')?.dataset.busca || '').includes(q); }); } });
+document.addEventListener('keydown', e => { if (!CBX) return; const bs = [...CBX.querySelectorAll('[data-cbn]')]; let i = bs.findIndex(b => b.classList.contains('kb'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[i]?.classList.remove('kb'); i = Math.max(0, Math.min(bs.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); bs[i]?.classList.add('kb'); bs[i]?.scrollIntoView({block: 'nearest'}); }
+  else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); bs[i].dispatchEvent(new MouseEvent('mousedown', {bubbles: true})); }
+  else if (e.key === 'Escape') cbxFechar(); }, true);
+document.addEventListener('focusout', e => { if (CBX && e.target === CBX.inp) setTimeout(() => { if (document.activeElement !== CBX?.inp) cbxFechar(); }, 150); });
+addEventListener('scroll', e => { if (!CBX || e.target === CBX) return; if (!document.body.contains(CBX.inp)) return cbxFechar(); const r = CBX.inp.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return cbxFechar(); CBX.style.left = r.left + 'px'; CBX.style.top = r.bottom + 4 + 'px'; }, true);
+
 /* ---------- questionários em PDF: resumo geral e resumo da pré-consulta ---------- */
 const RESP_NEG = /^\s*(n[aã]o|nao|nenhum[a]?|nada|n|-|—|não tenho|nao tenho|não uso|nao uso|não faço|nao faco|não tomo|nao tomo|sem)\s*[.!]?\s*$/i;
 const respVazia = v => v == null || String(v).trim() === '' || RESP_NEG.test(String(v));
