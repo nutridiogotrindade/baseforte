@@ -666,7 +666,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796865389"><script src="real.js?v=1796865389" defer></script>
+<meta name="bf-versao" content="1796866198"><script src="real.js?v=1796866198" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2573,6 +2573,23 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- periodização nutricional: tabela por dia só para atleta em g/kg ---------- */
+function nutricional(t, p) {
+  nutricional_base(t, p); const B = baseCalc(p); if (!B) return;
+  const modo = p.macroModo || 'gkg', tab = t.querySelector('.mtab')?.closest('.card'); if (!tab || (p.atleta && modo === 'gkg')) return;
+  const ig = [...t.querySelectorAll('.card')].find(c => c.querySelector('h3')?.textContent === 'Dias iguais nesta semana'); ig?.remove(); tab.remove();
+  const presc = [...t.querySelectorAll('.card')].find(c => c.querySelector('h3')?.textContent === 'Prescrição dos macronutrientes'); if (!presc) return;
+  if (modo === 'gkg') { // não atleta: um único dia, prescrito aqui mesmo
+    const e = energia(p, 'folga'), W = B.a.peso, pct = (g, f) => e.kcal ? g * f / e.kcal * 100 : 0;
+    presc.querySelector('p.note:last-of-type')?.remove();
+    presc.insertAdjacentHTML('beforeend', `<div class="pctbox"><label>Carboidrato (g/kg)<input id="gkc" type="number" step="0.1" value="${Math.round(e.cho * 10) / 10}"></label><label>Proteína (g/kg)<input id="gkp" type="number" step="0.1" value="${Math.round(e.ptn * 10) / 10}"></label><label>Gordura (g/kg)<input type="number" value="${Math.round(e.lip / W * 10) / 10}" readonly title="Calculada para fechar a meta"></label><div class="psum ${e.soma > e.kcal + 5 ? 'bad' : ''}"><b>${f0(e.kcal)} kcal</b><span>${e.soma > e.kcal + 5 ? 'carboidrato + proteína passam da meta' : 'gordura calculada sozinha'}</span></div>
+     <p class="note full">Fica assim: carboidrato ${f0(e.cho * W)} g (${f0(pct(e.cho * W, 4))}%), proteína ${f0(e.ptn * W)} g (${f0(pct(e.ptn * W, 4))}%) e gordura ${f0(e.lip)} g (${f0(pct(e.lip, 9))}%) da meta de ${f0(e.kcal)} kcal.</p></div>`);
+    [['#gkc', 'cho'], ['#gkp', 'ptn']].forEach(([id, k]) => { const i = presc.querySelector(id); i.onchange = () => { p.metasDia = p.metasDia || {}; const o = p.metasDia.rotina = p.metasDia.rotina || {}; o[k] = +String(i.value).replace(',', '.') || 0; delete o.lip; save(); setTimeout(render); }; });
+  }
+  presc.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px"><button class="ghost sm" id="rs2">Voltar ao calculado</button><a class="note" href="#p-${p.id}-plano">Montar o plano alimentar</a></div>`);
+  presc.querySelector('#rs2').onclick = () => { if (p.metasDia) Object.keys(p.metasDia).forEach(k => { const o = p.metasDia[k]; delete o.cho; delete o.ptn; delete o.lip; }); delete p.metas; save(); render(); };
+}
+
 /* ---------- perfil esportivo: é atleta? esporte ou atividade e posição ---------- */
 Object.assign(SESS, {handebol: {nome: 'Handebol', met: 8, min: 60, cor: '#0f766e'}});
 const ESP_POS = {futebol: ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante'], society: ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Atacante'], futsal: ['Goleiro', 'Fixo', 'Ala', 'Pivô'],
@@ -3840,7 +3857,7 @@ function semNav(p) {
 }
 const bindSemNav = (t, p) => t.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { p.semanaSel = b.dataset.wk; save(); render(); });
 const pctOf = (g, kcal, f) => g * f / kcal * 100;
-function nutricional(t, p) {
+function nutricional_base(t, p) {
   const B = baseCalc(p); if (!B) { t.innerHTML = '<div class="empty">Registre uma avaliação com peso e estatura primeiro.</div>'; return; }
   const W = B.a.peso, modo = p.macroModo || 'gkg', pc = p.macroPct || {cho: 55, ptn: 15, lip: 30};
   const rows = p.atleta ? p.micro.map(m => [m, energia(p, m.t, m)]) : [[null, energia(p, 'folga')]];
@@ -3860,7 +3877,7 @@ function nutricional(t, p) {
   ${rows.map(([m, e]) => { const dk = m?.date || 'rotina', dif = e.soma - e.kcal; return `<tr class="${m && m.date === dAdd(0) ? 'today' : ''}"><td>${m ? `<b>${m.d} ${dBR(m.date || dAdd(0)).slice(0, 5)}</b><div><span class="mdb ${m.t}">${m.md || '–'}</span> <span class="note">${TIPOS[m.t].nome.replace(' (MD-1)', '')}</span></div>${m.date ? `<button class="sm ghost" data-cpd="${m.date}" style="margin-top:4px;padding:2px 8px">Copiar para…</button>` : ''}` : '<b>Rotina</b>'}</td>${p.atleta ? `<td class="note">${esc(resumoDia(m.dia))}</td>` : ''}<td class="n">${f0(e.get)}</td><td class="n"><input data-dk="${dk}" data-f="kcal" type="number" value="${Math.round(e.kcal)}" class="minp">${Math.abs(dif) > e.kcal * 0.02 ? `<div class="mg ${dif > 0 ? 'warn' : 'down'}">macros somam ${f0(e.soma)}</div>` : ''}</td>${mac(e, 'cho', 4, dk)}${mac(e, 'ptn', 4, dk)}${mac(e, 'lip', 9, dk)}${p.atleta ? `<td class="n"><span class="pill ${eaCls(e.ea)}">${e.ea != null ? f0(e.ea) : '–'}</span></td>` : ''}</tr>`; }).join('')}</tbody></table>
   <p class="note">${p.atleta ? 'GET de cada dia pelo cálculo energético, com os treinos e jogos da periodização do treino. DE = disponibilidade energética (kcal por kg de massa livre de gordura, descontado o exercício). ' : ''}A gordura fecha as calorias sozinha quando você muda a meta, o carboidrato ou a proteína. Se você digitar a gordura, quem fecha passa a ser o carboidrato.</p><div class="row"><button class="ghost" id="rs">Voltar ao calculado</button><a class="note" href="#p-${p.id}-energia">Ajustar o cálculo energético</a><a class="note" href="#p-${p.id}-plano">Montar o plano alimentar</a></div></div>`;
   bindSemNav(t, p); nutIguaisBind(t, p, rows); ajusteBind(t, p);
-  t.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { p.macroModo = b.dataset.mm; if (!p.macroPct) p.macroPct = {cho: 55, ptn: 15, lip: 30}; save(); render(); });
+  t.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { p.macroModo = b.dataset.mm; if (!p.macroPct) p.macroPct = {cho: 55, ptn: 15, lip: 30}; if (p.metasDia) Object.values(p.metasDia).forEach(o => { delete o.cho; delete o.ptn; delete o.lip; }); save(); render(); });
   [['#pcc', 'cho'], ['#pcp', 'ptn']].forEach(([id, k]) => { const i = t.querySelector(id); i && (i.onchange = () => { const n = {...pc, [k]: +i.value}; n.lip = Math.max(0, 100 - n.cho - n.ptn); p.macroPct = n; if (p.metasDia) Object.values(p.metasDia).forEach(o => { delete o.cho; delete o.ptn; delete o.lip; }); save(); setTimeout(render); }); });
   t.querySelectorAll('[data-dk]').forEach(i => i.onchange = () => {
     const dk = i.dataset.dk, f = i.dataset.f, u = i.dataset.u, row = rows.find(r => (r[0]?.date || 'rotina') === dk)[1];
