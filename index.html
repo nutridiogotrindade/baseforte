@@ -505,7 +505,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
 .itsubs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 8px 28px;margin-top:-4px}.subchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft,#eef3ff);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}.subchip button{border:0;background:none;padding:0 6px;font-size:14px;color:var(--mute);cursor:pointer}
-.psubs{margin-top:2px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
+.psubs{margin-top:2px}\n.pdia{cursor:pointer;border:1px solid var(--line);background:#fff;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px}.pdia small{font-size:10px;opacity:.75}.pdia.b{border-color:transparent}\n.balms{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 8px}.balms .chk{font-size:13px}.balmsg{background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
 .viewbar{flex-wrap:nowrap}@media (max-width:640px){.viewbar>.note{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}.viewbar #bfedp{margin-left:4px!important;white-space:nowrap}.viewbar .sm{padding:6px 9px;font-size:12.5px;white-space:nowrap}}
 .av.avf{padding:0;overflow:hidden;background:#e2e8f0}.av.avf img{width:100%;height:100%;object-fit:cover;display:block}
 .avbtn{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;margin-right:8px;display:inline-flex}.avbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796928164"><script src="real.js?v=1796928164" defer></script>
+<meta name="bf-versao" content="1796928516"><script src="real.js?v=1796928516" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1400,7 +1400,7 @@ function acaoSemana(p) { // monta tudo o que o paciente precisa fazer na semana 
   const w = p.atleta && p.period ? semanaSel(p) : segDe(dAdd(0)), dias = Array.from({length: 7}, (_, i) => addD(w, i)), W = lastAv(p)?.peso;
   const tx = avg(p.reg.hidrat.slice(-8).map(taxa)), lib = (p.supl || []).filter(x => x.status === 'liberado');
   const col = dias.map((d, i) => { const m = p.atleta ? p.micro?.[i] : null, cls = m?.t || 'folga', as = atividades(p, d), en = W ? energia(p, p.atleta ? cls : 'folga', m || undefined) : null;
-    const pnb = p.planos.filter(x => !x.base), pl = pnb.filter(x => x.liberado !== false && x.tipos.includes(cls))[0] || pnb.filter(x => x.tipos.includes(PLANOTIPO[cls] || cls))[0] || pnb[0];
+    const pnb = p.planos.filter(x => !x.base), pl = pnb.filter(x => x.liberado !== false && planoServeDia(x, p, i))[0] || pnb.filter(x => x.tipos.includes(PLANOTIPO[cls] || cls))[0] || pnb[0];
     const sup = lib.map(x => { if (x.key === 'custom') return x.custom?.nome; const S = SUPL[x.key]; if (!S) return null; const nm = S.nome.split(' (')[0].replace(' monohidratada', '').replace(' de sódio', '');
       if (['creatina', 'betaalanina'].includes(x.key) || (x.key === 'whey' && x.est === 'complemento')) return nm; if (x.key === 'whey') return as.length ? `${nm} pós-treino` : null;
       if (x.key === 'nitrato' && x.est === 'cronica') { const j = dias.find(dd => atividades(p, dd).some(a => a.k === 'jogo')); return j && d <= j && diasEntre(d, j) <= (x.par.dias || 5) ? nm : null; }
@@ -2595,6 +2595,79 @@ async function rascReabrir(M) {
 setTimeout(rascInit, 0);
 
 let DB = window.BFR.db;
+/* ---------- pontos para ajustar: somem quando você age; ajustes dentro dos alimentos do plano ---------- */
+let BALMS = {};
+// ponto tratado fica oculto; se o problema sumir de verdade e voltar depois, ele reaparece
+function alFiltra(pl, al) { pl.alOk = pl.alOk || {}; const ks = new Set(al.map(a => a.nut + a.dir)); Object.keys(pl.alOk).forEach(k => { if (!ks.has(k)) delete pl.alOk[k]; }); return al.filter(a => !pl.alOk[a.nut + a.dir]); }
+function alTratar(pl, k) { pl.alOk = pl.alOk || {}; pl.alOk[k] = true; }
+const AJGRUPO = {cho: ['pao', 'amido', 'cereal', 'c:cereais', 'fruta', 'fruta-seca', 'leguminosa', 'doce'], p: ['proteina', 'leite', 'queijo'], l: ['gordura', 'castanha', 'queijo']};
+function mealsSel(pl) { const s = (BALMS[pl.id] || []).filter(i => pl.refeicoes[i]); if (s.length) return s; return pl.refeicoes.map((m, i) => i).filter(i => pl.refeicoes[i].itens.length); }
+// passo padrão de cada alimento: meia medida caseira ou 10 g
+function passo(f, it) { const m = f.m[it.mi] || f.m[0]; return m[1] === 1 ? 10 : .5; }
+function ajustarMacro(pl, nut, quanto, dir, idxs) {
+  const key = nut === 'kcal' ? 'kcal' : nut, grupos = nut === 'kcal' ? [...AJGRUPO.cho, ...AJGRUPO.p] : AJGRUPO[nut] || [];
+  const cand = []; idxs.forEach(mi => pl.refeicoes[mi].itens.forEach(it => { const c = itemCalc(it); if (!c || ehAV(c)) return; const f = c.f, fam = famAlim(f); if (!grupos.includes(fam) || !(f[key] > 0)) return; const st = passo(f, it), g1 = st * (f.m[it.mi] || f.m[0])[1]; cand.push({it, f, st, por: f[key] * g1 / 100, q0: it.q}); }));
+  if (!cand.length) return {ok: 0, resto: quanto, n: 0};
+  let resto = quanto, k = 0, mudou = new Set(), guard = 0;
+  // alterna entre os alimentos (um passo de cada vez) para não concentrar tudo num só
+  while (resto > 0 && guard++ < 400) {
+    const c = cand[k % cand.length]; k++;
+    if (dir === 'add') { if (c.it.q + c.st > Math.max(c.q0 * 1.6, c.q0 + c.st) || resto < c.por * .5) { if (cand.every(x => x.it.q + x.st > Math.max(x.q0 * 1.6, x.q0 + x.st) || resto < x.por * .5)) break; continue; } c.it.q = Math.round((c.it.q + c.st) * 2) / 2; }
+    else { if (c.it.q - c.st < Math.max(c.st, c.q0 * .5) || resto < c.por * .5) { if (cand.every(x => x.it.q - x.st < Math.max(x.st, x.q0 * .5) || resto < x.por * .5)) break; continue; } c.it.q = Math.round((c.it.q - c.st) * 2) / 2; }
+    resto -= c.por; mudou.add(c.it);
+  }
+  return {ok: quanto - Math.max(0, resto), resto: Math.max(0, resto), n: mudou.size};
+}
+function balaoHTML(p, pl, al) {
+  if (!al.length) { const oc = Object.keys(pl.alOk || {}).length; return pl.refeicoes.some(r => r.itens.length) ? `<button class="balao ok" id="balb" aria-label="Plano dentro das referências"><span class="bdot">✓</span>${oc ? 'Pontos tratados' : 'Plano dentro das referências'}</button>${BALOPEN && oc ? `<div class="balp" role="dialog"><div class="balh"><b>Nenhum ponto aberto</b><button class="ghost sm" id="balx" aria-label="Fechar">×</button></div><p class="note">${oc} ponto${oc > 1 ? 's' : ''} que você já tratou ${oc > 1 ? 'estão ocultos' : 'está oculto'}.</p><button class="sm ghost" id="balre">Mostrar de novo</button></div>` : ''}` : ''; }
+  const nr = al.filter(a => a.nivel === 'r').length, sel = mealsSel(pl), oc = Object.keys(pl.alOk || {}).length;
+  const unid = a => a.nut === 'kcal' ? 'kcal' : DRIK[a.nut]?.[2] || NUTUN[a.nut] || 'g';
+  const macro = a => ['kcal', 'cho', 'p', 'l'].includes(a.nut) && (a.dir === 'add' || a.dir === 'cut');
+  const det = a => {
+    let h = '';
+    if (macro(a)) h += `<p class="bdica">${a.dir === 'add' ? 'Aumenta' : 'Diminui'} em passos de meia medida caseira só os alimentos que já estão ${sel.length === 1 ? 'na refeição escolhida' : 'nas refeições escolhidas'}${a.nut === 'kcal' ? ' (carboidratos e proteínas)' : a.nut === 'cho' ? ' (fontes de carboidrato)' : a.nut === 'p' ? ' (fontes de proteína)' : ' (fontes de gordura)'}, até cobrir ${f0(a.falta)} ${unid(a)}. Cada alimento muda no máximo ${a.dir === 'add' ? '60% para mais' : 'pela metade'}, para não fugir do padrão do plano.</p><button class="sm pri" data-baj="${a.nut}:${a.dir}:${a.falta}">Ajustar nas refeições escolhidas</button>`;
+    if (a.dir === 'add') { const cb = contribuintes({refeicoes: sel.map(i => pl.refeicoes[i])}, a.nut).map(c => ({...c, mi: sel[c.mi]})), sg = sugAlimentos(a.nut);
+      if (!macro(a) && cb.length) h += `<p class="bdica">Aumentar o que já está no plano:</p><div class="bsug">${cb.map(c => `<div><span><b>${esc(nomeA(c.f))}</b><em>${esc(c.m.nome)} · ${fmtN(c.val)} ${unid(a)}</em></span><button class="sm" data-binc="${c.mi}:${c.ii}">+ meia porção</button></div>`).join('')}</div>`;
+      if (sg.length) h += `<p class="bdica">${macro(a) ? 'Ou adicionar um alimento novo' : DICA.add[a.nut] || 'Ou adicionar'} em <b>${esc(pl.refeicoes[sel[0]]?.nome || '')}</b>:</p><div class="bsug">${sg.map(s => `<div><span><b>${esc(s.f.n)}</b><em>${esc(s.f.m[0][0])} (${f0(s.g)} g) · +${fmtN(s.val)} ${unid(a)} · ${f0(s.kcal)} kcal</em></span><button class="sm" data-badd="${s.f.id}">Adicionar</button></div>`).join('')}</div>`;
+      if (DRIK[a.nut]) h += `<button class="lnk" data-bsup>Se a comida não resolver, ver formulações</button>`; }
+    else if (a.dir === 'cut') { const cb = contribuintes({refeicoes: sel.map(i => pl.refeicoes[i])}, a.nut).map(c => ({...c, mi: sel[c.mi]})); if (cb.length) h += `<p class="bdica">${macro(a) ? 'Ou reduzir um item específico:' : DICA.cut[a.nut] || 'Reduza as porções dos itens que mais contribuem:'}</p><div class="bsug">${cb.map(c => `<div><span><b>${esc(nomeA(c.f))}</b><em>${esc(c.m.nome)} · ${fmtN(c.val)} ${unid(a)}</em></span><button class="sm" data-bcut="${c.mi}:${c.ii}">Reduzir</button></div>`).join('')}</div>`; }
+    else h += `<p class="bdica">Mova uma fonte de proteína para essas refeições ou aumente a porção que já existe (ovo, queijo, iogurte, frango).</p>`;
+    return h + `<button class="lnk" data-bok="${a.nut + a.dir}" style="margin-top:6px">Marcar como resolvido</button>`;
+  };
+  return `<button class="balao ${nr ? 'r' : 'o'}" id="balb" aria-expanded="${BALOPEN}"><span class="bdot">${al.length}</span>${al.length === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}</button>
+  ${BALOPEN ? `<div class="balp" role="dialog" aria-label="Ajustes do plano"><div class="balh"><b>Ajustes sugeridos para ${esc(pl.nome)}</b><button class="ghost sm" id="balx" aria-label="Fechar">×</button></div>
+   <div class="balms"><span class="note">Aplicar em:</span>${pl.refeicoes.map((m, i) => `<label class="chk"><input type="checkbox" data-bms="${i}" ${sel.includes(i) ? 'checked' : ''}>${esc(m.hora)} ${esc(m.nome)}</label>`).join('')}</div>
+   ${BALMSG ? `<p class="balmsg">${BALMSG}</p>` : ''}
+   <div class="ball">${al.map((a, i) => `<details class="bal ${a.nivel}" ${BALSEL === a.nut + a.dir || (BALSEL == null && i === 0) ? 'open' : ''} data-bk="${a.nut + a.dir}"><summary><span class="bi">${a.nivel === 'r' ? '!' : a.nivel === 'o' ? '•' : 'i'}</span><span><b>${a.titulo}</b><em>${a.det}</em></span></summary>${det(a)}</details>`).join('')}</div>
+   <p class="note" style="margin:8px 0 0">Comparado com a meta do dia e as DRI de ${STGN[stIdx(ageAt(p.nasc, TODAY), p.sexo)].toLowerCase()}. ${oc ? `${oc} ponto${oc > 1 ? 's' : ''} já tratado${oc > 1 ? 's' : ''} oculto${oc > 1 ? 's' : ''}. <button class="lnk" id="balre">Mostrar</button>` : ''}</p></div>` : ''}`;
+}
+let BALMSG = '';
+function bindBalao(t, p, pl) {
+  const b = $('#balb'); if (!b) return;
+  const fim = (k, msg) => { alTratar(pl, k); BALSEL = null; BALMSG = msg || ''; save(); render(); setTimeout(() => { BALMSG = ''; }, 50); };
+  b.onclick = () => { BALOPEN = !BALOPEN; BALMSG = ''; render(); };
+  const x = $('#balx'); x && (x.onclick = () => { BALOPEN = false; render(); });
+  const re = $('#balre'); re && (re.onclick = () => { pl.alOk = {}; save(); render(); });
+  t.querySelectorAll('[data-bms]').forEach(c => c.onchange = () => { BALMS[pl.id] = [...t.querySelectorAll('[data-bms]:checked')].map(e => +e.dataset.bms); BALMSG = ''; render(); });
+  t.querySelectorAll('.bal').forEach(d => d.addEventListener('toggle', () => { if (d.open) BALSEL = d.dataset.bk; }));
+  t.querySelectorAll('[data-baj]').forEach(bt => bt.onclick = () => { const [nut, dir, q] = bt.dataset.baj.split(':'), r = ajustarMacro(pl, nut, +q, dir, mealsSel(pl)), un = nut === 'kcal' ? 'kcal' : 'g';
+    fim(nut + dir, r.n ? `${dir === 'add' ? 'Aumentei' : 'Reduzi'} ${r.n} alimento${r.n > 1 ? 's' : ''} (${f0(r.ok)} ${un}).${r.resto > 1 ? ` Faltaram ${f0(r.resto)} ${un}: escolha mais refeições ou adicione um alimento.` : ''}` : 'Nenhum alimento desse grupo nas refeições escolhidas. Escolha outras refeições ou adicione um alimento.'); });
+  t.querySelectorAll('[data-badd]').forEach(bt => bt.onclick = () => { const m = pl.refeicoes[mealsSel(pl)[0]]; if (!m) return; m.itens.push({fid: bt.dataset.badd, mi: 0, q: 1}); fim(bt.closest('.bal').dataset.bk, `Adicionado em ${esc(m.nome)}.`); });
+  t.querySelectorAll('[data-binc]').forEach(bt => bt.onclick = () => { const [mi, ii] = bt.dataset.binc.split(':').map(Number), it = pl.refeicoes[mi].itens[ii], f = FOODMAP[it.fid]; if (!f) return; const st = passo(f, it); it.q = Math.round((it.q + st) * 2) / 2; fim(bt.closest('.bal').dataset.bk, `Aumentei ${esc(nomeA(f))} em ${esc(pl.refeicoes[mi].nome)}.`); });
+  t.querySelectorAll('[data-bcut]').forEach(bt => bt.onclick = () => { const [mi, ii] = bt.dataset.bcut.split(':').map(Number), it = pl.refeicoes[mi].itens[ii], f = FOODMAP[it.fid], st = passo(f, it); it.q = Math.round((it.q - st) * 2) / 2; if (it.q <= 0) pl.refeicoes[mi].itens.splice(ii, 1); fim(bt.closest('.bal').dataset.bk, `Reduzi ${esc(nomeA(f))} em ${esc(pl.refeicoes[mi].nome)}.`); });
+  t.querySelectorAll('[data-bok]').forEach(bt => bt.onclick = () => fim(bt.dataset.bok));
+  t.querySelectorAll('[data-bsup]').forEach(bt => bt.onclick = () => { SUPMODE = 'refs'; BALOPEN = false; location.hash = `p-${p.id}-suplementacao`; });
+}
+/* ---------- plano em dias específicos da semana (segue a periodização) ---------- */
+function planoServeDia(pl, p, di) { if (pl.dias && pl.dias.length) return pl.dias.includes(di); return pl.tipos.includes(p.atleta ? p.micro?.[di]?.t || 'folga' : 'folga'); }
+function diasPills(p, pl) {
+  return `${p.micro.map((m, i) => `<button type="button" class="pill pdia ${planoServeDia(pl, p, i) ? 'b' : ''}" data-pdia="${i}" title="${esc(TIPOS[m.t]?.nome || '')}${m.dia ? ' · ' + esc(resumoDia(m.dia)) : ''}" aria-pressed="${planoServeDia(pl, p, i)}">${m.d} ${m.md || ''}<small>${esc(TIPOS[m.t]?.nome || '')}</small></button>`).join('')}${pl.dias?.length ? ' <span class="note">dias escolhidos à mão</span> <button type="button" class="lnk" id="pdiare">voltar a seguir o tipo do dia</button>' : ' <span class="note">toque num dia para tirar ou incluir</span>'}`;
+}
+function diasBind(t, p, pl) {
+  t.querySelectorAll('[data-pdia]').forEach(b => b.onclick = () => { const i = +b.dataset.pdia; if (!pl.dias || !pl.dias.length) pl.dias = p.micro.map((m, k) => k).filter(k => planoServeDia({tipos: pl.tipos}, p, k)); pl.dias = pl.dias.includes(i) ? pl.dias.filter(x => x !== i) : [...pl.dias, i].sort(); if (!pl.dias.length) pl.dias = [i]; save(); render(); });
+  const r = t.querySelector('#pdiare'); r && (r.onclick = () => { delete pl.dias; save(); render(); });
+}
+
 /* ---------- plano principal + dias gerados pela periodização ----------
    O nutri prescreve um plano principal (só ele vê), de referência para um tipo de dia (ex.: treino).
    Para cada tipo de dia da semana (jogo, véspera, treino, regenerativo, folga) o sistema gera um plano
@@ -4508,13 +4581,13 @@ function plano(t, p) {
   if (sincAuto(p)) save();
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (recalcSubs(pl.refeicoes)) save();
   PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
-  MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = planAlertas(p, pl, en, tot), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
+  MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.base ? ' <small class="pill b">principal</small>' : x.liberado ? '' : ' <small class="pill">rascunho</small>'}${x.auto && !x.auto.manual ? ' <small class="pill">automático</small>' : ''}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
   <div class="card" style="margin:14px 0 16px;padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:end"><label style="flex:1;min-width:200px">Nome do plano<input id="pn" value="${esc(pl.nome)}"></label>
   <div class="row"><button class="sm" id="dup">Duplicar</button><button class="sm" id="cp">Copiar refeições de…</button><button class="sm" id="psug" title="Adiciona 2 substitutos equivalentes a cada alimento que ainda não tem">Sugerir substitutos</button><button class="sm" id="plc">Lista de compras</button><button class="sm" id="pv">Ver como o paciente</button><button class="sm danger" id="del" ${pls.length < 2 ? 'disabled' : ''}>Excluir</button></div></div>
   <div class="librow ${pl.liberado ? 'on' : ''}"><label class="tgl"><input type="checkbox" id="plib" ${pl.liberado ? 'checked' : ''}><i></i><b>${pl.liberado ? 'Liberado para o paciente' : 'Rascunho: o paciente não vê'}</b></label><span class="note">${(() => { const k = contrato(p); return !k.ok ? `<b style="color:var(--r)">Contrato vencido em ${dBR(k.c.fim)}: o app está bloqueado até renovar na aba Gestão.</b>` : k.dias !== null ? `Fica visível até ${dBR(k.c.fim)} (fim do contrato) e bloqueia sozinho depois.` : 'Sem contrato cadastrado na aba Gestão.'; })()}</span></div>
-  ${autoBanner(p, pl)}${p.atleta && !pl.base && !pl.auto ? `<div style="margin-top:12px"><span class="note">Usar este plano em dias de:</span><div class="row" style="margin-top:6px">${tiposDe(p).map(k => `<label class="chk"><input type="checkbox" data-tp="${k}" ${pl.tipos.includes(k) ? 'checked' : ''}>${TIPOS[k].nome}</label>`).join('')}</div><p class="note" style="margin:8px 0 0">Quando mais de um plano vale para o mesmo dia, o paciente vê todos como opções e escolhe qual seguir.</p>${p.micro?.[0]?.date ? `<div class="row" style="margin-top:8px"><span class="note">Nesta semana:</span>${p.micro.map(m => `<span class="pill ${pl.tipos.includes(m.t) ? 'b' : ''}" title="${esc(resumoDia(m.dia))}">${m.d} ${m.md || ''}</span>`).join('')}</div>` : ''}</div>` : ''}</div>
+  ${autoBanner(p, pl)}${p.atleta && !pl.base && !pl.auto ? `<div style="margin-top:12px"><span class="note">Usar este plano em dias de:</span><div class="row" style="margin-top:6px">${tiposDe(p).map(k => `<label class="chk"><input type="checkbox" data-tp="${k}" ${pl.tipos.includes(k) ? 'checked' : ''}>${TIPOS[k].nome}</label>`).join('')}</div><p class="note" style="margin:8px 0 0">Quando mais de um plano vale para o mesmo dia, o paciente vê todos como opções e escolhe qual seguir.</p>${p.micro?.[0]?.date ? `<div class="row" style="margin-top:8px"><span class="note">Nesta semana:</span>${diasPills(p, pl)}</div>` : ''}</div>` : ''}</div>
   <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="pg"><div id="meals" class="${pl.auto && !pl.auto.manual ? 'autolock' : ''}">${meals.map((m, mi) => mealHTML(m, mi)).join('')}<button id="am" style="width:100%">+ Refeição</button></div>
   <aside class="card sticky"><h3>Total do plano</h3><p class="num" style="font-size:34px">${f0(tot.kcal)}<span style="font-size:16px;color:var(--mute)"> kcal</span></p><p class="note">meta para ${esc(tipoNome(p, tipoMeta).toLowerCase())}${en.dia?.date ? ` (${en.dia.d} ${dBR(en.dia.date).slice(0, 5)}${en.dia.md ? ', ' + en.dia.md : ''})` : ''}: ${f0(en.kcal)} kcal${en.prog ? ` (${en.prog}% da meta cheia de ${f0(en.kcalCheia)} kcal)` : ''} · ${f0(tot.kcal / peso)} kcal/kg</p><p class="note ajpl">GET ${f0(en.get)} kcal · ${ajusteTxt(en.get, en.kcal).replace(/ \(([^)]*) do GET de [^)]*\)/, ' ($1)').replace(/ \(meta igual ao GET de [^)]*\)/, '')} · meta ${f0(en.kcal)} kcal <a href="#p-${p.id}-nutricional">ajustar</a></p>
   ${bar(tot.cho / peso, en.cho, 'Carboidrato', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.p / peso, en.ptn, 'Proteína', v => f0(v * peso) + ' g · ' + f1(v) + '/kg')}${bar(tot.l, en.lip, 'Gordura', v => f0(v) + ' g')}
@@ -4525,7 +4598,8 @@ function plano(t, p) {
   t.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { PLDAY[p.id] = b.dataset.pl; render(); });
   $('#pn').onchange = e => { pl.nome = e.target.value || 'Sem nome'; save(); render(); };
   $('#plib').onchange = e => { pl.liberado = e.target.checked; if (pl.liberado) pl.libEm = dAdd(0); save(); render(); };
-  t.querySelectorAll('[data-tp]').forEach(c => c.onchange = () => { pl.tipos = [...t.querySelectorAll('[data-tp]:checked')].map(x => x.dataset.tp); save(); render(); });
+  diasBind(t, p, pl);
+  t.querySelectorAll('[data-tp]').forEach(c => c.onchange = () => { delete pl.dias; pl.tipos = [...t.querySelectorAll('[data-tp]:checked')].map(x => x.dataset.tp); save(); render(); });
   const clone = (src, nome) => { const n = {id: uid(), nome, tipos: [...src.tipos], refeicoes: JSON.parse(JSON.stringify(src.refeicoes)).map(m => ({...m, id: uid()}))}; pls.push(n); PLDAY[p.id] = n.id; save(); closeModal(); render(); };
   $('#dup').onclick = () => clone(pl, pl.nome + ' (cópia)');
   $('#np').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Novo plano</h2><button class="ghost sm" data-x>Fechar</button></div><form id="f" class="form"><label class="full">Nome<input id="nn" value="${p.atleta ? 'Treino C' : 'Rotina ' + String.fromCharCode(65 + pls.length)}" required></label><label class="full">Começar de<select id="base"><option value="">Plano em branco</option>${pls.map(x => `<option value="${x.id}">Cópia de ${esc(x.nome)}</option>`).join('')}</select></label><button class="pri full">Criar plano</button></form>`, m => m.querySelector('#f').onsubmit = e => { e.preventDefault(); const b = pls.find(x => x.id === m.querySelector('#base').value); if (b) clone(b, m.querySelector('#nn').value); else { const n = {id: uid(), nome: m.querySelector('#nn').value, tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: [{id: uid(), hora: '07:00', nome: 'Café da manhã', nota: '', itens: []}, {id: uid(), hora: '12:30', nome: 'Almoço', nota: '', itens: []}, {id: uid(), hora: '19:30', nome: 'Jantar', nota: '', itens: []}]}; pls.push(n); PLDAY[p.id] = n.id; save(); closeModal(); render(); } });
@@ -5890,7 +5964,7 @@ function planAlertas(p, pl, en, tot) {
     else if (pct < 80 && d[0] !== 'na') A(pct < 50 ? 'r' : 'o', d[0], 'add', `${d[1]} abaixo da recomendação`, `${fmtN(v)} de ${fmtN(ref)} ${d[2]} (${f0(pct)}%)${d[6] ? ', referência AI' : ''}.`, ref - v); });
   const ord = {r: 0, o: 1, '': 2}; return out.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
 }
-function balaoHTML(p, pl, al) {
+function balaoHTML_antigo(p, pl, al) {
   if (!al.length) return pl.refeicoes.some(r => r.itens.length) ? `<button class="balao ok" id="balb" aria-label="Plano dentro das referências"><span class="bdot">✓</span>Plano dentro das referências</button>` : '';
   const nr = al.filter(a => a.nivel === 'r').length, mi = BALMEAL[pl.id] ?? Math.max(0, pl.refeicoes.findIndex(m => /lanche/i.test(m.nome)));
   const det = a => { const key = a.nut + a.dir;
@@ -5903,7 +5977,7 @@ function balaoHTML(p, pl, al) {
    <div class="ball">${al.map((a, i) => `<details class="bal ${a.nivel}" ${BALSEL === a.nut + a.dir || (BALSEL == null && i === 0) ? 'open' : ''} data-bk="${a.nut + a.dir}"><summary><span class="bi">${a.nivel === 'r' ? '!' : a.nivel === 'o' ? '•' : 'i'}</span><span><b>${a.titulo}</b><em>${a.det}</em></span></summary>${det(a)}</details>`).join('')}</div>
    <p class="note" style="margin:8px 0 0">Comparado com a meta do dia e as DRI de ${STGN[stIdx(ageAt(p.nasc, TODAY), p.sexo)].toLowerCase()}. Micronutrientes pela TACO.</p></div>` : ''}`;
 }
-function bindBalao(t, p, pl) {
+function bindBalao_antigo(t, p, pl) {
   const b = $('#balb'); if (!b) return;
   b.onclick = () => { BALOPEN = !BALOPEN; render(); };
   const x = $('#balx'); x && (x.onclick = () => { BALOPEN = false; render(); });
@@ -6013,7 +6087,7 @@ function pendencias(p) {
   return out;
 }
 function planosVis(p) { return contrato(p).ok ? p.planos.filter(x => x.liberado && !x.base) : []; }
-function planosHoje(p) { const di = (TODAY.getDay() + 6) % 7, hojeT = p.atleta && p.micro[di] ? p.micro[di].t : 'folga', vis = planosVis(p); const l = vis.filter(x => x.tipos.includes(hojeT)); return l.length ? l : vis; }
+function planosHoje(p) { const di = (TODAY.getDay() + 6) % 7, hojeT = p.atleta && p.micro[di] ? p.micro[di].t : 'folga', vis = planosVis(p); const l = vis.filter(x => planoServeDia(x, p, di)); return l.length ? l : vis; }
 function sequencia(p) { let n = 0; for (let i = 0; i < 60; i++) { const d = dAdd(-i); const ok = p.reg.wellness.some(w => w.d === d) || (p.fotos || []).some(f => f.d === d); if (ok) n++; else if (i > 0) break; } return n; }
 function shellPortal(h) {
   const p = getP(SES.pid), np = pendencias(p).length;
