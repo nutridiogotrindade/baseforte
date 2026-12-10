@@ -505,7 +505,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .mtop #mpdf{margin-left:auto}
 .pevh{font-size:18px;margin:22px 0 10px}
 .itsubs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 8px 28px;margin-top:-4px}.subchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft,#eef3ff);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}.subchip button{border:0;background:none;padding:0 6px;font-size:14px;color:var(--mute);cursor:pointer}
-.psubs{margin-top:2px}\n.adias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.adia{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:8px;border-radius:10px;border:1px solid #c7d7fe;background:#fff;cursor:pointer;font-size:12.5px}.adia small{color:var(--mute);font-size:11px}.adia span{font-weight:700;font-size:14px}.adia em{font-style:normal;font-size:11px;color:#b45309}.adia.lib em{color:#15803d}.adia.man{border-color:#f5d08a}@media(max-width:900px){.adias{grid-template-columns:repeat(4,minmax(0,1fr))}}\n.pdia{cursor:pointer;border:1px solid var(--line);background:#fff;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px}.pdia small{font-size:10px;opacity:.75}.pdia.b{border-color:transparent}\n.balms{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 8px}.balms .chk{font-size:13px}.balmsg{background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
+.psubs{margin-top:2px}\n.semdias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.sdia{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:8px;border-radius:10px;border:1px solid #c7d7fe;background:#fff;cursor:pointer;font-size:12.5px}.sdia small{color:var(--mute);font-size:11px}.sdia span{font-weight:700;font-size:14px}.sdia em{font-style:normal;font-size:11px;color:#b45309}.sdia.lib em{color:#15803d}.sdia.man{border-color:#f5d08a}@media(max-width:900px){.semdias{grid-template-columns:repeat(4,minmax(0,1fr))}}\n.pdia{cursor:pointer;border:1px solid var(--line);background:#fff;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px}.pdia small{font-size:10px;opacity:.75}.pdia.b{border-color:transparent}\n.balms{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 8px}.balms .chk{font-size:13px}.balmsg{background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}\n.subchip .subq{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.subchip .subq:hover{text-decoration:underline}.subchip.ed{background:#fff7e6}\n.autob{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef3ff;border:1px solid #c7d7fe}.autob.man{background:#fff7e6;border-color:#f5d08a}.autob.soft{background:#f8fafc;border-color:var(--line)}.autob select{width:auto;display:inline-block;padding:4px 8px}.autob .pill{cursor:pointer;border:0}\n#meals.autolock section.meal{pointer-events:none;opacity:.88}#meals.autolock #am{display:none}
 .viewbar{flex-wrap:nowrap}@media (max-width:640px){.viewbar>.note{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}.viewbar #bfedp{margin-left:4px!important;white-space:nowrap}.viewbar .sm{padding:6px 9px;font-size:12.5px;white-space:nowrap}}
 .av.avf{padding:0;overflow:hidden;background:#e2e8f0}.av.avf img{width:100%;height:100%;object-fit:cover;display:block}
 .avbtn{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;margin-right:8px;display:inline-flex}.avbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -687,7 +687,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796929832"><script src="real.js?v=1796929832" defer></script>
+<meta name="bf-versao" content="1796930773"><script src="real.js?v=1796930773" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2680,13 +2680,20 @@ const DIASEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Do
 function metaDia(p, i) { const m = p.micro?.[i]; if (!m) return null; const e = energia(p, m.t, m); if (!e) return null; return {kcal: e.kcal, cho: e.cho * e.peso, ptn: e.ptn * e.peso, lip: e.lip, t: m.t, md: m.md, date: m.date}; }
 function arredQ(f, mi, q) { const m = f.m[mi] || f.m[0]; return m[1] === 1 ? Math.max(5, Math.round(q / 5) * 5) : Math.max(.5, Math.round(q * 2) / 2); }
 function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i = (p.micro || []).findIndex((m, k) => planoServeDia(base, p, k)); return i >= 0 ? i : 0; }
+// cada dia bate a própria meta: ajusta as fontes de carboidrato até a meta de carboidrato do dia,
+// as de proteína até a de proteína e as de gordura até a de gordura (algumas rodadas, porque um grupo mexe no outro)
 function escalarPlano(p, base, i) {
-  const bi = baseDia(p, base), A = metaDia(p, bi), B = metaDia(p, i); if (!A || !B) return null;
-  const fat = {cho: B.cho / Math.max(1, A.cho), ptn: B.ptn / Math.max(1, A.ptn), lip: B.lip / Math.max(1, A.lip)};
-  Object.keys(fat).forEach(k => fat[k] = Math.max(.3, Math.min(3, fat[k] || 1)));
-  const ref = JSON.parse(JSON.stringify(base.refeicoes));
-  if (i !== bi) ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (!g) return;
-    it.q = arredQ(f, it.mi, it.q * fat[g]); }));
+  const B = metaDia(p, i); if (!B) return null;
+  const ref = JSON.parse(JSON.stringify(base.refeicoes)), its = [];
+  ref.forEach(r => r.itens.forEach(it => { const f = FOODMAP[it.fid]; if (!f) return; const c = itemCalc(it); if (!c || ehAV(c)) return; const g = GRUPO_ESC[famAlim(f)]; if (g) its.push({it, f, g, q0: it.q}); }));
+  const fat = {cho: 1, ptn: 1, lip: 1}, alvo = {cho: B.cho, ptn: B.ptn, lip: B.lip}, mk = {cho: 'cho', ptn: 'p', lip: 'l'};
+  for (let k = 0; k < 8; k++) {
+    its.forEach(x => x.it.q = x.q0 * fat[x.g]);
+    const tot = {cho: 0, ptn: 0, lip: 0}, grp = {cho: 0, ptn: 0, lip: 0};
+    ref.forEach(r => r.itens.forEach(it => { const c = itemCalc(it); if (!c) return; tot.cho += c.cho; tot.ptn += c.p; tot.lip += c.l; const x = its.find(y => y.it === it); if (x) grp[x.g] += c[mk[x.g]]; }));
+    Object.keys(fat).forEach(g => { if (grp[g] <= 0) return; const outros = tot[g] - grp[g], quero = Math.max(grp[g] * .3, alvo[g] - outros); fat[g] = Math.max(g === 'ptn' ? .75 : .3, Math.min(3.5, fat[g] * quero / grp[g])); });
+  }
+  its.forEach(x => x.it.q = arredQ(x.f, x.it.mi, x.q0 * fat[x.g]));
   recalcSubs(ref);
   return {refeicoes: ref, fat, meta: B};
 }
@@ -2700,7 +2707,7 @@ function sincAuto(p) {
     let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
     if (pl && !pl.auto.manual && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { pl.auto.manual = true; mudou = true; }
     if (pl?.auto.manual) return;
-    const sig = JSON.stringify([autoSig(base), baseDia(p, base), metaDia(p, i), metaDia(p, baseDia(p, base))]);
+    const sig = JSON.stringify(["v2", autoSig(base), metaDia(p, i)]);
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
@@ -2711,13 +2718,8 @@ function sincAuto(p) {
 }
 function autoBanner(p, pl) {
   if (pl.base) {
-    const bi = baseDia(p, pl);
-    const lin = (p.micro || []).map((m, i) => { const a = p.planos.find(x => x.auto?.base === pl.id && x.auto.di === i), k = a ? dayTotal(a.refeicoes).kcal : 0, mt = metaDia(p, i);
-      return `<button class="adia ${a?.liberado ? 'lib' : ''} ${a?.auto.manual ? 'man' : ''}" data-pl="${a?.id || ''}" ${a ? '' : 'disabled'}><b>${m.d} ${m.md || ''}</b><small>${esc(TIPOS[m.t]?.nome || '')}${i === bi ? ' · referência' : ''}</small><span>${f0(k)} kcal</span><small>meta ${mt ? f0(mt.kcal) : '–'}</small><em>${a?.auto.manual ? 'editado' : ''}${a?.liberado ? ' liberado' : ' rascunho'}</em></button>`; }).join('');
-    const nl = p.planos.filter(x => x.auto?.base === pl.id && !x.liberado).length;
-    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Plano principal</b> <span class="note">· só você vê · é o plano de</span> <select id="pref">${(p.micro || []).map((m, i) => `<option value="${i}" ${i === bi ? 'selected' : ''}>${m.d} ${m.md || ''} (${esc(TIPOS[m.t]?.nome || '')})</option>`).join('')}</select></div>${nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>'}</div>
-      <p class="note" style="margin:6px 0">Os planos dos 7 dias saem daqui, com a meta de cada dia da periodização do treino e da nutricional: carboidratos pela meta de carboidrato do dia, proteínas pela de proteína e gorduras pela de gordura. Eles nascem como rascunho: abra cada dia, confira, ajuste o que quiser e libere. O paciente vê só os dias liberados, nunca o principal.</p>
-      <div class="adias">${lin}</div><button class="lnk" id="pbaseoff" style="margin-top:6px">Deixar de ser o principal</button></div>`;
+    const ds = p.planos.filter(x => x.auto?.base === pl.id), nl = ds.filter(x => !x.liberado).length;
+    return `<div class="autob"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Plano principal</b> <span class="note">· só você vê. Os dias da semana (nas abas acima) saem daqui, cada um com a meta do seu dia na periodização. Eles nascem como rascunho: abra cada aba, confira, ajuste e libere.</span></div>${ds.length ? nl ? `<button class="sm pri" id="plibtodos">Liberar os ${nl} dias para o paciente</button>` : '<span class="pill g">todos os dias liberados</span>' : ''}</div><button class="lnk" id="pbaseoff" style="margin-top:4px">Deixar de ser o principal</button></div>`;
   }
   if (pl.auto) {
     const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
@@ -2810,7 +2812,7 @@ function famAlim(f) {
   if (/Carnes|Pescados|Ovos/.test(c) || /Peito de peru|Atum|Sardinha/.test(n)) return 'proteina';
   if (/Leite e derivados/.test(c)) return /Queijo|Requeijão|cottage/i.test(n) ? 'queijo' : 'leite';
   if (/Leguminosas/.test(c)) return 'leguminosa';
-  if (/Óleos|gorduras/.test(c) || /Pasta de amendoim/i.test(n)) return 'gordura';
+  if (/óleos|gorduras/i.test(c) || /Pasta de amendoim/i.test(n)) return 'gordura';
   if (/Nozes/.test(c)) return 'castanha';
   if (/açucarados/.test(c)) return 'doce';
   return 'c:' + c;
@@ -4605,7 +4607,7 @@ function plano(t, p) {
   if (!pls.length) { t.innerHTML = '<div class="empty"><p>Nenhum plano ainda.</p><button class="pri" id="np">Criar primeiro plano</button></div>'; $('#np').onclick = () => { pls.push({id: uid(), nome: 'Plano 1', tipos: [p.atleta ? 'treino' : 'folga'], refeicoes: []}); save(); render(); }; return; }
   if (sincAuto(p)) save();
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (planoHist(pl)) save(); if (recalcSubs(pl.refeicoes)) save();
-  PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = energia(p, tipoMeta);
+  PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta && pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? p.micro[pl.dias[0]].t : p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? energia(p, p.micro[pl.dias[0]].t, p.micro[pl.dias[0]]) : energia(p, tipoMeta);
   MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.base ? ' <small class="pill b">principal</small>' : x.liberado ? '' : ' <small class="pill">rascunho</small>'}${x.auto && !x.auto.manual ? ' <small class="pill">automático</small>' : ''}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
