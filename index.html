@@ -688,7 +688,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797251724"><script src="real.js?v=1797251724" defer></script>
+<meta name="bf-versao" content="1797261905"><script src="real.js?v=1797261905" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -3359,7 +3359,7 @@ function macPills(s, m) {
 }
 function macCard(p, meals) {
   const R = ptnRef(p), L = meals.filter(m => m.itens.length).map(m => ({m, s: sumItems(m.itens)})); if (!L.length || !MACCTX) return '';
-  const rows = L.map(x => ({...x, I: macInfo(x.s, x.m)})), ruins = rows.filter(x => [x.I.cho, x.I.ptn, x.I.lip].includes('r'));
+  const rows = L.map(x => ({...x, I: macInfo(x.s, x.m)})).filter(x => x.I); if (!rows.length) return ''; const ruins = rows.filter(x => [x.I.cho, x.I.ptn, x.I.lip].includes('r'));
   const pill = (n, t, tt) => `<span class="pill ${n}" title="${esc(tt)}">${t}</span>`;
   return `<div class="ptncard ${ruins.length ? 'r' : ''}"><h3 style="margin:14px 0 6px">Macronutrientes por refeição</h3>
     <p class="note" style="margin:0 0 6px">Proteína: <b>${gkTxt(R.alvo)} g/kg</b> por refeição para ${R.nome} (≈ ${f0(R.alvo * R.peso)} g). Carboidrato e gordura: meta do dia dividida pelas ${MACCTX.n} refeições (≈ ${f0(MACCTX.cho / MACCTX.n)} g e ${f0(MACCTX.lip / MACCTX.n)} g cada). Pré-treino: ${gkTxt(PRE_CHO[0])} g/kg de carboidrato e gordura baixa.</p>
