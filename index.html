@@ -679,6 +679,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .ptncard{border-top:1px solid var(--line);margin-top:12px}.ptncard select{margin:4px 0 8px}.ctab{width:100%;font-size:13px;border-collapse:collapse}.ctab td,.ctab th{padding:4px 2px;border-bottom:1px solid var(--line)}.ctab th{font-weight:500;color:var(--mute);font-size:12px}.ctab .n{text-align:right;white-space:nowrap}.pill.r{background:#fde8e8;color:#b91c1c}
 .mtools{display:flex;gap:4px;flex-wrap:nowrap}.mtools .sm{padding:4px 8px;min-height:30px}
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
+.opask{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 14px 10px;padding:10px 12px;border:1px dashed #b9c8f5;border-radius:10px;background:#f5f8ff;font-size:13px}.opask span{flex:1;min-width:220px}.opask.mini{border:0;background:none;padding:0}.opbox{margin:0 14px 10px;padding:10px 12px;border-radius:10px;background:#f5f8ff;border:1px solid #dbe4fb}.ophd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.ophd .note{flex:1}.opln{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid #e3e9f8;font-size:13px}.opln:first-of-type{border-top:0}.opn{font-weight:700;color:#1d4ed8;white-space:nowrap}.opt{flex:1}.opgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.opcard{display:flex;gap:10px;border:1px solid #dbe4fb;border-radius:12px;padding:12px;cursor:pointer;background:#fff}.opcard.on{border-color:#1d4ed8;background:#f5f8ff}.opcard ul{margin:6px 0;padding-left:18px;font-size:13px}.opspac{margin:4px 0 8px;padding:10px 12px;border-radius:10px;background:#f5f8ff;font-size:13.5px}.opspac .opln{border-top:1px solid #e3e9f8}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
@@ -687,7 +688,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1796935486"><script src="real.js?v=1796935486" defer></script>
+<meta name="bf-versao" content="1797251111"><script src="real.js?v=1797251111" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2594,6 +2595,125 @@ async function rascReabrir(M) {
 }
 setTimeout(rascInit, 0);
 
+/* ---------- PDF com cara de futebol para jogadores ---------- */
+// campo desenhado em linhas finas dentro de um retângulo (x, y, w, h)
+// meio = true: só o meio-campo e a área da direita (deixa o lado esquerdo livre para o texto)
+function pdfCampo(doc, x, y, w, h, cor, lw = 0.35, meio = false) {
+  doc.setDrawColor(...cor); doc.setFillColor(...cor); doc.setLineWidth(lw);
+  const m = 3, ix = x + m, iy = y + m, iw = w - 2 * m, ih = h - 2 * m, cx = meio ? ix + iw * .6 : ix + iw / 2, cy = iy + ih / 2;
+  doc.rect(ix, iy, iw, ih, 'S'); doc.line(cx, iy, cx, iy + ih); doc.circle(cx, cy, Math.min(ih * .26, 9), 'S'); doc.circle(cx, cy, .6, 'F');
+  const ah = ih * .62, aw = Math.min(iw * .12, 16), ph = ih * .3, pw = aw * .42;
+  if (!meio) { doc.rect(ix, cy - ah / 2, aw, ah, 'S'); doc.rect(ix, cy - ph / 2, pw, ph, 'S'); }
+  doc.rect(ix + iw - aw, cy - ah / 2, aw, ah, 'S'); doc.rect(ix + iw - pw, cy - ph / 2, pw, ph, 'S');
+}
+// bola simples: círculo com o pentágono no meio
+function pdfBola(doc, x, y, r, cor = PC.ink) {
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(...cor); doc.setLineWidth(0.3); doc.circle(x, y, r, 'FD');
+  const pts = Array.from({length: 5}, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [x + Math.cos(a) * r * .42, y + Math.sin(a) * r * .42]; });
+  doc.setFillColor(...cor); doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'F', true);
+  pts.forEach(([px, py]) => { const dx = px - x, dy = py - y; doc.line(px, py, x + dx * 2.2, y + dy * 2.2); });
+}
+const ehFut = p => !!(p && p.atleta);
+function pdfPaciente(k, p, extra = []) {
+  if (!ehFut(p)) return pdfPaciente_base(k, p, extra);
+  k.fut = true;
+  const {doc, W, X} = k, a = lastAv(p), age = ageAt(p.nasc, TODAY), w = W - 2 * X, h = k.a5 ? 28 : 32;
+  // ficha do jogador: faixa azul com o campo desenhado
+  doc.setFillColor(...PC.bl); doc.roundedRect(X, k.y, w, h, 3, 3, 'F');
+  pdfCampo(doc, X, k.y, w, h, [86, 128, 238], 0.4, true);
+  const cat = catBase(p), linha = [p.posicao, p.clube || [p.cidade, p.uf].filter(Boolean).join(' - ')].filter(Boolean).join(' · ');
+  k.font(k.a5 ? 7 : 7.5, 'bold', [191, 210, 255]); k.t('FICHA DO ATLETA', X + 7, k.y + 8);
+  k.font(k.a5 ? 13 : 16, 'bold', [255, 255, 255]); k.t(k.wrap(p.nome, w * .62)[0], X + 7, k.y + 15.5);
+  k.font(k.a5 ? 8 : 9, 'normal', [225, 233, 255]); linha && k.t(linha, X + 7, k.y + 21.5);
+  if (cat) { const bw = k.a5 ? 22 : 26, bx = X + w * .78 - bw / 2, by = k.y + (h - 13) / 2; doc.setFillColor(255, 255, 255); doc.roundedRect(bx, by, bw, 13, 2.5, 2.5, 'F'); k.font(k.a5 ? 10 : 12, 'bold', PC.bl); k.t(cat, bx + bw / 2, by + 8.6, {align: 'center'}); }
+  k.y += h + 4;
+  const campos = [['Idade', `${Math.floor(age)} anos (${dBR(p.nasc)})`], ['Peso e estatura', a ? `${f1(a.peso)} kg · ${f0(a.est)} cm` : '-'], ['Última avaliação', a ? dBR(a.data) : '-'],
+    ['Objetivo', p.objetivo || ({crescimento: 'Crescimento e desempenho', performance: 'Desempenho em campo', hipertrofia: 'Ganho de massa muscular', emagrecimento: 'Redução de gordura', manutencao: 'Manutenção'})[p.objTipo] || 'Desempenho em campo'], ...extra];
+  const cols = k.a5 ? 2 : Math.min(4, campos.length), cw = (w - 8) / cols, rows = Math.ceil(campos.length / cols), hh = rows * 9.5 + 5;
+  doc.setFillColor(...PC.bg); doc.roundedRect(X, k.y, w, hh, 2.5, 2.5, 'F');
+  campos.forEach(([l, v], i) => { const cx = X + 4 + (i % cols) * cw, cy = k.y + 5.5 + Math.floor(i / cols) * 9.5; k.font(6.8, 'normal', PC.mu); k.t(l.toUpperCase(), cx, cy); k.font(8.6, 'bold'); k.t(k.wrap(v, cw - 3)[0], cx, cy + 4); });
+  k.y += hh + 7;
+}
+function pdfSecao(k, txt, need = 30) {
+  if (!k.fut) return pdfSecao_base(k, txt, need);
+  k.y += 3; k.need(need);
+  pdfBola(k.doc, k.X + 2.2, k.y - 1.3, 2.2);
+  k.font(11, 'bold'); k.t(txt, k.X + 6.5, k.y);
+  k.doc.setDrawColor(...PC.bl); k.doc.setLineWidth(0.6); k.doc.line(k.X + 6.5, k.y + 1.8, k.X + 14.5, k.y + 1.8); k.y += 7;
+}
+function pdfRodape(k) {
+  if (!k.fut) return pdfRodape_base(k);
+  const {doc, W, H, X} = k, n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i);
+    // faixa de campo no pé da página
+    doc.setFillColor(...PC.soft); doc.rect(0, H - 14, W, 14, 'F'); pdfCampo(doc, X - 3, H - 14, W - 2 * X + 6, 14, [196, 211, 245], .25);
+    doc.setFillColor(...PC.soft); doc.roundedRect(X + 2, H - 9.8, 58, 5, 1, 1, 'F'); doc.roundedRect(W - X - 32, H - 9.8, 30, 5, 1, 1, 'F'); doc.roundedRect(W / 2 - 17, H - 9.8, 34, 5, 1, 1, 'F');
+    k.font(6.8, 'bold', PC.bl); k.t(`BASE FORTE · ${PROF.nome}`, X + 3, H - 6.3);
+    k.font(6.8, 'normal', PC.mu); k.t(`Gerado em ${dBR(dAdd(0))}`, W / 2, H - 6.3, {align: 'center'}); k.t(`Página ${i} de ${n}`, W - X - 3, H - 6.3, {align: 'right'});
+  }
+}
+
+/* ---------- refeições equivalentes (substitutas): aparecem no plano mas não entram no total ---------- */
+const kcalItens = itens => itens.reduce((s, it) => { const c = itemCalc(it); return s + (c ? c.kcal : 0); }, 0);
+const macItens = itens => itens.reduce((s, it) => { const c = itemCalc(it); if (c) { s.k += c.kcal; s.c += c.cho; s.p += c.p; s.l += c.l; } return s; }, {k: 0, c: 0, p: 0, l: 0});
+// leva as fontes de carboidrato da opção (medidas inteiras) para perto das calorias da refeição
+function ajustarOpcao(itens, alvo) {
+  const its = itens.map(it => { const f = FOODMAP[it.fid], c = itemCalc(it); if (!f || !c || ehAV(c) || GRUPO_ESC[famAlim(f)] !== 'cho') return null; const m = f.m[it.mi] || f.m[0], gr = m[1] === 1; return {it, step: gr ? 10 : 1, min: gr ? 10 : 1}; }).filter(Boolean);
+  const dk = (x, st) => { const a = itemCalc(x.it); x.it.q += st; const b = itemCalc(x.it); x.it.q -= st; return a && b ? b.kcal - a.kcal : 0; };
+  for (let k = 0; k < 80 && its.length; k++) {
+    const t = kcalItens(itens); let mv = null;
+    if (t > alvo * 1.03) { const c = its.filter(x => x.it.q - x.step >= x.min).sort((a, b) => b.it.q - a.it.q)[0]; if (c) mv = [c, -c.step]; }
+    else { const c = its.filter(x => t + dk(x, x.step) <= alvo * 1.03).sort((a, b) => a.it.q - b.it.q)[0]; if (c && t < alvo * .97) mv = [c, c.step]; }
+    if (!mv) break; mv[0].it.q += mv[1];
+  }
+  return itens;
+}
+const sigItens = itens => itens.map(it => it.fid + ':' + it.mi + ':' + it.q).sort().join('|');
+// gera opções trocando cada alimento principal por um equivalente da mesma família
+function gerarOpcoes(m, n = 3, seed = 0) {
+  const base = m.itens.filter(it => FOODMAP[it.fid]), alvo = kcalItens(base), cand = base.map(it => candSubs(it, 8));
+  if (!cand.some(c => c.length)) return [];
+  const vistos = new Set([sigItens(base), ...(m.ops || []).map(o => sigItens(o.itens))]), out = [];
+  for (let j = seed; out.length < n && j < seed + 24; j++) {
+    const itens = base.map((it, t) => { const cs = cand[t]; if (!cs.length) return {fid: it.fid, mi: it.mi, q: it.q}; const s = cs[(j + t) % cs.length]; return {fid: s.x.id, mi: s.mi, q: s.q}; });
+    ajustarOpcao(itens, alvo); const sg = sigItens(itens); if (vistos.has(sg)) continue; vistos.add(sg); out.push({id: uid(), itens});
+  }
+  return out;
+}
+const opTxt = o => o.itens.map(it => { const c = itemCalc(it); return c && ehAV(c) ? `${nmP(c.f)} à vontade` : subTxt(it); }).filter(Boolean).join(' + ');
+function opcoesHTML(m) {
+  const ops = m.ops || [], k0 = kcalItens(m.itens), principais = m.itens.filter(it => { const c = itemCalc(it); return c && !ehAV(c); }).length;
+  if (!ops.length) return principais >= 1 && !m.opNao ? `<div class="opask"><span>Quer <b>3 refeições equivalentes</b> a esta, para o paciente trocar quando quiser? Elas aparecem no plano, mas não entram no total.</span><button type="button" class="sm pri" data-opg>Ver opções</button><button type="button" class="sm ghost" data-opnao>Agora não</button></div>` : (principais ? `<div class="opask mini"><button type="button" class="sm ghost" data-opg>+ Refeições equivalentes</button></div>` : '');
+  return `<div class="opbox"><div class="ophd"><b>Refeições equivalentes</b> <span class="note">não entram no total · o paciente pode trocar esta refeição por uma delas</span><button type="button" class="sm ghost" data-opg>+ Gerar mais</button></div>${ops.map((o, i) => { const k = kcalItens(o.itens); return `<div class="opln"><span class="opn">Opção ${i + 1}</span><span class="opt">${esc(opTxt(o))}</span><span class="note num">${f0(k)} kcal${k0 ? ` (${k >= k0 ? '+' : ''}${f0(k - k0)})` : ''}</span><button type="button" class="sm ghost" data-opx="${i}" title="Remover esta opção">×</button></div>`; }).join('')}</div>`;
+}
+function opcoesModal(m) {
+  let seed = (m.opSeed || 0), ops = gerarOpcoes(m, 3, seed), sel = new Set(ops.map(o => o.id));
+  const k0 = macItens(m.itens);
+  const draw = el => {
+    el.querySelector('#opb').innerHTML = ops.length ? ops.map((o, i) => { const s = macItens(o.itens); return `<label class="opcard ${sel.has(o.id) ? 'on' : ''}"><input type="checkbox" data-ops="${o.id}" ${sel.has(o.id) ? 'checked' : ''}><div><b>Opção ${(m.ops || []).length + i + 1}</b><ul>${o.itens.map(it => { const c = itemCalc(it); return `<li>${esc(c && ehAV(c) ? nmP(c.f) + ' à vontade' : subTxt(it))}</li>`; }).join('')}</ul><span class="note num">${f0(s.k)} kcal · C ${f0(s.c)} g · P ${f0(s.p)} g · G ${f0(s.l)} g</span></div></label>`; }).join('') : '<p class="note">Não achei equivalentes para os alimentos desta refeição. Adicione alimentos com medida caseira (pão, arroz, frango, fruta…) e tente de novo.</p>';
+    el.querySelectorAll('[data-ops]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.ops) : sel.delete(c.dataset.ops); draw(el); });
+  };
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Refeições equivalentes · ${esc(m.nome || 'Refeição')}</h2><button class="ghost sm" data-x>Fechar</button></div>
+    <p class="note" style="margin-top:0">A refeição prescrita tem ${f0(k0.k)} kcal (C ${f0(k0.c)} g · P ${f0(k0.p)} g · G ${f0(k0.l)} g). As opções trocam os alimentos por equivalentes, em medidas caseiras inteiras. Marque as que quer adicionar: elas aparecem no plano como substitutas e não entram no cálculo.</p>
+    <div id="opb" class="opgrid"></div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="opadd">Adicionar como refeições substitutas</button><button class="ghost" id="opout">Gerar outras</button></div>`, el => {
+    el.querySelector('.card').classList.add('wide'); draw(el);
+    el.querySelector('#opout').onclick = () => { seed += 3; ops = gerarOpcoes(m, 3, seed); sel = new Set(ops.map(o => o.id)); draw(el); };
+    el.querySelector('#opadd').onclick = () => { const add = ops.filter(o => sel.has(o.id)); if (add.length) { m.ops = [...(m.ops || []), ...add]; m.opSeed = seed + 3; delete m.opNao; save(); } closeModal(); render(); };
+  });
+}
+function bindOpcoes(t, meals) {
+  t.querySelectorAll('.meal').forEach(sec => { const m = meals[+sec.dataset.meal]; if (!m) return;
+    sec.querySelectorAll('[data-opg]').forEach(b => b.onclick = () => opcoesModal(m));
+    const nb = sec.querySelector('[data-opnao]'); nb && (nb.onclick = () => { m.opNao = true; save(); render(); });
+    sec.querySelectorAll('[data-opx]').forEach(b => b.onclick = () => { m.ops.splice(+b.dataset.opx, 1); if (!m.ops.length) delete m.ops; save(); render(); });
+  });
+}
+// paciente: logo abaixo da refeição
+function opsPac(m) { const ops = (m.ops || []).filter(o => o.itens.some(it => FOODMAP[it.fid])); if (!ops.length) return '';
+  return `<div class="opspac"><b>Ou troque esta refeição inteira por:</b>${ops.map((o, i) => `<div class="opln"><span class="opn">Opção ${i + 1}</span><span class="opt">${esc(opTxt(o))}</span></div>`).join('')}</div>`; }
+
 let DB = window.BFR.db;
 /* ---------- pontos para ajustar: somem quando você age; ajustes dentro dos alimentos do plano ---------- */
 let BALMS = {};
@@ -2677,10 +2797,20 @@ const DIANOME = {jogo: 'Dia de jogo', md1: 'Véspera de jogo', treino: 'Dia de t
 const GRUPO_ESC = {pao: 'cho', amido: 'cho', cereal: 'cho', 'c:cereais': 'cho', fruta: 'cho', 'fruta-seca': 'cho', doce: 'cho', leguminosa: 'cho', proteina: 'ptn', leite: 'ptn', queijo: 'ptn', gordura: 'lip', castanha: 'lip'};
 const DIASEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 // meta de cada dia da semana: periodização do treino (tipo e sessões do dia) + periodização nutricional (metas do dia)
-function metaDia(p, i) { const m = p.micro?.[i]; if (!m) return null; const e = energia(p, m.t, m); if (!e) return null; return {kcal: e.kcal, cho: e.cho * e.peso, ptn: e.ptn * e.peso, lip: e.lip, t: m.t, md: m.md, date: m.date}; }
+// semana do plano: atleta segue a periodização do treino (tipo de cada dia); os demais pacientes têm os 7 dias
+// com a meta da rotina, e quando há periodização do treino cada dia usa o gasto das sessões daquele dia
+function semanaPl(p) {
+  if (p.atleta) return p.micro || [];
+  const w = p.period ? semanaSel(p) : null, W = lastAv(p)?.peso || 60;
+  return Array.from({length: 7}, (_, i) => { const o = {d: WD[(i + 1) % 7], t: 'folga', na: true}, date = w ? addD(w, i) : null, dia = date ? p.period.dias?.[date] : null;
+    if (dia && !p.metasDia?.rotina) Object.assign(o, {date, dia, md: '', exN: exDia(dia, W, false, p.posicao), exG: exDia(dia, W, true, p.posicao)}); return o; });
+}
+function enPlano(p, pl, tipoMeta) { const di = pl.dias?.length === 1 ? pl.dias[0] : null, m = di != null ? semanaPl(p)[di] : null; if (m) return p.atleta ? energia(p, m.t, m) : energia(p, 'folga', m.date ? m : undefined); return energia(p, tipoMeta); }
+const nomeDiaPl = (p, m, i) => p.atleta ? `${DIASEM[i]} · ${TIPOS[m.t]?.nome || ''}` : `${DIASEM[i]}${m.date ? (m.exN > 0 ? ' · Treino' : ' · Descanso') : ''}`;
+function metaDia(p, i) { const m = semanaPl(p)[i]; if (!m) return null; const e = p.atleta ? energia(p, m.t, m) : energia(p, 'folga', m.date ? m : undefined); if (!e) return null; return {kcal: e.kcal, cho: e.cho * e.peso, ptn: e.ptn * e.peso, lip: e.lip, t: m.t, md: m.md, date: m.date}; }
 // sem quantidades partidas: medida caseira sempre inteira e arredondada para baixo (mínimo 1)
 function arredQ(f, mi, q) { const m = f.m[mi] || f.m[0]; return m[1] === 1 ? Math.max(5, Math.floor(q / 5) * 5) : Math.max(1, Math.floor(q + 1e-6)); }
-function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i = (p.micro || []).findIndex((m, k) => planoServeDia(base, p, k)); return i >= 0 ? i : 0; }
+function baseDia(p, base) { if (base.baseDi != null) return base.baseDi; const i = semanaPl(p).findIndex((m, k) => planoServeDia(base, p, k)); return i >= 0 ? i : 0; }
 // cada dia bate a própria meta: ajusta as fontes de carboidrato até a meta de carboidrato do dia,
 // as de proteína até a de proteína e as de gordura até a de gordura (algumas rodadas, porque um grupo mexe no outro)
 // o principal é a matriz: proteínas, gorduras e o resto ficam exatamente como estão nele;
@@ -2700,9 +2830,11 @@ function escalarPlano(p, base, i) {
     if (!mv) break; mv.x.it.q += mv.st;
   }
   recalcSubs(ref);
+  // refeições equivalentes acompanham as calorias da refeição do dia
+  ref.forEach(r => (r.ops || []).forEach(o => ajustarOpcao(o.itens, kcalItens(r.itens))));
   return {refeicoes: ref, meta: B};
 }
-const autoSig = pl => JSON.stringify(pl.refeicoes.map(r => [r.hora, r.nome, r.pre, r.itens.map(it => [it.fid, it.mi, it.q, (it.subs || []).map(s => [s.fid, s.mi, s.q])])]));
+const autoSig = pl => JSON.stringify(pl.refeicoes.map(r => [r.hora, r.nome, r.pre, r.itens.map(it => [it.fid, it.mi, it.q, (it.subs || []).map(s => [s.fid, s.mi, s.q])]), (r.ops || []).map(o => o.itens.map(it => [it.fid, it.mi, it.q]))]));
 const chIt = (r, it) => r.id + '|' + it.fid;
 // o que o nutri mudou à mão num dia (em relação ao que o principal gerou) fica guardado e é reaplicado
 function lerAjustesDia(pl) {
@@ -2726,19 +2858,19 @@ function aplicarAjustesDia(pl, ref) {
 }
 const nAjustesDia = pl => { const o = pl.auto?.ov; return o ? Object.keys(o.q).length + o.add.length + o.rm.length : 0; };
 function sincAuto(p) {
-  const base = p.planos.find(x => x.base); if (!base || !p.atleta || !(p.micro || []).length) return false;
+  const base = p.planos.find(x => x.base); if (!base || !semanaPl(p).length) return false;
   const velhos = p.planos.filter(x => x.auto?.base === base.id && x.auto.di == null && !x.auto.manual); if (velhos.length) p.planos = p.planos.filter(x => !velhos.includes(x));
   let mudou = velhos.length > 0;
-  p.micro.forEach((m, i) => {
+  semanaPl(p).forEach((m, i) => {
     let pl = p.planos.find(x => x.auto?.base === base.id && x.auto.di === i);
     if (pl?.auto.manual) { delete pl.auto.manual; delete pl.auto.sig; mudou = true; }
     // ajustes feitos à mão neste dia
     if (pl && pl.auto.gen && autoSig(pl) !== pl.auto.gen) { lerAjustesDia(pl); pl.auto.gen = autoSig(pl); mudou = true; }
-    const sig = JSON.stringify(["v8", autoSig(base), metaDia(p, i), pl?.auto.ov || null]);
+    const sig = JSON.stringify(["v9", autoSig(base), metaDia(p, i), pl?.auto.ov || null]);
     if (pl && pl.auto.sig === sig) return;
     const R = escalarPlano(p, base, i); if (!R) return;
     if (!pl) { pl = {id: uid(), auto: {base: base.id, di: i}, liberado: false, refeicoes: []}; p.planos.push(pl); }
-    pl.nome = `${DIASEM[i]} · ${TIPOS[m.t]?.nome || ''}`; pl.tipos = [m.t]; pl.dias = [i]; pl.refeicoes = aplicarAjustesDia(pl, R.refeicoes); pl.auto.sig = sig; pl.auto.gen = autoSig(pl); mudou = true;
+    pl.nome = nomeDiaPl(p, m, i); pl.tipos = [m.t]; pl.dias = [i]; pl.refeicoes = aplicarAjustesDia(pl, R.refeicoes); pl.auto.sig = sig; pl.auto.gen = autoSig(pl); mudou = true;
   });
   base.liberado = false;
   return mudou;
@@ -2754,7 +2886,7 @@ function autoBanner(p, pl) {
     const b = p.planos.find(x => x.id === pl.auto.base), mt = pl.auto.di != null ? metaDia(p, pl.auto.di) : null;
     return `<div class="autob"><b>Gerado do plano principal</b> <span class="note">· "${esc(b?.nome || '')}"${mt ? ` · meta deste dia ${f0(mt.kcal)} kcal (periodização nutricional)` : ''}. O que você mudar aqui vale só para este dia e continua valendo quando o principal mudar.${nAjustesDia(pl) ? ` <b>${nAjustesDia(pl)} ajuste${nAjustesDia(pl) > 1 ? 's' : ''} só deste dia.</b>` : ''}</span> <button class="sm ghost" id="pbase">Abrir principal</button>${nAjustesDia(pl) ? ' <button class="sm ghost" id="pauto1">Desfazer os ajustes deste dia</button>' : ''}</div>`;
   }
-  return p.atleta && (p.micro || []).length ? `<div class="autob soft"><b>Montar a semana a partir deste plano?</b> <span class="note">Os 7 dias são gerados com a meta de cada dia da periodização. Você confere e libera cada um.</span> <button class="sm pri" id="pbaseon">Usar como plano principal</button></div>` : '';
+  return semanaPl(p).length ? `<div class="autob soft"><b>Montar a semana a partir deste plano?</b> <span class="note">${p.atleta ? 'Os 7 dias são gerados com a meta de cada dia da periodização.' : 'Os 7 dias da semana são gerados a partir dele, cada um na meta do dia (com o gasto do treino daquele dia, quando houver periodização do treino).'} Você confere e libera cada um.</span> <button class="sm pri" id="pbaseon">Usar como plano principal</button></div>` : '';
 }
 function autoBind(p, pl) {
   const r = $('#pref'); r && (r.onchange = () => { pl.baseDi = +r.value; save(); render(); });
@@ -4647,7 +4779,7 @@ function plano(t, p) {
   if (p.planos.reduce((n, x) => n + inteirosPlano(x), 0)) save();
   if (sincAuto(p)) save();
   const pl = pls.find(x => x.id === PLDAY[p.id]) || pls[0]; PLDAY[p.id] = pl.id; if (planoHist(pl)) save(); if (recalcSubs(pl.refeicoes)) save();
-  PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta && pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? p.micro[pl.dias[0]].t : p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? energia(p, p.micro[pl.dias[0]].t, p.micro[pl.dias[0]]) : energia(p, tipoMeta);
+  PTNCTX = ptnRef(p); const meals = pl.refeicoes, tipoMeta = p.atleta && pl.dias?.length === 1 && p.micro?.[pl.dias[0]] ? p.micro[pl.dias[0]].t : p.atleta ? (pl.tipos.find(k => p.micro.some(m => m.t === k)) || pl.tipos[0] || 'treino') : 'folga', en = enPlano(p, pl, tipoMeta);
   MACCTX = {peso: en.peso, cho: (en.cho || 0) * en.peso, lip: en.lip || 0, n: Math.max(1, meals.length)}; SUBCTX = meals; const tot = dayTotal(meals), peso = en.peso, ag = ageAt(p.nasc, TODAY), al = pl.auto ? [] : alFiltra(pl, planAlertas(p, pl, en, tot)), siA = stIdx(ag, p.sexo), pmA = planMicros(p, pl.id) || {};
   const bar = (val, meta, lbl, unit) => { const pc = meta ? val / meta * 100 : 0; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${lbl}</span><b style="white-space:nowrap">${unit(val)} <span class="note">/ ${unit(meta)}</span></b></div><div class="bar ${pc > 110 ? 'over' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div></div>`; };
   t.innerHTML = `<div class="plans">${pls.map(x => { const k = dayTotal(x.refeicoes).kcal; return `<button class="plan ${x.id === pl.id ? 'on' : ''}" data-pl="${x.id}"><b>${esc(x.nome)}${x.base ? ' <small class="pill b">principal</small>' : x.liberado ? '' : ' <small class="pill">rascunho</small>'}${x.auto && !x.auto.manual ? ' <small class="pill">automático</small>' : ''}</b><span>${x.tipos.map(k2 => tipoNome(p, k2)).join(', ') || 'sem dia definido'} · ${f0(k)} kcal</span></button>`; }).join('')}<button class="plan add" id="np"><b>+ Novo plano</b><span>em branco ou cópia</span></button></div>
@@ -4677,7 +4809,7 @@ function plano(t, p) {
   $('#psug').onclick = e => { const n = sugerirSubs(pl.refeicoes); save(); render(); const b = $('#psug'); if (b) { b.textContent = n ? `${n} alimento${n > 1 ? 's' : ''} com substitutos` : 'Todos já têm substitutos'; setTimeout(() => { const c = $('#psug'); c && (c.textContent = 'Sugerir substitutos'); }, 2500); } };
   $('#plc').onclick = () => comprasModal(p); $('#phist').onclick = () => histModal(p, pl);
   $('#pv').onclick = () => modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${esc(pl.nome)}</h2><button class="ghost sm" data-x>Fechar</button></div>${planoPaciente(meals)}`);
-  bindMeals(t, p, meals); bindBalao(t, p, pl); autoSoLeitura(t, pl);
+  bindMeals(t, p, meals); bindBalao(t, p, pl); autoSoLeitura(t, pl); bindOpcoes(t, meals);
   const as = $('#asal'); as && al.length && (as.onclick = () => { BALOPEN = true; render(); });
 }
 function mealHTML(m, mi) {
@@ -4686,7 +4818,7 @@ function mealHTML(m, mi) {
   <div class="it h"><span>Alimento</span><span>Qtd</span><span class="ms">Medida caseira</span><span class="n mac">Gramas</span><span class="n mac">CHO</span><span class="n mac">PTN</span><span class="n mac">kcal</span><span></span></div>
   ${m.itens.map((it, ii) => { const c = itemCalc(it); if (!c) return ''; return `<div class="it" data-it="${ii}"><span title="${esc(nomeA(c.f))}">${esc(nomeA(c.f))}</span>${ehAV(c) ? '<input value="livre" disabled data-q aria-label="Quantidade livre" title="Prescrito à vontade">' : `<input type="number" min="0" step="1" value="${it.q}" data-q aria-label="Quantidade">`}<select data-mi class="ms" aria-label="Medida caseira">${c.f.m.map((x, k) => `<option value="${k}" ${k === it.mi ? 'selected' : ''}>${esc(x[0])}${x[1] !== 1 && x[0] !== AV ? ` (${x[1]} g)` : ''}</option>`).join('')}</select><span class="n mac">${ehAV(c) ? 'livre' : f0(c.g) + ' g'}</span><span class="n mac">${f1(c.cho)}</span><span class="n mac">${f1(c.p)}</span><span class="n">${f0(c.kcal)} kcal</span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="sm ghost favb${ehFav(it.fid) ? ' on' : ''}" data-favi title="Favoritar" aria-label="Favoritar">${ehFav(it.fid) ? '★' : '☆'}</button><button class="sm ghost" data-sub title="Substitutos" aria-label="Substitutos">⇄</button><button class="sm ghost danger" data-rm aria-label="Remover alimento">×</button></span></div>${subsLinha(it, ii)}`; }).join('')}
   <div class="srch"><input placeholder="Adicionar alimento (ex.: arroz, banana, frango grelhado)" data-s aria-label="Buscar alimento"><div class="res" hidden></div></div>
-  <div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
+  ${opcoesHTML(m)}<div style="padding:0 14px 12px"><input value="${esc(m.nota)}" data-mf="nota" placeholder="Orientação para esta refeição" aria-label="Orientação"></div></section>`;
 }
 function searchFoods(q, n = 12) { const ws = norm(q).split(/\s+/).filter(Boolean); if (!ws.length) return []; return FOODS.filter(f => { if (cruOculto(f)) return false; const s = norm(f.n + ' ' + (f.d || '')); return ws.every(w => s.includes(w)); }).sort((a, b) => (norm(nomeA(a)).startsWith(ws[0]) ? 0 : 1) - (norm(nomeA(b)).startsWith(ws[0]) ? 0 : 1) || nomeA(a).length - nomeA(b).length).slice(0, n); }
 function bindMeals(t, p, meals) {
@@ -4699,7 +4831,7 @@ function bindMeals(t, p, meals) {
     sec.querySelectorAll('[data-it]').forEach(row => {
       const it = m.itens[+row.dataset.it];
       row.querySelector('[data-q]').onchange = e => { it.q = +e.target.value || 0; inteirosPlano({refeicoes: [{itens: [it]}]}); save(); render(); };
-      row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = f.m[it.mi][0] === AV ? 1 : nm === 1 ? Math.round(old) : Math.max(0.5, Math.round(old / nm * 2) / 2); save(); render(); };
+      row.querySelector('[data-mi]').onchange = e => { const f = FOODMAP[it.fid], old = f.m[it.mi][1] * it.q, nm = f.m[+e.target.value][1]; it.mi = +e.target.value; it.q = f.m[it.mi][0] === AV ? 1 : nm === 1 ? Math.round(old) : Math.max(1, Math.floor(old / nm + 1e-6)); save(); render(); };
       row.querySelector('[data-rm]').onclick = () => { m.itens.splice(+row.dataset.it, 1); save(); render(); };
       row.querySelector('[data-sub]').onclick = () => subsModal(p, it); row.querySelector('[data-favi]').onclick = () => { togFav(it.fid); render(); };
     });
@@ -4725,7 +4857,7 @@ function subs(p, it) {
   <div class="scroll"><table><thead><tr><th>Alimento</th><th>Quantidade</th><th class="n">kcal</th><th></th></tr></thead><tbody>${cand.map((s, i) => `<tr><td>${esc(s.x.n)}</td><td>${s.mm[1] === 1 ? s.q + ' g' : String(s.q).replace('.', ',') + ' ' + esc(s.mm[0].toLowerCase()) + ` (${f0(s.g)} g)`}</td><td class="n">${f0(s.kcal)}</td><td><button class="sm" data-sw="${i}">Trocar</button></td></tr>`).join('')}</tbody></table></div><p class="note">No plano do paciente você pode deixar os substitutos visíveis como "opções de troca".</p>`, m => m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const s = cand[+b.dataset.sw]; it.fid = s.x.id; it.mi = 0; it.q = s.q; save(); closeModal(); render(); }));
 }
 function planoPaciente(meals) {
-  return meals.map(m => `<div class="card ${m.pre ? 'precard' : ''}" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}${m.pre ? ' <span class="pill pret">Pré-treino</span>' : ''}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(medPl(c.m[0].toLowerCase(), it.q))} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}${(it.subs || []).length ? `<div class="note psubs">ou ${it.subs.map(subTxt).filter(Boolean).map(esc).join(' · ou ')}</div>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
+  return meals.map(m => `<div class="card ${m.pre ? 'precard' : ''}" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(m.nome)}${m.pre ? ' <span class="pill pret">Pré-treino</span>' : ''}</h3><b class="num" style="font-size:16px">${esc(m.hora)}</b></div><ul style="margin:10px 0;padding-left:20px">${m.itens.map(it => { const c = itemCalc(it); if (!c) return ''; const q = it.q % 1 ? String(it.q).replace('.', ',') : it.q; return ehAV(c) ? `<li>${esc(nmP(c.f))} à vontade${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}</li>` : `<li>${c.m[1] === 1 ? f0(c.g) + ' g' : q + ' ' + esc(medPl(c.m[0].toLowerCase(), it.q))} de ${esc(nmMed(c))}${nmD(c.f) ? ` <span class="note">(${esc(nmD(c.f))})</span>` : ''}${(it.subs || []).length ? `<div class="note psubs">ou ${it.subs.map(subTxt).filter(Boolean).map(esc).join(' · ou ')}</div>` : ''}</li>`; }).join('') || '<li class="note">Sem itens</li>'}</ul>${opsPac(m)}${m.nota ? `<p class="note">${esc(m.nota)}</p>` : ''}</div>`).join('');
 }
 
 /* ---------- monitoramento ---------- */
@@ -4799,7 +4931,7 @@ function pdfTopo(k, cont) { // cabeçalho com logo e contatos
   if (cont && k.titulo) { k.font(8, 'normal', PC.mu); k.t(k.titulo + ' (continuação)', X, k.y - 1.5); k.y += 4; }
 }
 function pdfTitulo(k, titulo, sub) { k.titulo = titulo; k.font(k.a5 ? 14 : 18, 'bold'); k.t(titulo, k.X, k.y + 2); k.y += 7; if (sub) { k.font(9, 'normal', PC.mu); k.t(sub, k.X, k.y + 1); k.y += 6; } k.y += 2; }
-function pdfPaciente(k, p, extra = []) {
+function pdfPaciente_base(k, p, extra = []) {
   const {doc, W, X} = k, a = lastAv(p), age = ageAt(p.nasc, TODAY);
   const campos = [['Paciente', p.nome], ['Idade', `${Math.floor(age)} anos (${dBR(p.nasc)})`], ['Sexo', p.sexo === 'M' ? 'Masculino' : 'Feminino'],
     ['Peso e estatura', a ? `${f1(a.peso)} kg · ${f0(a.est)} cm (${dBR(a.data)})` : '-'], [p.atleta || p.atletaOutro ? 'Atleta' : 'Perfil', p.atleta ? [catBase(p), p.posicao, p.clube].filter(Boolean).join(' · ') : [perfilResumo(p), p.clube].filter(Boolean).join(' · ')],
@@ -4809,9 +4941,9 @@ function pdfPaciente(k, p, extra = []) {
   campos.forEach(([l, v], i) => { const cx = X + 4 + (i % cols) * cw, cy = k.y + 5.5 + Math.floor(i / cols) * 9.5; k.font(6.8, 'normal', PC.mu); k.t(l.toUpperCase(), cx, cy); k.font(8.6, 'bold'); k.t(k.wrap(v, cw - 3)[0], cx, cy + 4); });
   k.y += h + 7;
 }
-function pdfSecao(k, txt, need = 30) { k.y += 3; k.need(need); k.font(11, 'bold'); k.t(txt, k.X, k.y); k.doc.setDrawColor(...PC.bl); k.doc.setLineWidth(0.6); k.doc.line(k.X, k.y + 1.8, k.X + 8, k.y + 1.8); k.y += 7; }
+function pdfSecao_base(k, txt, need = 30) { k.y += 3; k.need(need); k.font(11, 'bold'); k.t(txt, k.X, k.y); k.doc.setDrawColor(...PC.bl); k.doc.setLineWidth(0.6); k.doc.line(k.X, k.y + 1.8, k.X + 8, k.y + 1.8); k.y += 7; }
 function pdfPar(k, txt, sz = 8.8, cor = PC.ink, w) { k.font(sz, 'normal', cor); k.wrap(txt, w || k.W - 2 * k.X).forEach(l => { k.need(5); k.t(l, k.X, k.y); k.y += sz * 0.46; }); k.y += 1.5; }
-function pdfRodape(k) { const {doc, W, H, X} = k, n = doc.getNumberOfPages();
+function pdfRodape_base(k) { const {doc, W, H, X} = k, n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setDrawColor(...PC.ln); doc.setLineWidth(0.3); doc.line(X, H - 12, W - X, H - 12); k.font(6.8, 'normal', PC.mu);
     k.t(`BASE FORTE · ${PROF.nome} · ${PROF.reg}`, X, H - 7.5); k.t(`Gerado em ${dBR(dAdd(0))}`, W / 2, H - 7.5, {align: 'center'}); k.t(`Página ${i} de ${n}`, W - X, H - 7.5, {align: 'right'}); } }
 async function pdfSalvar(k, nome, say = () => {}) { pdfRodape(k); try { const D = await getDL(); if (D) { await D.save({filename: nome, data: k.doc.output('arraybuffer')}); say('PDF salvo.'); } else { k.doc.save(nome); say('PDF gerado.'); } } catch (e) { say(e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível salvar o PDF aqui.'); } }
@@ -6210,7 +6342,7 @@ function portal0(h) {
       const st = {tipo: 'refeicao', plano: 'seguiu', fome: 3, ref: (pl?.refeicoes.find(m => m.hora >= `${String(new Date().getHours()).padStart(2, '0')}:00`) || pl?.refeicoes[0])?.nome || 'Fora do plano'};
       modal(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Novo registro</h2><button class="ghost sm" data-x>Fechar</button></div>
       <form id="ff" class="grid" style="gap:14px"><div class="row seg" id="tp"><button type="button" class="on" data-v="refeicao">${ic('meal')} Refeição</button><button type="button" data-v="diario">${ic('feed')} Diário</button></div>
-      <label class="drop" id="drop"><input id="fi" type="file" accept="image/*" capture="environment" required><span id="dp">${ic('cam')}<b>Tirar ou escolher foto</b><small class="note" id="dph">antes de começar a comer</small></span></label>
+      <label class="drop" id="drop"><input id="fi" type="file" accept="image/*" required><span id="dp">${ic('cam')}<b>Tirar ou escolher foto</b><small class="note" id="dph">antes de começar a comer</small></span></label>
       <div class="onlymeal"><span class="note">Refeição</span><div class="row" style="margin-top:6px" id="rf">${[...(pl?.refeicoes || []).map(m => m.nome), 'Fora do plano'].map(n => `<button type="button" class="chipb ${n === st.ref ? 'on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
       <div class="onlymeal"><span class="note">Como foi?</span><div class="row seg" style="margin-top:6px" id="pl">${Object.entries(PLANOLBL).map(([k, x]) => `<button type="button" class="${k === st.plano ? 'on' : ''}" data-v="${k}">${x[0]}</button>`).join('')}</div></div>
       <div class="onlymeal"><span class="note">Fome antes de comer</span><div class="scale" id="fm" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:6px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === 3 ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div><div class="row note" style="justify-content:space-between"><span>sem fome</span><span>muita fome</span></div></div>
