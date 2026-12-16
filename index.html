@@ -691,7 +691,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797455066"><script src="real.js?v=1797455066" defer></script>
+<meta name="bf-versao" content="1797456182"><script src="real.js?v=1797456182" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1449,13 +1449,13 @@ function acaoEstrategias(p, S) {
   const out = [], jogo = S.col.find(c => c.cls === 'jogo'), W = lastAv(p)?.peso;
   if (jogo && W) out.push(['Dia de jogo', `Refeição rica em carboidrato 3 a 4 horas antes do jogo (1 a 3 g/kg, cerca de ${f0(W * 1.5)} g). Na véspera e no dia seguinte, carboidrato de 6 a 8 g/kg. Depois do jogo, refeição com carboidrato e ${f0(W * .3)} g de proteína em até 1 hora.`]);
   if (p.atleta && W) out.push(['Treino', `Lanche 1 a 2 horas antes, com carboidrato fácil de digerir. Depois do treino, ${f0(W * .3)} g de proteína e carboidrato. Marque o Borg no app ao terminar.`]);
-  if (S.tx) out.push(['Hidratação', `Sua sudorese média é de ${f1(S.tx)} L por hora: beba cerca de ${f0(S.tx * .8 * 1000 / 4)} ml a cada 15 minutos de treino e reponha 1,5 L para cada kg perdido. Meta diária: ${f1((p.agua || 0) / 1000)} L.`]);
-  else if (p.agua) out.push(['Hidratação', `Meta de ${f1(p.agua / 1000)} L por dia. Leve a garrafa para a escola e para o treino.`]);
+  if (S.tx) out.push(['Hidratação', `Sua sudorese média é de ${f1(S.tx)} L por hora: beba cerca de ${f0(S.tx * .8 * 1000 / 4)} ml a cada 15 minutos de treino e reponha 1,5 L para cada kg perdido. Meta diária: veja a água de cada dia.`]);
+  else { const ags = S.col.map(c => c.agua || 0).filter(Boolean), mn = Math.min(...ags), mx = Math.max(...ags); if (ags.length) out.push(['Hidratação', mn === mx ? `Meta de ${f1(mn / 1000)} L por dia. Leve a garrafa para a escola e para o treino.` : `Meta de ${f1(mn / 1000)} L nos dias de descanso até ${f1(mx / 1000)} L nos dias de treino mais longo (veja cada dia). Leve a garrafa para a escola e para o treino.`]); }
   S.lib.forEach(x => { const c = suplCalc(p, x), nm = x.key === 'custom' ? x.custom?.nome : SUPL[x.key]?.nome; if (nm) out.push([nm, `${c.como}${x.orient ? ' ' + x.orient : ''}`]); });
   (p.orientacoes || []).forEach(o => out.push([o.titulo, o.t]));
   return out;
 }
-async function acaoPDF(p, btn) {
+async function acaoPDF_antigo(p, btn) {
   const S = acaoSemana(p), {col, A} = S, old = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…';
   const say = m => { btn.textContent = m; setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 2500); };
   const k = pdfNovo('a4', 'l'); if (!k) { say('PDF não carregou'); return; }
@@ -2857,6 +2857,97 @@ function portalAcao(v, p) {
   <footer class="pa-pe"><span>${PA_BOLA(22)}</span><p>Faça o check-in das metas e os registros no app. Dúvida? Fale com o Diogo pelo WhatsApp.</p></footer>
   </div>`;
   const e = v.querySelector('.pa-dia.hoje'), cx = v.querySelector('.pa-dias'); e && cx && setTimeout(() => { cx.scrollLeft = e.offsetLeft - cx.offsetLeft - (cx.clientWidth - e.clientWidth) / 2; }, 60);
+}
+
+/* ---------- PDF do plano de ação: mesma identidade da tela "Minha semana" e da apresentação ---------- */
+const PZ = {az: [30, 85, 214], tinta: [11, 15, 20], gelo: [241, 244, 249], claro: [169, 196, 255], vesp: [127, 162, 240], cinza: [107, 119, 138], linha: [220, 227, 238], branco: [255, 255, 255], txt2: [60, 71, 87]};
+function pzCamisa(d, x, y, w, h, cor) { // contorno de camisa (polígono)
+  const P = [[.22, 0], [.78, 0], [1, .18], [.88, .34], [.88, 1], [.12, 1], [.12, .34], [0, .18]].map(([a, b]) => [x + a * w, y + b * h]);
+  d.setFillColor(...cor); d.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'F', true);
+}
+function pzX(d, x, y, r, cor = PZ.az) { d.setDrawColor(...cor); d.setLineWidth(.7); d.line(x - r, y - r, x + r, y + r); d.line(x + r, y - r, x - r, y + r); }
+function pzO(d, x, y, r, cor = PZ.tinta) { d.setDrawColor(...cor); d.setLineWidth(.7); d.circle(x, y, r, 'S'); }
+async function acaoPDF(p, btn) {
+  const S = acaoSemana(p), {col, A} = S, old = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…';
+  const say = m => { btn.textContent = m; setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 2500); };
+  const k = pdfNovo('a4', 'l'); if (!k) { say('PDF não carregou'); return; }
+  k.fut = true; k.X = 14; const d = k.doc, W = k.W, H = k.H, X = 14, tw = W - 2 * X, dia = x => WD[new Date(x + 'T12:00').getDay()];
+  const jogo = col.find(c => c.cls === 'jogo' || c.as.some(a => a.k === 'jogo'));
+  // ---------- página 1: capa da semana, escalação, preleção e jogadas ----------
+  const hh = 58; d.setFillColor(...PZ.az); d.rect(0, 0, W, hh, 'F'); pdfCampo(d, 4, 3, W - 8, hh - 6, [74, 118, 230], .35);
+  k.font(8, 'bold', PZ.claro); k.t(`PLANO DE AÇÃO · ${dBR(S.w).slice(0, 5)} A ${dBR(addD(S.w, 6)).slice(0, 5)}`, X + 4, 15);
+  k.font(30, 'bold', PZ.branco); k.t('SUA SEMANA COMEÇA', X + 4, 28); k.t('FORA DE CAMPO', X + 4, 40);
+  const sub = [p.nome, catBase(p), p.posicao, p.clube].filter(Boolean).join(' · ');
+  k.font(10, 'bold', [220, 230, 255]); k.t(sub, X + 4, 50);
+  // selo
+  const sx = W - X - 22, sy = 24; d.setFillColor(...PZ.tinta); d.circle(sx, sy, 16, 'F'); d.setDrawColor(...PZ.claro); d.setLineWidth(.8); d.circle(sx, sy, 13.5, 'S'); pdfBola(d, sx, sy - 1.5, 6.5, PZ.tinta);
+  k.font(5.6, 'bold', PZ.branco); k.t('BASE FORTE', sx, sy + 9.5, {align: 'center'});
+  if (jogo) { const t = `JOGO: ${dia(jogo.d).toUpperCase()} ${dBR(jogo.d).slice(0, 5)}`; k.font(9, 'bold', PZ.branco); const bw = d.getTextWidth(asc(t)) + 10; d.setFillColor(...PZ.tinta); d.roundedRect(W - X - bw, hh - 15, bw, 9, 2, 2, 'F'); k.t(t, W - X - bw / 2, hh - 9.3, {align: 'center'}); }
+  let y = hh + 10;
+  const titulo = (txt, x, yy) => { k.font(15, 'bold', PZ.tinta); k.t(txt.toUpperCase(), x, yy); d.setFillColor(...PZ.az); d.rect(x, yy + 2, 12, 1.1, 'F'); };
+  const colE = A.obs ? tw * .56 : tw, xE = X, xP = X + tw * .6, wP = tw * .4;
+  let yE = y, yP = y;
+  if (A.prior.length) { titulo('Escalação da semana', xE, yE); yE += 9;
+    A.prior.forEach((x, i) => { k.font(10, 'bold'); const ls = k.wrap(x, colE - 22), hh2 = Math.max(13, 6 + ls.length * 4.6); d.setFillColor(...PZ.branco); d.setDrawColor(...PZ.linha); d.setLineWidth(.3); d.roundedRect(xE, yE, colE, hh2, 2.5, 2.5, 'FD');
+      pzCamisa(d, xE + 3.5, yE + (hh2 - 10) / 2, 9, 10, PZ.az); k.font(11, 'bold', PZ.branco); k.t(String(i + 1), xE + 8, yE + hh2 / 2 + 2.6, {align: 'center'});
+      k.font(10, 'bold', PZ.tinta); ls.forEach((l, j) => k.t(l, xE + 17, yE + hh2 / 2 + 1.5 - (ls.length - 1) * 2.3 + j * 4.6)); yE += hh2 + 3; }); }
+  if (A.obs) { k.font(10.5, 'normal'); const ls = k.wrap(A.obs, wP - 14), bh = 22 + ls.length * 5; d.setFillColor(...PZ.tinta); d.roundedRect(xP, yP, wP, bh, 3, 3, 'F'); d.setFillColor(...PZ.az); d.rect(xP, yP, 2.2, bh, 'F');
+    k.font(7.5, 'bold', PZ.claro); k.t('PRELEÇÃO DO NUTRICIONISTA', xP + 8, yP + 8); k.font(10.5, 'normal', PZ.branco); ls.forEach((l, j) => k.t(l, xP + 8, yP + 15 + j * 5)); k.font(7.5, 'normal', [159, 176, 200]); k.t(`${PROF.nome} · Nutricionista esportivo`, xP + 8, yP + bh - 5); yP += bh + 4; }
+  y = Math.max(yE, yP) + 6;
+  const es = acaoEstrategias(p, S);
+  const jogadas = (yy, desenha) => { if (!es.length) return yy; if (desenha) titulo('Jogadas ensaiadas', X, yy); yy += 9; const n = Math.min(3, es.length), cw = (tw - (n - 1) * 5) / n; let yr = yy, mx = 0;
+    es.forEach(([ti, tx], i) => { const ci = i % n; if (ci === 0 && i) { yr += mx + 4; mx = 0; } k.font(8.6, 'normal'); const ls = k.wrap(tx, cw - 18), bh = 13 + ls.length * 4.1, x = X + ci * (cw + 5);
+      if (desenha) { d.setFillColor(...PZ.branco); d.setDrawColor(...PZ.linha); d.setLineWidth(.3); d.roundedRect(x, yr, cw, bh, 2.5, 2.5, 'FD'); d.setFillColor(...PZ.gelo); d.circle(x + 7, yr + 7.5, 4, 'F'); (i % 2 ? pzO : pzX)(d, x + 7, yr + 7.5, 1.8);
+        k.font(10, 'bold', PZ.tinta); k.t(ti, x + 14, yr + 8.5); k.font(8.6, 'normal', PZ.txt2); ls.forEach((l, j) => k.t(l, x + 14, yr + 13.5 + j * 4.1)); } mx = Math.max(mx, bh); });
+    return yr + mx; };
+  let jogadasFeitas = false;
+  if (es.length && jogadas(y, false) <= H - 20) { jogadas(y, true); jogadasFeitas = true; }
+  // ---------- página 2: dia a dia (7 cartões) ----------
+  d.addPage(); y = 14; titulo('Dia a dia', X, y + 4);
+  const leg = [['Treino', PZ.az, PZ.branco], ['Véspera', PZ.vesp, PZ.tinta], ['Jogo', PZ.tinta, PZ.branco], ['Descanso', PZ.gelo, PZ.az]]; let lx = X + 52;
+  leg.forEach(([t, bg, fg]) => { k.font(7.5, 'bold', fg); const w = d.getTextWidth(asc(t)) + 7; d.setFillColor(...bg); d.roundedRect(lx, y, w, 6, 3, 3, 'F'); k.t(t, lx + w / 2, y + 4.1, {align: 'center'}); lx += w + 3; });
+  y += 12; const gap = 3, cw = (tw - 6 * gap) / 7, iw = cw - 6;
+  const tipo = c => c.cls === 'jogo' ? 'jogo' : c.cls === 'md1' ? 'vesp' : c.as.length ? 'treino' : 'desc';
+  const nomeT = c => !p.atleta ? (c.as.length ? 'TREINO' : 'DESCANSO') : c.cls === 'jogo' ? 'DIA DE JOGO' : c.cls === 'md1' ? 'VÉSPERA' : c.cls === 'leve' ? 'REGENERATIVO' : c.as.length ? 'TREINO' : 'DESCANSO';
+  // monta o conteúdo de cada dia para medir a altura
+  const blocos = col.map(c => { const b = [];
+    if (c.as.length) b.push(['TREINO', c.as.map(a => `${a.nome} · ${a.min} min`), 'x']);
+    b.push(['CARDÁPIO', [c.pl?.nome || '-'], 'o']);
+    b.push(['ÁGUA', [`${f1((c.agua || 0) / 1000)} L (${Math.round((c.agua || 0) / 250)} copos)`, ...(c.hid ? [`No treino: ${c.hid}`] : [])], 'a']);
+    if (c.mt.length) b.push(['METAS DO DIA', c.mt, 'm']);
+    if (c.sup.length) b.push(['SUPLEMENTOS', [c.sup.join(', ')], 'x']);
+    if (c.reg.length) b.push(['REGISTRAR NO APP', [c.reg.join(' · ')], 'r']);
+    return b.map(([t, ls, ic]) => { k.font(7.4, 'bold'); return {t, ic, ls: ls.flatMap(l => k.wrap(l, ic === 'm' ? iw - 5 : iw - 1))}; }); });
+  const LH = 3.4, alt = b => b.reduce((s, x) => s + 5.5 + x.ls.length * LH + 2.5, 4);
+  const hc = 24, corpoMax = Math.max(...blocos.map(alt)), hcard = Math.min(H - y - 22, hc + corpoMax);
+  col.forEach((c, i) => { const x = X + i * (cw + gap), tp = tipo(c), bg = {treino: PZ.az, vesp: PZ.vesp, jogo: PZ.tinta, desc: PZ.gelo}[tp], fg = tp === 'desc' ? PZ.az : tp === 'vesp' ? PZ.tinta : PZ.branco;
+    d.setFillColor(...PZ.branco); d.setDrawColor(...PZ.linha); d.setLineWidth(.3); d.roundedRect(x, y, cw, hcard, 3, 3, 'FD');
+    d.setFillColor(...bg); d.roundedRect(x, y, cw, hc, 3, 3, 'F'); d.rect(x, y + hc - 3, cw, 3, 'F');
+    pdfCampo(d, x - 1, y - 1, cw + 2, hc + 1, tp === 'desc' ? [205, 217, 240] : tp === 'vesp' ? [150, 180, 245] : tp === 'jogo' ? [45, 52, 62] : [74, 118, 230], .25);
+    k.font(16, 'bold', fg); k.t(dia(c.d).toUpperCase(), x + 3, y + 10); k.font(7.5, 'bold', fg); k.t(dBR(c.d).slice(0, 5), x + 3, y + 15);
+    if (c.md) { k.font(6.5, 'bold', fg); const w = d.getTextWidth(asc(c.md)) + 4; d.setDrawColor(...fg); d.setLineWidth(.3); d.roundedRect(x + cw - w - 2.5, y + 4.5, w, 5, 2.5, 2.5, 'S'); k.t(c.md, x + cw - 2.5 - w / 2, y + 8, {align: 'center'}); }
+    k.font(6.8, 'bold', fg); k.t(nomeT(c), x + 3, y + 20.5);
+    let yy = y + hc + 5;
+    blocos[i].forEach(bl => { if (yy > y + hcard - 6) return;
+      if (bl.ic === 'm') { const bh = 5 + bl.ls.length * LH + 2; d.setFillColor(...PZ.gelo); d.roundedRect(x + 2, yy - 3.5, cw - 4, bh, 1.5, 1.5, 'F'); }
+      k.font(5.8, 'bold', PZ.cinza); k.t(bl.t, x + 3, yy); yy += 4;
+      let primeira = true;
+      bl.ls.forEach((l, j) => { if (yy > y + hcard - 3) return;
+        k.font(7.4, bl.ic === 'o' || (bl.ic === 'a' && j === 0) || bl.ic === 'x' ? 'bold' : 'normal', bl.ic === 'r' ? PZ.txt2 : PZ.tinta);
+        k.t(l, x + (bl.ic === 'm' ? 7.5 : 3), yy); yy += LH; primeira = false; });
+      yy += 2.5; });
+    // quadradinhos das metas (um por meta, na primeira linha de cada uma)
+  });
+  // marca os quadradinhos das metas: refaz a medição para achar a primeira linha de cada meta
+  col.forEach((c, i) => { if (!c.mt.length) return; const x = X + i * (cw + gap); let yy = y + hc + 5;
+    for (const bl of blocos[i]) { if (bl.ic !== 'm') { yy += 4 + bl.ls.length * LH + 2.5; continue; } yy += 4; let lin = 0;
+      c.mt.forEach(m => { k.font(7.4, 'bold'); const n = k.wrap(m, iw - 5).length; if (yy + lin * LH <= y + hcard - 3) { d.setDrawColor(...PZ.az); d.setLineWidth(.35); d.roundedRect(x + 3.2, yy + lin * LH - 2.5, 2.8, 2.8, .5, .5, 'S'); } lin += n; }); break; } });
+  const mts = (p.metas2 || []).filter(m => metaNaSemana(m, S.w));
+  if (!jogadasFeitas && es.length || mts.length) { d.addPage(); y = 18;
+    if (!jogadasFeitas && es.length) y = jogadas(y, true) + 10;
+    if (mts.length) { titulo('Metas e check-ins no app', X, y); k.y = y + 7; pdfTabela(k, ['Meta', 'Frequência', 'Lembrete', 'Pontos'], mts.map(m => [m.t, metaPerfil(m), m.lemb ? m.hora : '-', `+${m.pontos}`]), [tw * .5, tw * .28, tw * .11, tw * .11]); y = k.y + 6; }
+    k.font(8.5, 'normal', PZ.cinza); k.t('Faça o check-in das metas e os registros no app BASE FORTE. Dúvida? Fale com o Diogo pelo WhatsApp.', X, Math.min(y + 4, H - 20)); }
+  await pdfSalvar(k, `plano-de-acao-${norm(p.nome).replace(/[^a-z0-9]+/g, '-')}-${S.w}.pdf`, say);
 }
 
 let DB = window.BFR.db;
