@@ -681,6 +681,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .bfcredbox{margin-top:10px;padding:12px;border-radius:10px;background:var(--sf2)}.bfcredbox code{font-size:16px;font-weight:600;letter-spacing:.5px}
 .opask{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 14px 10px;padding:10px 12px;border:1px dashed #b9c8f5;border-radius:10px;background:#f5f8ff;font-size:13px}.opask span{flex:1;min-width:220px}.opask.mini{border:0;background:none;padding:0}.opbox{margin:0 14px 10px;padding:10px 12px;border-radius:10px;background:#f5f8ff;border:1px solid #dbe4fb}.ophd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.ophd .note{flex:1}.opln{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid #e3e9f8;font-size:13px}.opln:first-of-type{border-top:0}.opn{font-weight:700;color:#1d4ed8;white-space:nowrap}.opt{flex:1}.opgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.opcard{display:flex;gap:10px;border:1px solid #dbe4fb;border-radius:12px;padding:12px;cursor:pointer;background:#fff}.opcard.on{border-color:#1d4ed8;background:#f5f8ff}.opcard ul{margin:6px 0;padding-left:18px;font-size:13px}.oplist{display:flex;flex-direction:column;gap:12px}.opcard{flex-direction:column}.ophd2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer}.ophd2 input{width:18px!important;height:18px;flex:0 0 auto;margin:0;padding:0}.oped{margin:6px 0 8px}.optb{width:100%;border-collapse:collapse;font-size:13px}.optb td{padding:4px 4px;border-top:1px solid #e3e9f8;vertical-align:middle}.optb input[type=number]{width:64px}.optb select{max-width:210px}.opfn{min-width:150px}.oped .srch{margin-top:6px}.opspac{margin:4px 0 8px;padding:10px 12px;border-radius:10px;background:#f5f8ff;font-size:13.5px}.opspac .opln{border-top:1px solid #e3e9f8}
 .ajtb{width:100%;border-collapse:collapse;font-size:13.5px}.ajtb td,.ajtb th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ajtb .n{text-align:right}.ajtb tr.ajd td{background:#f5f8ff}.ajtb tr.ajr td{padding-top:12px;border-bottom:0;color:var(--mute)}
+.amt{margin:0;padding-left:14px;font-size:12.5px;line-height:1.35}.amt li{margin:0 0 4px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
@@ -689,7 +690,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797453133"><script src="real.js?v=1797453133" defer></script>
+<meta name="bf-versao" content="1797453751"><script src="real.js?v=1797453751" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1412,7 +1413,7 @@ function acaoSemana(p) { // monta tudo o que o paciente precisa fazer na semana 
     const mt = (p.metas2 || []).filter(x => x.freq === 'dia' && metaDevida(x, d)).map(x => x.t);
     const reg = [...(as.length ? ['Antes e depois do treino (Borg)'] : []), ...(p.lembretes?.wellness ? ['Bem-estar ao acordar'] : []), ...(p.lembretes?.peso && i === 0 ? ['Peso da semana'] : []), ...(p.lembretes?.hidrat && as.length ? ['Peso antes e depois do treino'] : []),
       ...(p.forms || []).filter(c => c.ativo && FORMS[c.fid] && formJanela(p, c, d) === d).map(c => FORMS[c.fid].nome), ...(p.recAuto || []).filter(c => c.ativo && (() => { const n = c.freq === 'quinzenal' ? 14 : 30; return diasEntre(c.inicio, d) >= 0 && diasEntre(c.inicio, d) % n === 0; })()).map(c => RECT[c.tipo].nome)];
-    return {d, cls, md: m?.md || '', as, en, pl, sup, mt, reg, agua: p.agua, hid: as.length && tx ? `${f0(tx * .8 * 1000 / 4)} ml a cada 15 min de treino` : ''}; });
+    return {d, cls, md: m?.md || '', as, en, pl, sup, mt, reg, agua: aguaMeta(p, d).ml, hid: as.length && tx ? `${f0(tx * .8 * 1000 / 4)} ml a cada 15 min de treino` : ''}; });
   const semanais = (p.metas2 || []).filter(x => x.freq !== 'dia' && metaNaSemana(x, w));
   const k = 'acao-' + w; p.acao = p.acao || {}; const A = p.acao[w] = p.acao[w] || {prior: [], obs: '', lib: false};
   return {w, dias, col, semanais, lib, tx, A};
@@ -1430,7 +1431,7 @@ function acaoTab(t, p) {
    ${lin('Cardápio', c => c.pl ? `${esc(c.pl.nome)}${c.pl.liberado === false ? ' <span class="note">(rascunho)</span>' : ''}` : '–')}
    ${lin('Água', c => `${f1((c.agua || 0) / 1000)} L${c.hid ? `<div class="note">${c.hid}</div>` : ''}`)}
    ${lin('Suplementos', c => c.sup.length ? c.sup.map(esc).join('<br>') : '<span class="note">–</span>')}
-   ${lin('Metas do dia', c => c.mt.length ? `<b>${c.mt.length}</b> <span class="note">${esc(c.mt.slice(0, 2).join('; '))}${c.mt.length > 2 ? '…' : ''}</span>` : '<span class="note">–</span>')}
+   ${lin('Metas do dia', c => c.mt.length ? `<ul class="amt">${c.mt.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span class="note">–</span>')}
    ${lin('Registrar no app', c => c.reg.length ? c.reg.map(esc).join('<br>') : '<span class="note">–</span>')}
   </tbody></table></div>
   <div class="grid g2"><div class="card"><h3>Estratégias</h3>${acaoEstrategias(p, S).map(([ti, tx]) => `<div class="aest"><b>${esc(ti)}</b><p>${esc(tx)}</p></div>`).join('')}</div>
@@ -4469,13 +4470,13 @@ function resumoRecup(p, age) {
   const hs = h.slice(-7), perdas = hs.map(x => ({d: x.d, v: (x.pre - x.pos) / x.pre * 100, taxa: ((x.pre - x.pos) + x.ing) / (x.min / 60), ur: x.ur}));
   const mtaxa = perdas.length ? perdas.reduce((a, b) => a + b.taxa, 0) / perdas.length : null;
   const urs = h.filter(x => x.ur).slice(-7);
-  const agua = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round((p.agua || 2000) / 250);
+  const agua = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round(aguaMeta(p).ml / 250);
   const sinal = (v, ok, at) => v == null ? '' : v <= ok ? 'g' : v <= at ? 'o' : 'r';
   return `<div class="grid g3" style="margin-top:16px">
   <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Hidratação</h3><a class="note" href="#p-${p.id}-monitor">Detalhes</a></div>
    ${perdas.length ? `<div class="rkpi"><div><span>Perda no último treino</span><b class="${perdas[perdas.length - 1].v >= 2 ? 'down' : 'up'}">${f1(perdas[perdas.length - 1].v)}%</b></div><div><span>Sudorese média</span><b>${f1(mtaxa)} L/h</b></div></div>
    ${bars(perdas.map(x => ({l: dBR(x.d).slice(0, 5), v: x.v, c: x.v >= 2 ? 'var(--r)' : '#38bdf8'})), {fmt: v => f1(v) + '%', ref: [2, 'limite 2%'], h: 150})}` : '<p class="note">Sem registros de peso antes e depois do treino.</p>'}
-   <p class="note" style="margin:8px 0 0">Água hoje: <b>${agua} de ${metaC} copos</b> (${f1(agua * 0.25)} de ${f1((p.agua || 2000) / 1000)} L).</p></div>
+   <p class="note" style="margin:8px 0 0">Água hoje: <b>${agua} de ${metaC} copos</b> (${f1(agua * 0.25)} de ${f1(aguaMeta(p).ml / 1000)} L).</p></div>
   <div class="card"><h3>Cor da urina</h3>
    ${urs.length ? `<div class="urow">${urs.map(x => `<div class="uc2"><i style="background:${URC[x.ur - 1]}"><b>${x.ur}</b></i><span>${dBR(x.d).slice(0, 5)}</span></div>`).join('')}</div>
    <div class="uscale">${URC.map((c, i) => `<i style="background:${c}" title="${i + 1}"></i>`).join('')}</div><div class="row note" style="justify-content:space-between;margin-top:2px"><span>1 a 3: hidratado</span><span>4 a 5: atenção</span><span>6+: desidratado</span></div>
@@ -6386,9 +6387,9 @@ function pendencias(p) {
   if (L.wellness && !p.reg.wellness.some(w => w.d === dAdd(0))) out.push({k: 'well', t: 'Como você acordou hoje?', s: '4 perguntas rápidas', href: 'portal-reg'});
   if (L.hidrat && p.atleta && hojeT !== 'folga' && !p.reg.hidrat.some(x => x.d === dAdd(0))) out.push({k: 'hid', t: 'Pese antes e depois do treino', s: `hoje é dia de ${TIPOS[hojeT].nome.toLowerCase()}`, href: 'portal-reg'});
   if (L.peso) { const u = p.reg.peso[p.reg.peso.length - 1]; const dias = u ? Math.round((TODAY - ts(u.d)) / 864e5) : 99; if (dias >= 7) out.push({k: 'peso', t: 'Registre o peso da semana', s: u ? `último há ${dias} dias` : 'em jejum, ao acordar', href: 'portal-reg'}); }
-  if (L.fotos) { const pl = planosHoje(p)[0]; const ate = pl ? pl.refeicoes.filter(m => m.hora <= hr).length : 0; const env = (p.fotos || []).filter(f => f.d === dAdd(0) && f.tipo !== 'diario').length; const ck = (p.checks || {})[dAdd(0)] || []; const falta = (p.habitos || []).length - ck.length; const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round((p.agua || 2000) / 250);
+  if (L.fotos) { const pl = planosHoje(p)[0]; const ate = pl ? pl.refeicoes.filter(m => m.hora <= hr).length : 0; const env = (p.fotos || []).filter(f => f.d === dAdd(0) && f.tipo !== 'diario').length; const ck = (p.checks || {})[dAdd(0)] || []; const falta = (p.habitos || []).length - ck.length; const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round(aguaMeta(p).ml / 250);
     if (ate > env) out.push({k: 'foto', t: `Fotos das refeições: ${env} de ${ate} até agora`, s: 'tire a foto antes de comer', href: 'portal-diario'}); }
-  if (L.fotos !== undefined) { const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round((p.agua || 2000) / 250); if (ag < metaC / 2 && new Date().getHours() >= 12) out.push({k: 'agua', t: `Água: ${ag} de ${metaC} copos`, s: 'ainda dá tempo, toque no copo para registrar', href: 'portal-hoje'}); }
+  if (L.fotos !== undefined) { const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round(aguaMeta(p).ml / 250); if (ag < metaC / 2 && new Date().getHours() >= 12) out.push({k: 'agua', t: `Água: ${ag} de ${metaC} copos`, s: 'ainda dá tempo, toque no copo para registrar', href: 'portal-hoje'}); }
   return out;
 }
 function planosVis(p) { return contrato(p).ok ? p.planos.filter(x => x.liberado && !x.base) : []; }
@@ -6415,7 +6416,7 @@ function portal0(h) {
     v.innerHTML = `<div class="top"><div><h1>Oi, ${esc(first)}!</h1><p>${WD[TODAY.getDay()]}, ${dBR(dAdd(0))}${p.atleta ? ` · hoje é dia de <b>${TIPOS[hojeT].nome.replace(' (MD-1)', '').toLowerCase()}</b>${mdCodes(p.micro)[di] ? ` (${mdCodes(p.micro)[di]})` : ''}${p.micro[di]?.dia ? ` · ${esc(resumoDia(p.micro[di].dia))}` : ''}` : ''}</p></div>${seq > 1 ? `<span class="pill g" style="font-size:13px;padding:6px 10px">${seq} dias seguidos registrando</span>` : ''}</div>
     <div class="card" style="margin-bottom:16px"><h3>${pend.length ? `Para fazer hoje (${pend.length})` : 'Tudo em dia'}</h3>${pend.length ? `<div class="list">${pend.map(x => `<a class="item task ${x.k}" href="#${x.href}" ${x.k === 'aviso' ? `data-lido="${x.id}"` : ''}><span class="dot"></span><div style="flex:1"><b>${esc(x.t)}</b><div class="note">${esc(x.s)}</div></div><span class="note">${x.k === 'aviso' ? 'Marcar como lido' : 'Fazer →'}</span></a>`).join('')}</div>` : '<p class="note" style="margin:0">Você preencheu tudo. Continue assim!</p>'}</div>
     ${p.atleta ? `<div class="card" style="margin-bottom:16px"><h3>Sua semana</h3><div class="week">${(() => { const cs = mdCodes(p.micro); return p.micro.map((d, i) => `<div class="${i === di ? 'on' : ''}"><b>${d.d}</b>${cs[i] ? `<div class="wmd">${cs[i]}</div>` : ''}<div style="font-size:11px">${({jogo: 'Jogo', md1: 'Véspera', treino: 'Treino', leve: 'Leve', folga: 'Folga'})[d.t]}</div></div>`).join(''); })()}</div></div>` : ''}
-    <div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="row" style="justify-content:space-between"><h3>Água</h3><span class="note">${f1(((p.aguaReg || {})[dAdd(0)] || 0) * 0.25)} de ${f1((p.agua || 2000) / 1000)} L</span></div><div class="cups">${Array.from({length: Math.round((p.agua || 2000) / 250)}, (_, i) => `<button class="cup ${i < ((p.aguaReg || {})[dAdd(0)] || 0) ? 'on' : ''}" data-cup="${i}" aria-label="Copo ${i + 1}"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3h18l-2.2 21H5.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14l-1.5 12h-11z" fill="currentColor" class="w"/></svg></button>`).join('')}</div><p class="note" style="margin:8px 0 0">Cada copo = 250 ml. ${esc(aguaExplica(aguaMeta(p)))}</p>${urinaCard(p)}${hidratTreinoCard(p)}</div>
+    <div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="row" style="justify-content:space-between"><h3>Água</h3><span class="note">${f1(((p.aguaReg || {})[dAdd(0)] || 0) * 0.25)} de ${f1(aguaMeta(p).ml / 1000)} L</span></div><div class="cups">${Array.from({length: Math.round(aguaMeta(p).ml / 250)}, (_, i) => `<button class="cup ${i < ((p.aguaReg || {})[dAdd(0)] || 0) ? 'on' : ''}" data-cup="${i}" aria-label="Copo ${i + 1}"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3h18l-2.2 21H5.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14l-1.5 12h-11z" fill="currentColor" class="w"/></svg></button>`).join('')}</div><p class="note" style="margin:8px 0 0">Cada copo = 250 ml. ${esc(aguaExplica(aguaMeta(p)))}</p>${urinaCard(p)}${hidratTreinoCard(p)}</div>
     ${metasHojeCard(p)}</div>
     <div class="grid g2"><div class="card"><h3>Próxima refeição${opc.length > 1 ? ` · ${esc(pl.nome)}` : ''}</h3>${prox ? planoPaciente([prox]) : '<p class="note">Plano ainda não liberado.</p>'}<div class="row"><a href="#portal-plano">Ver o dia inteiro →</a><a href="#portal-diario" style="margin-left:auto">Enviar foto</a></div></div>
     <div class="card"><h3>Hoje</h3>${en ? `<p class="num" style="font-size:24px">${f0(en.kcal)} kcal</p><p class="note">é o que o seu corpo precisa hoje, em média.</p>` : ''}${opc.length > 1 ? `<p style="margin-top:12px">Você tem <b>${opc.length} opções de cardápio</b> para hoje. Escolha a que preferir em Meu plano.</p>` : ''}${p.atleta ? '<p class="note">Leve sua garrafa para o treino e beba sempre que tiver sede.</p>' : ''}</div></div>`;
