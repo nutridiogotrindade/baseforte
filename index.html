@@ -689,7 +689,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797436696"><script src="real.js?v=1797436696" defer></script>
+<meta name="bf-versao" content="1797453133"><script src="real.js?v=1797453133" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1545,10 +1545,16 @@ async function consParar(p) {
 async function consIA(p) {
   const S = await getSample(); if (!S) { CONS.msg = 'A IA não está disponível nesta visualização.'; render(); return; }
   CONS.busy = true; CONS.msg = 'Organizando a consulta…'; render(); const age = ageAt(p.nasc, TODAY);
+  let TXT = CONS.trans || '';
+  if (TXT.length > 30000) { const partes = []; for (let i = 0; i < TXT.length; i += 28000) partes.push(TXT.slice(i, i + 28000));
+    try { const notas = []; for (let k = 0; k < partes.length; k++) { CONS.msg = `Consulta longa: lendo a parte ${k + 1} de ${partes.length}…`; render();
+        const r = await S(`Trecho ${k + 1} de ${partes.length} da transcrição de uma consulta de nutrição esportiva (futebol de base). Anote em tópicos curtos, em português, TUDO o que foi dito sobre: alimentação e horários, rotina, escola, treinos e jogos, sono, intestino, sintomas, peso e medidas, suplementos, objetivos, combinados, metas e orientações do nutricionista. Não invente nada.\n"""${partes[k]}"""`); notas.push(r.text); }
+      TXT = '[Notas da consulta, em ordem]\n' + notas.join('\n'); } catch (e) { TXT = TXT.slice(0, 50000); } CONS.msg = 'Organizando a consulta…'; render(); }
   const prompt = `Você é assistente de um nutricionista esportivo brasileiro (futebol de base). Organize a transcrição de uma consulta. Paciente: ${p.sexo === 'F' ? 'feminino' : 'masculino'}, ${f0(age)} anos, ${p.atleta ? `atleta de ${p.modalidade || 'futebol'}${p.posicao ? ', ' + p.posicao : ''}` : 'não atleta'}. Anamnese já registrada: ${JSON.stringify(p.anamnese || {})}.
 Use só o que foi dito na conversa; não invente dados. Campo sem informação fica vazio. Linguagem clara, em português do Brasil. Metas e prioridades devem ser ações concretas que o paciente consegue cumprir em uma semana, escritas para ele (ex.: "Tomar café da manhã antes da escola").
 Transcrição:
-"""${CONS.trans.slice(0, 24000)}"""
+"""${TXT.slice(0, 55000)}"""
+Seja objetivo: frases curtas e no máximo 8 itens em cada lista.
 Responda só com JSON:
 {"resumo":"4 a 6 frases para o prontuário","queixas":[""],"rotina":"","treino":"","sono":"","intestino":"","objetivos":[""],"conduta":[""],"pontos_atencao":[""],"prioridades_semana":["até 5"],"metas_sugeridas":[{"t":"","cat":"alim|agua|sono|treino|reg|outro","freq":"dia|semana"}],"anamnese":{"queixa":"","rotina":"","pref":"","avers":"","alerg":"","intestino":"","sono":"","meds":""},"retorno":"ex.: 30 dias"}`;
   try { const r = await S(prompt, {modelTier: 'complex'}), j = parseJSON(r.text); if (!j?.resumo) throw 0; CONS.ia = j; CONS.msg = 'Pronto. Revise antes de usar.'; consRasc(p); }
