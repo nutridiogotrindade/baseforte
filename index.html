@@ -689,7 +689,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797262536"><script src="real.js?v=1797262536" defer></script>
+<meta name="bf-versao" content="1797436696"><script src="real.js?v=1797436696" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -884,6 +884,8 @@ const mesIni = d => d.slice(0, 8) + '01';
 const mesFim = d => { const x = new Date(d.slice(0, 8) + '01T12:00'); x.setMonth(x.getMonth() + 1); x.setDate(0); return dISO(x); };
 const mesNome = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', {month: 'long'});
 function novaMeta(mod = {}) { const hj = dAdd(0); return {id: uid(), t: mod.t || '', cat: mod.cat || 'alim', freq: mod.freq || 'dia', dias: mod.dias || [0, 1, 2, 3, 4, 5, 6], vezes: mod.vezes || 1, per: 'sempre', inicio: hj, fim: mesFim(hj), pontos: MPTS[mod.freq || 'dia'], orient: mod.orient || '', lemb: true, hora: mod.hora || '08:00'}; }
+// meta vale para a semana se estiver ativa em algum dia dela (ex.: criada na quarta)
+function metaNaSemana(m, w) { const f = addD(w, 6); return m.inicio <= f && (m.per === 'sempre' || !m.fim || m.fim >= w); }
 function metaAtiva(m, d) { return d >= m.inicio && (m.per === 'sempre' || d <= m.fim); }
 function metaDevida(m, d) { return metaAtiva(m, d) && (m.freq !== 'dia' || m.dias.includes(wdi(d))); }
 function metaJan(m, d) { return m.freq === 'semana' ? [segDe(d), addD(segDe(d), 6)] : m.freq === 'mes' ? [mesIni(d), mesFim(d)] : [d, d]; }
@@ -1411,7 +1413,7 @@ function acaoSemana(p) { // monta tudo o que o paciente precisa fazer na semana 
     const reg = [...(as.length ? ['Antes e depois do treino (Borg)'] : []), ...(p.lembretes?.wellness ? ['Bem-estar ao acordar'] : []), ...(p.lembretes?.peso && i === 0 ? ['Peso da semana'] : []), ...(p.lembretes?.hidrat && as.length ? ['Peso antes e depois do treino'] : []),
       ...(p.forms || []).filter(c => c.ativo && FORMS[c.fid] && formJanela(p, c, d) === d).map(c => FORMS[c.fid].nome), ...(p.recAuto || []).filter(c => c.ativo && (() => { const n = c.freq === 'quinzenal' ? 14 : 30; return diasEntre(c.inicio, d) >= 0 && diasEntre(c.inicio, d) % n === 0; })()).map(c => RECT[c.tipo].nome)];
     return {d, cls, md: m?.md || '', as, en, pl, sup, mt, reg, agua: p.agua, hid: as.length && tx ? `${f0(tx * .8 * 1000 / 4)} ml a cada 15 min de treino` : ''}; });
-  const semanais = (p.metas2 || []).filter(x => x.freq !== 'dia' && metaAtiva(x, w));
+  const semanais = (p.metas2 || []).filter(x => x.freq !== 'dia' && metaNaSemana(x, w));
   const k = 'acao-' + w; p.acao = p.acao || {}; const A = p.acao[w] = p.acao[w] || {prior: [], obs: '', lib: false};
   return {w, dias, col, semanais, lib, tx, A};
 }
@@ -1432,7 +1434,7 @@ function acaoTab(t, p) {
    ${lin('Registrar no app', c => c.reg.length ? c.reg.map(esc).join('<br>') : '<span class="note">–</span>')}
   </tbody></table></div>
   <div class="grid g2"><div class="card"><h3>Estratégias</h3>${acaoEstrategias(p, S).map(([ti, tx]) => `<div class="aest"><b>${esc(ti)}</b><p>${esc(tx)}</p></div>`).join('')}</div>
-   <div class="card"><h3>Metas da semana e do mês</h3>${S.semanais.length ? S.semanais.map(m => `<div class="mrow"><span class="sdot" style="background:${MCAT[m.cat][1]}"></span><div class="mtx"><b>${esc(m.t)}</b><span class="note">${m.vezes}× por ${m.freq === 'semana' ? 'semana' : 'mês'}</span></div></div>`).join('') : '<p class="note">Nenhuma meta semanal ou mensal.</p>'}<h3 style="margin-top:16px">Metas diárias</h3>${(p.metas2 || []).filter(m => m.freq === 'dia' && metaAtiva(m, w)).map(m => `<div class="mrow"><span class="sdot" style="background:${MCAT[m.cat][1]}"></span><div class="mtx"><b>${esc(m.t)}</b><span class="note">${metaPerfil(m)}</span></div></div>`).join('') || '<p class="note">Nenhuma.</p>'}</div></div>`;
+   <div class="card"><h3>Metas da semana e do mês</h3>${S.semanais.length ? S.semanais.map(m => `<div class="mrow"><span class="sdot" style="background:${MCAT[m.cat][1]}"></span><div class="mtx"><b>${esc(m.t)}</b><span class="note">${m.vezes}× por ${m.freq === 'semana' ? 'semana' : 'mês'}</span></div></div>`).join('') : '<p class="note">Nenhuma meta semanal ou mensal.</p>'}<h3 style="margin-top:16px">Metas diárias</h3>${(p.metas2 || []).filter(m => m.freq === 'dia' && metaNaSemana(m, w)).map(m => `<div class="mrow"><span class="sdot" style="background:${MCAT[m.cat][1]}"></span><div class="mtx"><b>${esc(m.t)}</b><span class="note">${metaPerfil(m)}</span></div></div>`).join('') || '<p class="note">Nenhuma.</p>'}</div></div>`;
   if (p.atleta && p.period) bindSemNav(t, p);
   $('#alib').onchange = e => { A.lib = e.target.checked; save(); render(); };
   $('#aobs').oninput = e => { A.obs = e.target.value; save(); };
@@ -1550,7 +1552,7 @@ Transcrição:
 Responda só com JSON:
 {"resumo":"4 a 6 frases para o prontuário","queixas":[""],"rotina":"","treino":"","sono":"","intestino":"","objetivos":[""],"conduta":[""],"pontos_atencao":[""],"prioridades_semana":["até 5"],"metas_sugeridas":[{"t":"","cat":"alim|agua|sono|treino|reg|outro","freq":"dia|semana"}],"anamnese":{"queixa":"","rotina":"","pref":"","avers":"","alerg":"","intestino":"","sono":"","meds":""},"retorno":"ex.: 30 dias"}`;
   try { const r = await S(prompt, {modelTier: 'complex'}), j = parseJSON(r.text); if (!j?.resumo) throw 0; CONS.ia = j; CONS.msg = 'Pronto. Revise antes de usar.'; consRasc(p); }
-  catch (e) { CONS.msg = 'A IA não conseguiu organizar agora. Tente de novo em instantes.'; }
+  catch (e) { const em = String(e?.message || ''); CONS.msg = /ANTHROPIC_API_KEY|configurada/.test(em) ? 'A IA ainda não está ligada: falta colocar a chave da Anthropic no Supabase (Edge Functions › Secrets › ANTHROPIC_API_KEY).' : 'A IA não conseguiu organizar agora' + (em ? ` (${em})` : '') + '. Tente de novo em instantes.'; }
   CONS.busy = false; render();
 }
 const consLista = (ti, l) => (l || []).filter(Boolean).length ? `<div class="cia-b"><h4>${ti}</h4><ul>${l.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
@@ -2427,8 +2429,8 @@ function bindBuscaRec(s, res, onAdd) {
     if (q) r = [...r.filter(f => ehFav(f.id)), ...r.filter(f => !ehFav(f.id))].slice(0, 10);
     res.hidden = !!q && !r.length;
     res.innerHTML = (q ? '' : `<div class="reshd">${r.length ? 'Favoritos · digite para buscar' : 'Digite para buscar. Toque na ☆ de um alimento para ele aparecer aqui.'}</div>`) + r.map(f => linhaBusca(f).replace(/<small>[^<]*<\/small>/, `<small>${f0(f.kcal)} kcal/100 g</small>`)).join('');
-    res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); const f = FOODMAP[b.dataset.add], cp = f.m.findIndex(x => x[0] === 'Copo 200 ml'); onAdd({fid: f.id, mi: cp >= 0 ? cp : 0, q: 1}); });
-    res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); togFav(b.dataset.fav); mostrar(); }); };
+    res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); window.__bfSw = Date.now(); const f = FOODMAP[b.dataset.add], cp = f.m.findIndex(x => x[0] === 'Copo 200 ml'); onAdd({fid: f.id, mi: cp >= 0 ? cp : 0, q: 1}); });
+    res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); window.__bfSw = Date.now(); togFav(b.dataset.fav); mostrar(); }); };
   s.oninput = mostrar; s.onfocus = mostrar; s.onblur = () => setTimeout(() => res.hidden = true, 200);
 }
 
@@ -2675,14 +2677,14 @@ const sigItens = itens => itens.map(it => it.fid + ':' + it.mi + ':' + it.q).sor
 // mesma família (pão por pão, arroz por macarrão/batata…, fruta por fruta), mesmo macronutriente principal,
 // proteína de café/lanche só por proteína de café (ovo, queijo, iogurte…), sem miúdos, frituras e embutidos
 const VISC = /coração|fígado|moela|língua|bucho|\brim\b|miúd|tripa|mocotó|dobradinha|rabo|orelha|toucinho|bacon|torresmo|sangue|pé,|pés/i;
-const CAFE_P = /^(Ovo|Queijo|Iogurte|Requeijão|Ricota|Cottage|Peito de peru|Leite|Bebida láctea|Whey|Kefir|Coalhada|Pasta de amendoim|Atum|Peito de frango desfiado|Frango, peito)/i;
+const CAFE_P = /^(Omelete|Ovo|Queijo|Iogurte|Requeijão|Ricota|Cottage|Peito de peru|Leite|Bebida láctea|Whey|Kefir|Coalhada|Pasta de amendoim|Atum|Peito de frango desfiado|Frango, peito)/i;
 const SO_CAFE = /^(Iogurte|Leite|Bebida láctea|Whey|Requeijão|Kefir|Coalhada|Queijo|Ricota|Cottage|Peito de peru|Pasta de amendoim)/i;
 function ehCafe(m) { const n = norm(m.nome || ''); if (/almoco|jantar|janta\b/.test(n)) return false; if (/cafe|desjejum|lanche|ceia|colacao|merenda|pre|pos/.test(n)) return true; const h = +(m.hora || '12').slice(0, 2); return h < 10 || (h >= 15 && h < 18) || h >= 21; }
 function candOpcao(it, cafe) {
   const f = FOODMAP[it.fid]; if (!f) return [];
   const RUIM = /farofa|farinha|fécula|polvilho|frit|empanad|chips|palha|sauté|em óleo|defumad|salgad|embutid|salsicha|linguiça|mortadela|presunto|apresuntado|salame|à milanesa/i;
   const fam = famAlim(f), key = macroChave(f);
-  const cs = candSubs(it, 30).filter(c => famAlim(c.x) === fam && macroChave(c.x) === key && !RUIM.test(c.x.n) && !VISC.test(c.x.n) && (key !== 'p' || (cafe ? CAFE_P.test(c.x.n) : !SO_CAFE.test(c.x.n))));
+  const cs = candSubs(it, 30).filter(c => famAlim(c.x) === fam && macroChave(c.x) === key && !RUIM.test(c.x.n) && !VISC.test(c.x.n) && ((fam !== 'proteina' && key !== 'p') || (cafe ? CAFE_P.test(c.x.n) : !SO_CAFE.test(c.x.n))));
   const co = cs.filter(c => COMUM.test(c.x.n)); return (co.length >= 3 ? co : cs).slice(0, 8);
 }
 function gerarOpcoes(m, n = 3, seed = 0) {
@@ -2799,6 +2801,7 @@ function ajusteModal(p, pl) {
   });
 }
 
+document.addEventListener('mousedown', () => { window.__bfSw = 0; }, true); document.addEventListener('click', e => { if (window.__bfSw && Date.now() - window.__bfSw < 1500) { e.stopPropagation(); e.preventDefault(); } window.__bfSw = 0; }, true);
 let DB = window.BFR.db;
 /* ---------- pontos para ajustar: somem quando você age; ajustes dentro dos alimentos do plano ---------- */
 let BALMS = {};
@@ -4935,9 +4938,9 @@ function bindMeals(t, p, meals) {
     const s = sec.querySelector('[data-s]'), res = sec.querySelector('.res');
     const mostrar = () => { const q = s.value.trim(), r = listaBusca(q); res.hidden = !!q && !r.length;
       res.innerHTML = (q ? '' : `<div class="reshd">${r.length ? 'Favoritos · digite para buscar' : 'Digite para buscar. Toque na ☆ de um alimento para ele aparecer aqui.'}</div>`) + r.map(linhaBusca).join('') + (q ? `<div class="reshd"><button type="button" class="linkb" data-novo>Não achou? Cadastrar alimento</button></div>` : '');
-      res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); m.itens.push(novoItem(FOODMAP[b.dataset.add])); save(); render(); });
-      res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); togFav(b.dataset.fav); mostrar(); });
-      res.querySelector('[data-novo]') && (res.querySelector('[data-novo]').onmousedown = e => { e.preventDefault(); res.hidden = true; alimentoForm(f => { m.itens.push(novoItem(f)); save(); render(); }); }); };
+      res.querySelectorAll('[data-add]').forEach(b => b.onmousedown = e => { e.preventDefault(); window.__bfSw = Date.now(); m.itens.push(novoItem(FOODMAP[b.dataset.add])); save(); render(); });
+      res.querySelectorAll('[data-fav]').forEach(b => b.onmousedown = e => { e.preventDefault(); window.__bfSw = Date.now(); togFav(b.dataset.fav); mostrar(); });
+      res.querySelector('[data-novo]') && (res.querySelector('[data-novo]').onmousedown = e => { e.preventDefault(); window.__bfSw = Date.now(); res.hidden = true; alimentoForm(f => { m.itens.push(novoItem(f)); save(); render(); }); }); };
     s.oninput = mostrar; s.onfocus = mostrar;
     s.onblur = () => setTimeout(() => res.hidden = true, 200);
   });
