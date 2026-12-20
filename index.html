@@ -693,7 +693,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797802411"><script src="real.js?v=1797802411" defer></script>
+<meta name="bf-versao" content="1797802859"><script src="real.js?v=1797802859" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2976,7 +2976,7 @@ function buscaTeclado(s, res) {
     else if (e.key === 'Enter') { e.preventDefault(); (it[i] || it[0]).dispatchEvent(new MouseEvent('mousedown', {bubbles: true, cancelable: true})); window.__bfSw = 0; } };
 }
 /* ---------- biblioteca de testes físicos: protocolo, cálculo, interpretação e conduta ---------- */
-const TGRUPOS = [['pot', 'Força e potência'], ['vel', 'Velocidade e mudança de direção'], ['res', 'Resistência'], ['tri', 'Triagem e simetria']];
+const TGRUPOS = [['mov', 'Qualidade de movimento e mobilidade'], ['pot', 'Força e potência'], ['vel', 'Velocidade e mudança de direção'], ['res', 'Resistência'], ['tri', 'Triagem e simetria'], ['sup', 'Ombro e membro superior']];
 const TDOR = 'Se houver dor durante o teste, interrompa, registre e encaminhe ao fisioterapeuta antes de repetir. Os testes ortopédicos de diagnóstico ficam com ele.';
 const TLIB = {
   cmj: {g: 'pot', cv: 4, mede: 'Potência dos membros inferiores com uso do ciclo alongamento-encurtamento, a base do salto, da arrancada e do chute.',
@@ -3106,7 +3106,7 @@ const TLIB = {
     res: 'Escore composto de cada perna = soma das 3 direções ÷ (3 x comprimento do membro) x 100. O sistema também calcula a diferença do alcance anterior.', interp: 'Diferença do alcance anterior acima de 4 cm e escore composto abaixo de 94% se associaram a mais lesões em atletas jovens.',
     crit: x => { const c = x.c || {}, o = []; let nv = 'bom'; const dfa = c.ea && c.da ? Math.abs(c.ea - c.da) : null; if (dfa != null && dfa > 4) { nv = 'alerta'; o.push(`diferença anterior de ${nf(dfa, 1)} cm`); } if (x.v != null && x.v < 94) { nv = nv === 'alerta' ? 'alerta' : 'atencao'; o.push(`composto de ${nf(x.v, 1)}%`); } return {nivel: nv, txt: o.length ? o.join(' e ') : 'dentro dos critérios'}; },
     cond: {alerta: 'Diferença grande entre as pernas: encaminhe ao fisioterapeuta para avaliar e incluir trabalho de controle e estabilidade.', atencao: 'Controle abaixo do esperado: trabalho de equilíbrio e estabilidade no aquecimento.', bom: 'Equilíbrio dinâmico adequado.'}, ref: 'Plisky PJ et al. J Orthop Sports Phys Ther 2006;36:911-9.'},
-  slsq: {g: 'tri', cv: 0, n: 'Agachamento unipodal (nota de 1 a 3)', un: '', alto: true, dec: 0, campos: [['e', 'Esquerda', 'sel'], ['d', 'Direita', 'sel']], calc: c => c.e && c.d ? Math.min(c.e, c.d) : c.e || c.d || null,
+  slsq: {g: 'tri', cv: 0, n: 'Agachamento unipodal (qualidade)', un: '', rotulo: x => ({1: 'Ruim', 2: 'Regular', 3: 'Bom'})[x.v] || '–', alto: true, dec: 0, campos: [['e', 'Esquerda', 'sel'], ['d', 'Direita', 'sel']], calc: c => c.e && c.d ? Math.min(c.e, c.d) : c.e || c.d || null,
     mede: 'Controle do joelho, quadril e tronco em uma perna. Mostra valgo dinâmico (joelho caindo para dentro).', mat: 'Celular para filmar de frente.', mont: 'Atleta descalço, de frente para a câmera.',
     passos: ['Em uma perna, braços cruzados no peito.', 'Agache até cerca de 60° de joelho e suba, 5 vezes seguidas.', 'Observe tronco, pelve, quadril e joelho.', 'Classifique cada perna: bom (alinhado), regular (pequenos desvios) ou ruim (joelho cai para dentro, pelve cai ou tronco inclina).'],
     res: 'Classificação de cada perna.', interp: 'Ruim em qualquer lado indica falta de controle e merece atenção.',
@@ -3114,6 +3114,133 @@ const TLIB = {
     cond: {alerta: 'Valgo dinâmico ou perda de controle: encaminhe ao fisioterapeuta e inclua força de glúteos e controle no aquecimento.', atencao: 'Pequenos desvios: trabalho de controle e força de quadril.', bom: 'Bom controle.'}, ref: 'Crossley KM et al. Am J Sports Med 2011;39:866-73.'}
 };
 const SLQ = {1: 'ruim', 2: 'regular', 3: 'bom'};
+/* testes do sumário do ebook que faltavam: protocolos e critérios dos artigos originais */
+const SEL03 = [[3, '3'], [2, '2'], [1, '1'], [0, '0 (dor)']];
+const tLSIv = (a, b) => a && b ? Math.min(a, b) / Math.max(a, b) * 100 : null;
+Object.assign(TLIB, {
+  fms: {g: 'mov', cv: 0, n: 'FMS (Functional Movement Screen)', un: 'pontos', alto: true, dec: 0,
+    campos: [['ds', 'Agachamento profundo', 'sel', SEL03], ['hs', 'Passo sobre barreira', 'sel', SEL03], ['il', 'Avanço em linha', 'sel', SEL03], ['sm', 'Mobilidade de ombro', 'sel', SEL03], ['aslr', 'Elevação ativa da perna estendida', 'sel', SEL03], ['tsp', 'Flexão de braço com estabilidade de tronco', 'sel', SEL03], ['rs', 'Estabilidade rotatória', 'sel', SEL03]],
+    calc: c => { const v = ['ds', 'hs', 'il', 'sm', 'aslr', 'tsp', 'rs'].map(z => c[z]); return v.every(z => z != null) ? v.reduce((a, z) => a + z, 0) : null; },
+    mede: 'Qualidade de 7 padrões de movimento básicos. Aponta limitações de mobilidade e controle e dor ao se movimentar.',
+    mat: 'Kit FMS (barra, régua e barreira) ou bastão e elástico com marcações.', mont: 'Descalço ou de tênis, sem aquecimento específico, para ver o movimento natural.',
+    passos: ['Faça os 7 movimentos na ordem: agachamento profundo, passo sobre barreira, avanço em linha, mobilidade de ombro, elevação ativa da perna estendida, flexão de braço com estabilidade de tronco e estabilidade rotatória.', 'Até 3 tentativas em cada um. Nos testes dos dois lados, a nota é a do pior lado.', 'Nota 3: faz perfeito. Nota 2: faz com compensação. Nota 1: não consegue. Nota 0: dor.', 'Faça também os testes de liberação (ombro, extensão e flexão de coluna). Dor neles dá nota 0 no movimento correspondente.'],
+    res: 'Nota de cada movimento e soma de 0 a 21.', interp: 'Soma de 14 ou menos se associou a mais lesões em alguns estudos, mas revisões mostram que o FMS prevê lesão mal. Use mais para achar padrões ruins e assimetrias do que para prever lesão. Qualquer nota 0 é dor e vai para o fisioterapeuta.',
+    crit: x => { const c = x.c || {}, z = Object.values(c).some(v => v === 0), b = Object.entries(c).filter(([, v]) => v === 1).length; return {nivel: z ? 'alerta' : x.v <= 14 || b ? 'atencao' : 'bom', txt: `soma ${x.v}${z ? ', dor em algum movimento' : ''}${b ? `, ${b} movimento${b > 1 ? 's' : ''} com nota 1` : ''}`}; },
+    extra: x => { const c = x.c || {}, nm = {ds: 'agachamento', hs: 'barreira', il: 'avanço', sm: 'ombro', aslr: 'elevação da perna', tsp: 'flexão', rs: 'rotatória'}; const r = Object.entries(c).filter(([, v]) => v <= 1).map(([k]) => nm[k]); return r.length ? `Pior: ${r.join(', ')}` : ''; },
+    cond: {alerta: 'Dor em algum movimento: encaminhe ao fisioterapeuta antes de aumentar a carga.', atencao: 'Padrões com nota 1 ou soma baixa: inclua correção desses movimentos no aquecimento e reavalie em 6 a 8 semanas.', bom: 'Bons padrões de movimento.'},
+    ref: 'Cook G, Burton L, Hoogenboom B. N Am J Sports Phys Ther 2006;1:62-72. Moore E et al. Sports Med 2019;49:1449-63.'},
+  less: {g: 'mov', cv: 0, n: 'LESS (erros na aterrissagem)', un: 'erros', alto: false, dec: 0,
+    mede: 'Qualidade da aterrissagem de um salto. Muitos erros indicam mecânica associada a lesão de ligamento cruzado anterior.',
+    mat: 'Caixa de 30 cm e duas câmeras (de frente e de lado).', mont: 'Linha no chão a uma distância de metade da altura do atleta à frente da caixa.',
+    passos: ['Salte da caixa até a linha com os dois pés.', 'Ao tocar o chão, salte imediatamente o mais alto possível.', 'Faça 3 saltos válidos e grave.', 'Confira no vídeo os 17 itens do protocolo (posição de joelho, quadril, tronco e pés no contato e na flexão máxima) e conte os erros.'],
+    res: 'Número de erros (média dos 3 saltos).', interp: 'Até 4 erros: excelente. Mais de 4 a 5: bom. Mais de 5 a 6: moderado. Mais de 6: ruim. Em jovens jogadores de futebol, 5 ou mais erros se associaram a mais risco de lesão do cruzado.',
+    crit: x => ({nivel: x.v <= 4 ? 'bom' : x.v <= 6 ? 'atencao' : 'alerta', txt: x.v <= 4 ? 'excelente' : x.v <= 5 ? 'bom' : x.v <= 6 ? 'moderado' : 'ruim'}),
+    cond: {alerta: 'Mecânica de aterrissagem ruim: treino de aterrissagem e força de quadril no aquecimento (programas como o FIFA 11+), com o fisioterapeuta se houver lesão anterior de joelho.', atencao: 'Alguns erros de aterrissagem: inclua treino de aterrissagem no aquecimento e reavalie.', bom: 'Boa aterrissagem.'},
+    ref: 'Padua DA et al. Am J Sports Med 2009;37:1996-2002. Padua DA et al. J Athl Train 2015;50:589-95.'},
+  tuck: {g: 'mov', cv: 0, n: 'Tuck jump (falhas de técnica)', un: 'falhas', alto: false, dec: 0,
+    mede: 'Técnica em saltos repetidos e cansativos. Mostra falhas de aterrissagem que aparecem com a fadiga.',
+    mat: 'Duas câmeras (de frente e de lado), cronômetro.', mont: 'Espaço livre, marca no chão para ver se o atleta sai do lugar.',
+    passos: ['Salte repetidamente por 10 s, trazendo os joelhos para cima na altura do quadril.', 'Aterrisse e salte de novo sem pausa.', 'Grave e confira os 10 critérios: joelho para dentro, coxas desiguais, pés em larguras diferentes, pés desalinhados, contato desigual dos pés, aterrissagem barulhenta, pausa entre saltos, técnica pior até o fim, não aterrissar no mesmo lugar e coxas abaixo do paralelo.'],
+    res: 'Número de critérios com falha (0 a 10).', interp: 'Quanto menos, melhor. 6 ou mais falhas indicam necessidade de treino de técnica.',
+    crit: x => ({nivel: x.v <= 3 ? 'bom' : x.v <= 5 ? 'atencao' : 'alerta', txt: `${x.v} falha${x.v === 1 ? '' : 's'}`}),
+    cond: {alerta: 'Muitas falhas: treino de técnica de salto e aterrissagem antes de aumentar pliometria.', atencao: 'Algumas falhas: corrija no aquecimento e reavalie.', bom: 'Boa técnica com fadiga.'},
+    ref: 'Myer GD, Ford KR, Hewett TE. Athl Ther Today 2008;13:39-44.'},
+  lsd: {g: 'mov', cv: 0, n: 'Lateral step-down', un: 'pontos', alto: false, dec: 0, campos: [['e', 'Esquerda (0 a 6)'], ['d', 'Direita (0 a 6)']], calc: c => c.e != null && c.d != null ? Math.max(c.e, c.d) : c.e ?? c.d ?? null,
+    mede: 'Controle do joelho e do quadril ao descer um degrau em uma perna.', mat: 'Degrau de 20 cm (15 cm para os mais baixos) e celular para filmar de frente.', mont: 'Atleta em uma perna na beirada do degrau, mãos na cintura.',
+    passos: ['Desça devagar até o calcanhar da outra perna tocar o chão ao lado do degrau e suba.', '5 repetições de cada lado.', 'Pontue: braços saem da cintura (1), tronco inclina (1), pelve cai ou gira (1), joelho passa para dentro do segundo dedo (1) ou da borda interna do pé (2), desequilíbrio (1).'],
+    res: 'Pontos de cada perna (0 a 6). Quanto menor, melhor.', interp: '0 a 1: boa qualidade. 2 a 3: moderada. 4 ou mais: ruim.',
+    crit: x => { const c = x.c || {}, w = Math.max(c.e ?? 0, c.d ?? 0); return {nivel: w <= 1 ? 'bom' : w <= 3 ? 'atencao' : 'alerta', txt: `esquerda ${c.e ?? '–'}, direita ${c.d ?? '–'}`}; },
+    cond: {alerta: 'Controle ruim: força de glúteo médio e controle de joelho, com o fisioterapeuta se houver dor.', atencao: 'Controle moderado: inclua exercícios de controle no aquecimento.', bom: 'Bom controle.'},
+    ref: 'Piva SR et al. BMC Musculoskelet Disord 2006;7:33.'},
+  lunge: {g: 'mov', cv: 0, lados: true, n: 'Lunge test (dorsiflexão)', un: 'cm', alto: true, dec: 1,
+    mede: 'Mobilidade do tornozelo (dorsiflexão) com o peso do corpo.', mat: 'Fita métrica fixa no chão, perpendicular à parede.', mont: 'Atleta de frente para a parede, pé testado sobre a fita.',
+    passos: ['Leve o joelho até encostar na parede sem tirar o calcanhar do chão.', 'Afaste o pé da parede aos poucos até o máximo em que o joelho ainda encosta com o calcanhar no chão.', '3 tentativas de cada lado.'],
+    res: 'Maior distância do hálux até a parede em centímetros, de cada lado.', interp: 'Abaixo de cerca de 9 a 10 cm costuma indicar pouca dorsiflexão. Diferença de mais de 2 cm entre os lados merece atenção.',
+    crit: x => { const mn = Math.min(x.e ?? 99, x.dr ?? 99), df = x.e != null && x.dr != null ? Math.abs(x.e - x.dr) : 0; return {nivel: df > 2 || mn < 9 ? 'atencao' : 'bom', txt: `${df ? `diferença de ${nf(df, 1)} cm` : ''}${mn < 9 ? `${df ? ', ' : ''}pouca dorsiflexão` : ''}` || 'mobilidade adequada'}; },
+    cond: {atencao: 'Pouca mobilidade ou diferença entre os lados: mobilidade de tornozelo no aquecimento; se houve entorse antes, avalie com o fisioterapeuta.', bom: 'Mobilidade de tornozelo adequada.'},
+    ref: 'Bennell K et al. Aust J Physiother 1998;44:175-80. Powden CJ et al. Man Ther 2015;20:524-32.'},
+  thomas: {g: 'mov', cv: 0, n: 'Thomas modificado', un: '', alto: true, dec: 0, rotulo: x => x.v >= 3 ? 'Normal' : x.v <= 1 ? 'Encurtado' : 'Encurtamento leve',
+    campos: [['e', 'Esquerda', 'sel', [[3, 'normal'], [2, 'flexores do quadril encurtados'], [2.5, 'reto femoral encurtado'], [1, 'os dois encurtados']]], ['d', 'Direita', 'sel', [[3, 'normal'], [2, 'flexores do quadril encurtados'], [2.5, 'reto femoral encurtado'], [1, 'os dois encurtados']]]],
+    calc: c => c.e != null && c.d != null ? Math.min(c.e, c.d) : c.e ?? c.d ?? null,
+    mede: 'Flexibilidade dos flexores do quadril (iliopsoas) e do reto femoral.', mat: 'Maca firme. Goniômetro opcional.', mont: 'Atleta sentado na ponta da maca.',
+    passos: ['Deite segurando um joelho no peito, com a lombar encostada na maca.', 'Deixe a outra perna pendurada relaxada.', 'Coxa acima da linha da maca: flexores do quadril encurtados.', 'Joelho dobrado menos de cerca de 80°: reto femoral encurtado.', 'Repita do outro lado.'],
+    res: 'Classificação de cada lado.', interp: 'Encurtamento aparece muito no futebol de base, ainda mais no pico de crescimento, e se relaciona a dores na frente do joelho e no quadril.',
+    crit: x => { const c = x.c || {}, nm = v => ({3: 'normal', 2: 'flexores encurtados', 2.5: 'reto femoral encurtado', 1: 'os dois encurtados'})[v] || '–'; return {nivel: x.v >= 3 ? 'bom' : x.v <= 1 ? 'alerta' : 'atencao', txt: `esquerda ${nm(c.e)}, direita ${nm(c.d)}`}; },
+    cond: {alerta: 'Encurtamento importante: alongamento e mobilidade diários de quadril e coxa; com dor no joelho, fisioterapeuta.', atencao: 'Encurtamento: inclua alongamento de flexores do quadril e quadríceps.', bom: 'Flexibilidade adequada.'},
+    ref: 'Harvey D. Br J Sports Med 1998;32:68-70.'},
+  ybs: {g: 'sup', cv: 4, n: 'Y-Balance (membros superiores)', un: '%', alto: true, dec: 1,
+    campos: [['mem', 'Comprimento do braço (cm)'], ['em', 'Esquerda medial (cm)'], ['eil', 'Esquerda inferolateral (cm)'], ['esl', 'Esquerda superolateral (cm)'], ['dm', 'Direita medial (cm)'], ['dil', 'Direita inferolateral (cm)'], ['dsl', 'Direita superolateral (cm)']],
+    calc: c => { const e = ybsC(c, 'e'), d = ybsC(c, 'd'); return e != null && d != null ? Math.min(e, d) : e ?? d; },
+    mede: 'Estabilidade e mobilidade do ombro e do tronco em apoio de um braço.', mat: 'Kit Y-Balance ou três fitas no chão em Y, trena.', mont: 'Meça o braço: da 7ª vértebra cervical à ponta do dedo médio, com o braço aberto a 90°.',
+    passos: ['Posição de prancha alta com os pés afastados na largura do quadril e uma mão no centro do Y.', 'Com a outra mão, alcance o mais longe possível para dentro (medial), para baixo e para fora (inferolateral) e para cima e para fora (superolateral).', 'Sem apoiar a mão que alcança e sem perder a prancha.', '3 tentativas, anote a melhor de cada direção e lado.'],
+    res: 'Escore composto de cada lado = soma das 3 direções ÷ (3 x comprimento do braço) x 100. O lado é o da mão apoiada.', interp: 'Os lados costumam ser parecidos. Diferença grande entre eles merece atenção. Muito útil em goleiros.',
+    crit: x => { const c = x.c || {}, e = ybsC(c, 'e'), d = ybsC(c, 'd'), l = tLSIv(e, d); return l == null ? {nivel: null, txt: ''} : {nivel: l >= 95 ? 'bom' : l >= 90 ? 'atencao' : 'alerta', txt: `simetria de ${f0(l)}%`}; },
+    extra: x => { const c = x.c || {}, e = ybsC(c, 'e'), d = ybsC(c, 'd'); return `Composto E ${e ? nf(e, 1) + '%' : '–'} · D ${d ? nf(d, 1) + '%' : '–'}`; },
+    cond: {alerta: 'Diferença grande entre os lados: avalie com o fisioterapeuta.', atencao: 'Pequena diferença: estabilidade de ombro e tronco no treino.', bom: 'Boa estabilidade.'},
+    ref: 'Gorman PP et al. J Strength Cond Res 2012;26:3043-8.'},
+  sidehop: {g: 'tri', cv: 6, lados: true, n: 'Side hop', un: 'saltos', alto: true, dec: 0,
+    mede: 'Saltos laterais rápidos em uma perna. Testa potência, controle e confiança do joelho e do tornozelo.', mat: 'Duas fitas paralelas no chão a 40 cm, cronômetro.', mont: 'Piso firme.',
+    passos: ['Em uma perna, salte de um lado para o outro por cima das duas fitas, o máximo de vezes em 30 s.', 'Saltos que tocam a fita não contam.', '1 tentativa válida de cada lado, depois de uma de treino.'],
+    res: 'Número de saltos válidos de cada perna.', interp: 'Simetria de 90% ou mais é o critério de retorno ao esporte.',
+    cond: {alerta: 'Assimetria grande: encaminhe ao fisioterapeuta.', atencao: 'Assimetria moderada: trabalho unilateral e de controle.', bom: 'Simetria adequada.'}, ref: 'Gustavsson A et al. Knee Surg Sports Traumatol Arthrosc 2006;14:778-88.'},
+  fig8: {g: 'tri', cv: 5, lados: true, n: 'Figure-of-8 hop', un: 's', alto: false, dec: 2,
+    mede: 'Saltos em uma perna com mudança de direção em curva.', mat: 'Dois cones a 5 m de distância, cronômetro.', mont: 'Percurso em forma de 8 ao redor dos cones.',
+    passos: ['Em uma perna, salte o mais rápido possível fazendo o 8 duas vezes.', '2 tentativas válidas de cada lado.'],
+    res: 'Melhor tempo de cada perna.', interp: 'Simetria de 90% ou mais (tempo mais rápido dividido pelo mais lento) é o critério de retorno ao esporte.',
+    cond: {alerta: 'Assimetria grande: encaminhe ao fisioterapeuta.', atencao: 'Assimetria moderada: trabalho unilateral com mudança de direção.', bom: 'Simetria adequada.'}, ref: 'Itoh H et al. Knee Surg Sports Traumatol Arthrosc 1998;6:241-5.'},
+  ponte: {g: 'pot', cv: 8, lados: true, n: 'Ponte unipodal', un: 'repetições', alto: true, dec: 0,
+    mede: 'Resistência de força dos posteriores de coxa e dos glúteos.', mat: 'Caixa ou banco de 60 cm.', mont: 'Deitado de costas, calcanhar da perna testada na caixa, joelho levemente dobrado (cerca de 20°).',
+    passos: ['Braços cruzados no peito, a outra perna para cima.', 'Empurre o calcanhar e suba o quadril até alinhar, depois desça até encostar.', 'Repita até a falha, sem pausa e sem perder a técnica.', 'Faça os dois lados.'],
+    res: 'Número de repetições de cada perna.', interp: 'Menos de 20 repetições: fraco. 20 a 25: médio. Mais de 25: bom. Valores baixos se associaram a lesão de posterior de coxa em atletas.',
+    crit: x => { const mn = Math.min(x.e ?? 999, x.dr ?? 999), l = tLSI(x); let nv = mn < 20 ? 'alerta' : mn <= 25 ? 'atencao' : 'bom'; if (l != null && l < 90 && nv === 'bom') nv = 'atencao'; return {nivel: nv, txt: `perna mais fraca com ${mn} repetições${l != null ? `, simetria ${f0(l)}%` : ''}`}; },
+    cond: {alerta: 'Pouca resistência de posteriores: fortalecimento de posteriores e glúteos no treino, junto com o Nórdico.', atencao: 'Resistência média ou assimétrica: fortalecimento unilateral.', bom: 'Boa resistência de posteriores.'}, ref: 'Freckleton G, Cook J, Pizzari T. Br J Sports Med 2014;48:713-7.'},
+  isok: {g: 'pot', cv: 6, n: 'Isocinético de joelho', un: '%', alto: true, dec: 0,
+    campos: [['qe', 'Quadríceps esquerdo (N·m)'], ['qd', 'Quadríceps direito (N·m)'], ['ie', 'Isquiotibiais esquerdos (N·m)'], ['id', 'Isquiotibiais direitos (N·m)']],
+    calc: c => { const e = c.qe && c.ie ? c.ie / c.qe * 100 : null, d = c.qd && c.id ? c.id / c.qd * 100 : null; return e != null && d != null ? Math.min(e, d) : e ?? d; },
+    mede: 'Força máxima de quadríceps e isquiotibiais em aparelho, a forma mais precisa de ver déficits e desequilíbrios.', mat: 'Dinamômetro isocinético (feito em clínica ou laboratório).', mont: 'Atleta sentado e preso ao aparelho, eixo do joelho alinhado ao do aparelho.',
+    passos: ['Aquecimento no aparelho.', '3 a 5 repetições máximas de extensão e flexão de joelho a 60°/s.', 'Faça os dois lados. Use o laudo do aparelho.'],
+    res: 'Pico de torque de cada músculo e lado. O sistema calcula a relação isquiotibiais/quadríceps (I:Q) e a diferença entre os lados.', interp: 'Relação I:Q convencional abaixo de cerca de 60% e diferença de mais de 15% entre os lados se associaram a mais lesão de posterior de coxa.',
+    crit: x => { const c = x.c || {}, dq = tLSIv(c.qe, c.qd), di = tLSIv(c.ie, c.id), o = []; let nv = 'bom'; if (dq != null && dq < 85) { nv = 'alerta'; o.push(`quadríceps com ${f0(100 - dq)}% de diferença`); } if (di != null && di < 85) { nv = 'alerta'; o.push(`isquiotibiais com ${f0(100 - di)}% de diferença`); } if (x.v != null && x.v < 60) { nv = nv === 'alerta' ? nv : 'atencao'; o.push(`I:Q de ${f0(x.v)}%`); } return {nivel: nv, txt: o.join(', ') || 'equilibrado'}; },
+    extra: x => { const c = x.c || {}, e = c.qe && c.ie ? c.ie / c.qe * 100 : null, d = c.qd && c.id ? c.id / c.qd * 100 : null; return `I:Q E ${e ? f0(e) + '%' : '–'} · D ${d ? f0(d) + '%' : '–'}`; },
+    cond: {alerta: 'Déficit grande entre os lados: encaminhe ao fisioterapeuta e ajuste o fortalecimento.', atencao: 'Isquiotibiais fracos em relação ao quadríceps: inclua o Nórdico e força de posteriores.', bom: 'Força equilibrada.'}, ref: 'Croisier JL et al. Am J Sports Med 2008;36:1469-75.'},
+  heel: {g: 'pot', cv: 8, lados: true, n: 'Heel-rise (panturrilha)', un: 'repetições', alto: true, dec: 0,
+    mede: 'Resistência de força da panturrilha e do tendão de Aquiles.', mat: 'Rampa de 10° ou degrau, metrônomo (60 batidas por minuto).', mont: 'Atleta em uma perna, ponta dos dedos apoiada na parede só para equilíbrio.',
+    passos: ['Suba na ponta do pé o mais alto possível e desça, no ritmo do metrônomo (uma subida a cada 2 batidas).', 'Joelho estendido.', 'Pare quando perder o ritmo, a altura ou a técnica.', 'Faça os dois lados.'],
+    res: 'Número de repetições de cada perna.', interp: 'Compare os lados: simetria de 90% ou mais é o critério de retorno ao esporte.',
+    cond: {alerta: 'Assimetria grande: encaminhe ao fisioterapeuta.', atencao: 'Assimetria moderada: fortalecimento de panturrilha unilateral.', bom: 'Boa resistência de panturrilha.'}, ref: 'Hébert-Losier K et al. Phys Ther Sport 2009;10:142-8.'},
+  ckc: {g: 'sup', cv: 6, n: 'CKCUEST (estabilidade de ombro)', un: 'toques', alto: true, dec: 0,
+    mede: 'Estabilidade e potência dos ombros em apoio.', mat: 'Duas fitas no chão a 91 cm, cronômetro.', mont: 'Posição de flexão de braço, uma mão em cada fita (meninas podem apoiar os joelhos).',
+    passos: ['Em 15 s, tire uma mão e toque a mão de apoio, depois volte, alternando os lados.', '3 tentativas com 45 s de descanso.'],
+    res: 'Média de toques nas 3 tentativas.', interp: 'Menos de 21 toques se associou a mais lesão de ombro em atletas de contato. Útil em goleiros.',
+    crit: x => ({nivel: x.v < 21 ? 'atencao' : 'bom', txt: `${f0(x.v)} toques`}),
+    cond: {atencao: 'Pouca estabilidade de ombro: fortalecimento de ombro e escápula, principalmente em goleiros.', bom: 'Boa estabilidade.'}, ref: 'Goldbeck TG, Davies GJ. J Sport Rehabil 2000;9:35-45. Pontillo M et al. Sports Health 2014;6:497-503.'},
+  rotgu: {g: 'sup', cv: 0, n: 'Rotação glenoumeral', un: '°', alto: true, dec: 0,
+    campos: [['rie', 'Rotação interna esquerda (°)'], ['ree', 'Rotação externa esquerda (°)'], ['rid', 'Rotação interna direita (°)'], ['red', 'Rotação externa direita (°)']],
+    calc: c => c.rie != null && c.ree != null && c.rid != null && c.red != null ? Math.min(c.rie + c.ree, c.rid + c.red) : null,
+    mede: 'Amplitude de rotação do ombro. Mostra perda de rotação interna (GIRD), comum em quem arremessa muito.', mat: 'Goniômetro ou inclinômetro de celular.', mont: 'Deitado de costas, ombro a 90° de abertura e cotovelo a 90°.',
+    passos: ['Estabilize a escápula com a mão.', 'Gire o antebraço para baixo (rotação interna) até a escápula começar a sair e meça.', 'Gire para cima (rotação externa) e meça.', 'Repita do outro lado.'],
+    res: 'Graus de cada rotação. O sistema calcula o arco total (interna + externa) de cada lado.', interp: 'Perda de 20° ou mais de rotação interna em relação ao outro lado, ou arco total mais de 5° menor, se associou a lesões de ombro em arremessadores.',
+    crit: x => { const c = x.c || {}, dri = Math.abs((c.rie ?? 0) - (c.rid ?? 0)), dta = Math.abs((c.rie + c.ree) - (c.rid + c.red)); return {nivel: dri >= 20 ? 'alerta' : dta > 5 ? 'atencao' : 'bom', txt: `diferença de rotação interna ${f0(dri)}°, de arco total ${isNaN(dta) ? '–' : f0(dta) + '°'}`}; },
+    extra: x => { const c = x.c || {}; return `Arco total E ${f0((c.rie || 0) + (c.ree || 0))}° · D ${f0((c.rid || 0) + (c.red || 0))}°`; },
+    cond: {alerta: 'Perda importante de rotação interna: encaminhe ao fisioterapeuta.', atencao: 'Pequena diferença de arco: mobilidade de ombro no aquecimento.', bom: 'Rotação adequada.'}, ref: 'Wilk KE et al. Am J Sports Med 2011;39:329-35.'},
+  shot: {g: 'sup', cv: 5, lados: true, n: 'Shot put (arremesso com um braço)', un: 'cm', alto: true, dec: 0,
+    mede: 'Potência de cada braço separado.', mat: 'Medicine ball de 2 kg (1 kg abaixo de 12 anos), fita métrica, cadeira.', mont: 'Sentado com as costas encostadas na parede ou na cadeira.',
+    passos: ['Bola apoiada no ombro com uma mão, como no arremesso de peso.', 'Arremesse à frente o mais longe possível sem tirar as costas.', '3 tentativas de cada braço.'],
+    res: 'Melhor distância de cada braço.', interp: 'O braço dominante costuma ir até cerca de 10% mais longe. Diferença maior que isso merece atenção.',
+    crit: x => { const l = tLSI(x); return l == null ? {nivel: null, txt: ''} : {nivel: l >= 90 ? 'bom' : l >= 80 ? 'atencao' : 'alerta', txt: `simetria de ${f0(l)}%`}; },
+    cond: {alerta: 'Assimetria grande: avalie com o fisioterapeuta.', atencao: 'Assimetria acima do esperado: fortalecimento do braço mais fraco.', bom: 'Simetria adequada.'}, ref: 'Negrete RJ et al. J Strength Cond Res 2010;24:3423-8.'},
+  ash: {g: 'sup', cv: 7, n: 'ASH test (força de ombro)', un: 'N', alto: true, dec: 0,
+    campos: [['ie', 'I esquerdo (N)'], ['ye', 'Y esquerdo (N)'], ['te', 'T esquerdo (N)'], ['id', 'I direito (N)'], ['yd', 'Y direito (N)'], ['td', 'T direito (N)']],
+    calc: c => { const v = ['ie', 'ye', 'te', 'id', 'yd', 'td'].map(z => c[z]).filter(z => z != null); return v.length ? Math.min(...v) : null; },
+    mede: 'Força isométrica do ombro em três ângulos (I, Y e T). Muito usado em esportes de contato e em goleiros.', mat: 'Plataforma de força ou dinamômetro (célula de carga).', mont: 'Deitado de bruços, testa apoiada, mão sobre a plataforma.',
+    passos: ['Braço estendido acima da cabeça (I), a 135° (Y) e a 90° (T).', 'Em cada posição, empurre a plataforma o mais forte possível por 3 s, com o braço reto.', '3 tentativas por posição e por braço.'],
+    res: 'Pico de força em cada posição e braço (o sistema mostra o menor valor e a simetria). Dividir pelo peso corporal compara atletas diferentes.', interp: 'Compare os lados e o próprio atleta ao longo do tempo.',
+    crit: x => { const c = x.c || {}, ls = [['I', c.ie, c.id], ['Y', c.ye, c.yd], ['T', c.te, c.td]].map(([n, a, b]) => [n, tLSIv(a, b)]).filter(z => z[1] != null), mn = ls.reduce((a, z) => !a || z[1] < a[1] ? z : a, null); return mn ? {nivel: mn[1] >= 90 ? 'bom' : mn[1] >= 80 ? 'atencao' : 'alerta', txt: `menor simetria em ${mn[0]}: ${f0(mn[1])}%`} : {nivel: null, txt: ''}; },
+    extra: (x, p) => { const W = lastAv(p)?.peso; return W && x.v ? `${nf(x.v / (W * 9.81), 2)} vezes o peso corporal (menor posição)` : ''; },
+    cond: {alerta: 'Assimetria grande: avalie com o fisioterapeuta.', atencao: 'Assimetria moderada: fortalecimento de ombro unilateral.', bom: 'Força equilibrada.'}, ref: 'Ashworth B et al. BMJ Open Sport Exerc Med 2018;4:e000365.'}
+});
+function ybsC(c, s) { const k = s === 'e' ? ['em', 'eil', 'esl'] : ['dm', 'dil', 'dsl']; return c.mem && k.every(z => c[z]) ? k.reduce((a, z) => a + c[z], 0) / (3 * c.mem) * 100 : null; }
+
 let TLIB_OK = false;
 function tlibInit() { if (TLIB_OK) return; TLIB_OK = true;
   Object.entries(TLIB).forEach(([k, x]) => { if (!TESTES[k]) TESTES[k] = {n: x.n, un: x.un, alto: x.alto, dec: x.dec}; x.n = TESTES[k].n; x.un = TESTES[k].un; x.alto = TESTES[k].alto; x.dec = TESTES[k].dec; }); }
@@ -3147,10 +3274,11 @@ function desempenho(t, p) { tlibInit(); desempenho_base(t, p);
   const nb = $('#tsnovo'); if (nb) nb.onclick = () => tRegistrar(p);
   const ks = Object.keys(TESTES).filter(k => p.testes.some(x => x.k === k));
   t.querySelectorAll('.tscard').forEach((cd, i) => { const k = ks[i]; if (!k) return; const l = p.testes.filter(x => x.k === k).sort((a, b) => a.d.localeCompare(b.d)), u = l[l.length - 1], av = tAvalia(p, u); if (!av) return;
+    if (TLIB[k]?.rotulo) { const nm = cd.querySelector('.num'); if (nm) nm.textContent = TLIB[k].rotulo(u); }
     const nv = TNV[av.nivel]; const box = document.createElement('div'); box.className = 'tsint';
     box.innerHTML = `${nv ? `<span class="tsnv ${nv[1]}">${nv[0]}</span> ` : ''}<span class="note">${esc(av.txt || '')}${av.mud ? `${av.txt ? ' · ' : ''}<b class="${av.mud.c}">${av.mud.t}</b>` : ''}</span><p class="tscond">${esc(tConduta(p, u, av))}</p><button class="ghost tsinfo" data-tsinfo="${k}">Como fazer e interpretar</button>`;
     cd.append(box); box.querySelector('[data-tsinfo]').onclick = () => tDetalhe(p, k); });
-  t.querySelectorAll('[data-tsdel]').forEach(b => { const x = p.testes.find(y => y.id === b.dataset.tsdel); if (!x) return; const tr = b.closest('tr'), td = tr?.children[2]; if (td && (x.e != null || x.dr != null)) td.innerHTML = `<b>${tFmt(x.k, x.v)}</b><br><span class="note">${tLado(x)}${tLSI(x) != null ? ` · simetria ${f0(tLSI(x))}%` : ''}</span>`; if (x.dor && tr) tr.children[3].innerHTML += ' <b class="neg">dor no teste</b>'; });
+  t.querySelectorAll('[data-tsdel]').forEach(b => { const x = p.testes.find(y => y.id === b.dataset.tsdel); if (!x) return; const tr = b.closest('tr'), td = tr?.children[2]; if (td && TLIB[x.k]?.rotulo) td.innerHTML = `<b>${TLIB[x.k].rotulo(x)}</b>`; else if (td && (x.e != null || x.dr != null)) td.innerHTML = `<b>${tFmt(x.k, x.v)}</b><br><span class="note">${tLado(x)}${tLSI(x) != null ? ` · simetria ${f0(tLSI(x))}%` : ''}</span>`; if (x.dor && tr) tr.children[3].innerHTML += ' <b class="neg">dor no teste</b>'; });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tsed]'); if (!b) return; const p = pacDoHash(); const x = p?.testes?.find(y => y.id === b.dataset.tsed); if (!x) return; e.stopImmediatePropagation(); e.preventDefault(); tRegistrar(p, x); }, true);
 
@@ -3168,7 +3296,7 @@ function tDetalhe(p, k) { tlibInit(); const x = TLIB[k];
    ${p ? `<button class="pri" id="tsreg1" style="margin-top:10px">Registrar este teste</button>` : ''}`, m => { m.querySelector('#tsvolta').onclick = () => tBiblio(p); const r = m.querySelector('#tsreg1'); if (r) r.onclick = () => tRegistrar(p, null, k); }); }
 
 function tCampos(k, x) { const L = TLIB[k] || {}, c = x?.c || {}, v = n => c[n] ?? '';
-  if (L.campos) return L.campos.map(([id, l, tp]) => tp === 'sel' ? `<label>${esc(l)}<select data-tf="${k}" data-c="${id}"><option value="">–</option>${[3, 2, 1].map(n => `<option value="${n}" ${+c[id] === n ? 'selected' : ''}>${SLQ[n]}</option>`).join('')}</select></label>` : `<label>${esc(l)}<input type="number" step="any" min="0" data-tf="${k}" data-c="${id}" value="${v(id)}"></label>`).join('');
+  if (L.campos) return L.campos.map(([id, l, tp, ops]) => tp === 'sel' ? `<label>${esc(l)}<select data-tf="${k}" data-c="${id}"><option value="">–</option>${(ops || [3, 2, 1].map(n => [n, SLQ[n]])).map(([n, t]) => `<option value="${n}" ${c[id] != null && +c[id] === n ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : `<label>${esc(l)}<input type="number" step="any" min="0" data-tf="${k}" data-c="${id}" value="${v(id)}"></label>`).join('');
   if (L.lados) return `<label>Esquerda${tUn(k)}<input type="number" step="any" min="0" data-tf="${k}" data-c="e" value="${x?.e ?? ''}"></label><label>Direita${tUn(k)}<input type="number" step="any" min="0" data-tf="${k}" data-c="dr" value="${x?.dr ?? ''}"></label>`;
   return `<label>Resultado${tUn(k)}<input type="number" step="any" min="0" data-tf="${k}" data-c="v" value="${x?.v ?? ''}"></label>`; }
 function tRegistrar(p, ed, so) { tlibInit(); const ks = ed ? [ed.k] : so ? [so] : null;
@@ -3192,6 +3320,7 @@ function testeExtra(p, k, v) { const b = testeExtra_base(p, k, v); if (b) return
   if (k === 'vaivem') { const X = 8 + 0.5 * v; const vo = age >= 18 ? -24.4 + 6 * X : 31.025 + 3.238 * X - 3.248 * age + 0.1536 * age * X; return `${nf(X, 1)} km/h · VO₂máx estimado ${nf(vo, 1)} ml/kg/min (Léger)`; }
   if (k === 's20') return `Velocidade média ${nf(20 / v * 3.6, 1)} km/h`;
   if (k === 'preensao') { const W = lastAv(p)?.peso; return W ? `${nf(v / W, 2)} kg por kg de peso` : ''; }
+  if (x && TLIB[k]?.extra) { const ex = TLIB[k].extra(x, p); if (ex) return ex; }
   if (x && (x.e != null || x.dr != null)) { const l = tLSI(x); return `${tLado(x)}${l != null ? ` · simetria ${f0(l)}%` : ''}`; }
   if (k === 'ybal' && x?.c) { const c = x.c, e = c.ea && c.epm && c.epl && c.mem ? (c.ea + c.epm + c.epl) / (3 * c.mem) * 100 : null, d = c.da && c.dpm && c.dpl && c.mem ? (c.da + c.dpm + c.dpl) / (3 * c.mem) * 100 : null; return `Composto E ${e ? nf(e, 1) + '%' : '–'} · D ${d ? nf(d, 1) + '%' : '–'}${c.ea && c.da ? ` · diferença anterior ${nf(Math.abs(c.ea - c.da), 1)} cm` : ''}`; }
   if (k === 'slsq' && x?.c) return `Esquerda ${SLQ[x.c.e] || '–'} · direita ${SLQ[x.c.d] || '–'}`;
