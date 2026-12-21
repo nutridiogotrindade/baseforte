@@ -197,7 +197,7 @@
   };
 
   /* ---------- tempo real ---------- */
-  let rerender = null;
+  let rerender = null; const SILENCIO = ['pushAgenda'];
   function aplicarRemoto(row, tipo) {
     const db = BFR.db; if (!db) return;
     if (tipo === 'DELETE') { const id = row?.id; if (id && perfil.papel === 'nutri') { db.pacientes = db.pacientes.filter(p => p.id !== id); delete snap.p[id]; agendarRender(); } return; }
@@ -205,7 +205,7 @@
     if (!p) { if (perfil.papel !== 'nutri') return; p = {id: row.id}; db.pacientes.push(p); snap.p[row.id] = {}; }
     const old = snap.p[row.id] || {};
     Object.entries(row.dados || {}).forEach(([k, v]) => { if (PRIV.includes(k)) return; const s = JSON.stringify(v), local = p[k] === undefined ? undefined : JSON.stringify(p[k]);
-      if (s !== old[k] && local === old[k]) { p[k] = v; old[k] = s; mudou = true; } });
+      if (s !== old[k] && local === old[k]) { p[k] = v; old[k] = s; if (!SILENCIO.includes(k)) mudou = true; } });
     snap.p[row.id] = old; if (mudou) agendarRender();
   }
   function agendarRender() { clearTimeout(rerender); rerender = setTimeout(() => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) || document.querySelector('.modal')) { ae && ae.addEventListener('blur', agendarRender, {once: true}); return; } typeof render === 'function' && render(); }, 400); }
@@ -238,10 +238,14 @@
   async function chamarAcesso(body) { const {data, error} = await sb.functions.invoke('acesso', {body}); if (error) return {erro: await erroFn(error)}; return data || {erro: 'Sem resposta.'}; }
   BFR.acessoCard = async (p, el, auto) => {
     if (!el) return; const tel = String(p.responsavel?.tel || p.tel || '').replace(/\D/g, ''), menor = p.nasc && (Date.now() - new Date(p.nasc)) / 3.156e10 < 18;
-    el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Consultando…</p>';
+    const ck = p.id + (p.email || '') + (p.responsavel?.email || ''), cache = (BFR.acCache = BFR.acCache || {})[ck];
+    if (!cache || Date.now() - cache.t > 300000) el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Consultando…</p>';
     const pap = [['paciente', p.nome, p.email || ''], ...(p.responsavel?.nome || menor ? [['resp', p.responsavel?.nome || 'Responsável', p.responsavel?.email || '']] : [])];
-    if (!(await BFR.salvarAgora())) { el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Salvando o paciente… tente de novo em instantes.</p>'; return; }
-    const st = await Promise.all(pap.map(([papel]) => chamarAcesso({acao: 'status', paciente_id: p.id, papel})));
+    let st; if (cache && Date.now() - cache.t < 300000) st = cache.st; else {
+    if (BFR.pendente && !(await BFR.salvarAgora())) { el.innerHTML = '<h3>Acesso ao app</h3><p class="note">Salvando o paciente… tente de novo em instantes.</p>'; return; }
+    st = await Promise.all(pap.map(([papel]) => chamarAcesso({acao: 'status', paciente_id: p.id, papel})));
+    if (!st.some(x => x.erro)) BFR.acCache[ck] = {t: Date.now(), st}; }
+    if (!el.isConnected) return;
     const link = location.origin + location.pathname;
     const bloco = ([papel, nome, email], s) => `<div class="bfac" data-pap="${papel}"><b>${papel === 'resp' ? 'Responsável' : 'Paciente'}: ${esc(nome)}</b>
       ${s.erro ? `<p class="note">${esc(s.erro)}</p>` : s.tem ? `<p class="note">Login: ${esc(s.email)} · ${s.ultimo ? 'último acesso ' + new Date(s.ultimo).toLocaleDateString('pt-BR') : 'ainda não entrou'}</p><div class="row"><button class="sm" data-ac="senha">Gerar nova senha</button><button class="sm ghost danger" data-ac="remover">Remover acesso</button></div>`
@@ -255,6 +259,7 @@
         const r = await chamarAcesso({acao: ac, paciente_id: p.id, papel, email, nome}); b.disabled = false;
         if (r.erro) { out.innerHTML = `<p class="note" style="color:var(--r)">${esc(r.erro)}</p>`; return; }
         if (ac === 'criar') { if (papel === 'paciente') p.email = r.email; else p.responsavel = {...(p.responsavel || {}), nome, email: r.email}; BFR.save(); }
+        if (BFR.acCache) BFR.acCache = {};
         if (ac === 'remover') { BFR.acessoCard(p, el); return; }
         if (ac === 'criar') { const rw = box.querySelector('.row'); rw && rw.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Login criado: ' + r.email})); }
         const txt = `Olá, ${nome.split(' ')[0]}! Seu acesso ao app BASE FORTE:\n${link}\n\nE-mail: ${r.email}\nSenha provisória: ${r.senha}\n\nNo primeiro acesso você cria a sua senha.${(p.recReq || []).some(q => q.tipo === 'r3d' && !q.feito) ? '\n\nAssim que entrar, preencha o Registro alimentar de 3 dias: anote tudo o que comer em 2 dias de semana e 1 dia de fim de semana. Ele já está na tela inicial do app.' : ''} Para instalar no celular, abra o link no Chrome (Android) ou no Safari (iPhone) e toque em "Adicionar à tela inicial".`;
