@@ -686,6 +686,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 .res [data-add].sel{background:#EAF0FD;outline:2px solid #1E55D6;outline-offset:-2px}
 .tsint{margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#e5e7eb);display:grid;gap:4px}.tsnv{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEF2F7;width:max-content}.tsnv.bom{background:#E6F6EC}.tsnv.warn{background:#FFF3E0}.tsnv.neg{background:#FDECEC}.tscond{margin:2px 0 0;font-size:12.5px;line-height:1.4}.tsinfo{font-size:12px;padding:2px 6px;justify-self:start}.tsgh{margin:14px 0 6px}.tslist{display:grid;gap:6px}.tsitem{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#fff}.tsdet h4{margin:12px 0 4px}.tsdet p,.tsdet li{font-size:13.5px;line-height:1.45;margin:0 0 4px}.tsdet ol,.tsdet ul{padding-left:18px;margin:0}.tsgrp{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 12px;margin-top:10px}.tsgrp summary{font-weight:700;cursor:pointer}.tsreg{padding:10px 0;border-top:1px dashed var(--line,#e5e7eb)}.tsreg:first-of-type{border-top:0}.tschk{display:flex;gap:8px;align-items:center}.tschk input{width:auto}.ilgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 6px}.ilq{margin:0;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:6px;background:#fff;position:relative}.ilq svg{width:100%;height:auto;display:block}.ilq figcaption{font-size:12px;line-height:1.3;margin-top:4px}.ilq figcaption b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1E55D6;color:#fff;font-size:11px;margin-right:4px}.ilfoto img{width:100%;border-radius:6px;display:block}.ilfoto .trb{position:absolute;top:8px;right:8px;background:#fff}.ilnova{display:grid;place-items:center;min-height:90px;border:1.5px dashed #94A3B8;border-radius:10px;font-size:13px;cursor:pointer}.modal .card{max-width:min(760px,96vw)}
 .pnrasc{border:1.5px dashed #1E55D6;background:#F5F8FF;margin:0 0 18px}
+.dstory{grid-template-columns:minmax(200px,320px) 1fr}@media (max-width:700px){.dstory{grid-template-columns:1fr}.dstory #dcv{max-width:300px;margin:0 auto}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
@@ -694,7 +695,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797865354"><script src="real.js?v=1797865354" defer></script>
+<meta name="bf-versao" content="1797866184"><script src="real.js?v=1797866184" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1321,8 +1322,8 @@ const FORMS = {
   satisf: {nome: 'Satisfação com o acompanhamento', desc: 'Sua opinião ajuda a melhorar.', freq: 'mensal', dia: 25, cor: '#15803d', min: 1, perguntas: [
     {id: 'nps', t: 'De 0 a 10, quanto você recomendaria o acompanhamento para um amigo?', tipo: 'esc', min: 0, max: 10, rot: ['nada', 'com certeza'], bom: 'alto'},
     {id: 'ajud', t: 'O que mais ajudou neste mês?', tipo: 'txt'}, {id: 'melh', t: 'O que podemos melhorar?', tipo: 'txt'},
-    {id: 'dep', t: 'Se quiser, escreva um depoimento sobre o acompanhamento', tipo: 'txt'}, {id: 'aut', t: 'Podemos usar seu depoimento, sem seu nome, para divulgar o trabalho? (Se você tem menos de 18 anos, peça para o seu responsável responder esta pergunta.)', tipo: 'opc', op: ['Sim, sem me identificar', 'Não autorizo']}],
-    alertas: r => [r.nps <= 6 && `Nota ${r.nps} de 10 (detrator).`, r.melh && `Sugestão: "${String(r.melh).slice(0, 80)}"`].filter(Boolean)}
+    {id: 'dep', t: 'Se quiser, escreva um depoimento sobre o acompanhamento', tipo: 'txt'}, {id: 'aut', t: 'Podemos usar seu depoimento para divulgar o trabalho? (Se você tem menos de 18 anos, peça para o seu responsável responder esta pergunta.)', tipo: 'opc', op: ['Sim, sem me identificar', 'Não autorizo', 'Sim, pode mostrar meu nome, foto e clube']}],
+    alertas: r => [r.nps <= 6 && `Nota ${r.nps} de 10 (detrator).`, r.melh && !/^\s*(nada|nenhum|nenhuma|n[aã]o|ainda n[aã]o tem nada|n[aã]o tem nada|tudo (certo|[oó]timo|bom|perfeito)|sem sugest[aã]o|por enquanto n[aã]o)[\s.!]*$/i.test(String(r.melh)) && `Sugestão: "${String(r.melh).trim().slice(0, 80)}"`].filter(Boolean)}
 };
 const FK = Object.keys(FORMS), FREQN = {semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal', posjogo: 'Depois de cada jogo'};
 const pergs = (p, f) => FORMS[f].perguntas.filter(q => soOk(p, q.so));
@@ -1348,7 +1349,7 @@ function formsPend(p, hj = dAdd(0)) {
   return out;
 }
 function respHTML(p, r) { const F = FORMS[r.fid]; return `<div class="rsp">${pergs(p, r.fid).map(q => { const v = r.r[q.id], b = qBom(q, v); const txt = v == null || v === '' ? '–' : q.tipo === 'sim' ? (+v ? 'Sim' : 'Não') : q.tipo === 'opc' ? q.op[v] : q.tipo === 'txt' ? esc(v) : `${v}${q.tipo === 'esc' ? ` <span class="note">(${q.min} ${q.rot[0]} a ${q.max} ${q.rot[1]})</span>` : ''}`; return `<div class="rq ${b == null ? '' : b >= .7 ? 'g' : b >= .45 ? 'o' : 'r'}"><span>${esc(q.t)}</span><b>${txt}</b></div>`; }).join('')}</div>`; }
-function verResposta(p, r) { const F = FORMS[r.fid], sc = r.score, al = F.alertas(r.r); modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${F.nome}</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note">Respondido em ${dBR(r.d)} · índice <span class="pill ${scoreCls(sc)}">${sc ?? '–'}/100</span></p>${al.length ? `<div class="nal" style="margin:10px 0">${al.map(a => `<p class="o"><span class="aic">!</span>${esc(a)}</p>`).join('')}</div>` : ''}${respHTML(p, r)}`); }
+function verResposta(p, r) { const F = FORMS[r.fid], sc = r.score, al = F.alertas(r.r); const dpok = r.fid === 'satisf' && (r.r.aut === 0 || r.r.aut === 2) && String(r.r.dep || '').trim(); setTimeout(() => { const m = document.querySelector('#modal .card'); if (!dpok || !m || m.querySelector('#rdep')) return; const b = Object.assign(document.createElement('button'), {id: 'rdep', className: 'pri', textContent: 'Card do depoimento para story'}); b.style.marginTop = '12px'; b.onclick = () => { closeModal(); setTimeout(() => depoCard({p, r}), 50); }; m.append(b); }, 0); modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${F.nome}</h2><button class="ghost sm" data-x>Fechar</button></div><p class="note">Respondido em ${dBR(r.d)} · índice <span class="pill ${scoreCls(sc)}">${sc ?? '–'}/100</span></p>${al.length ? `<div class="nal" style="margin:10px 0">${al.map(a => `<p class="o"><span class="aic">!</span>${esc(a)}</p>`).join('')}</div>` : ''}${respHTML(p, r)}`); }
 
 /* --- aba do nutricionista --- */
 function formularios(t, p) {
@@ -3450,6 +3451,70 @@ function pnAvisos(lista) { const porPac = new Map();
     (porPac.get(p) || porPac.set(p, []).get(p)).push({ti: `Nova ${String(x.tipo || 'peneira').toLowerCase()}: ${x.clube}`.slice(0, 80), co: `${pnCat(x)} · ${quando}${onde ? ' · ' + onde : ''}. Toque para ver local, documentos e contato.`.slice(0, 160), url: '#portal-peneiras'}); }));
   return [...porPac].map(([p, itens]) => ({p, itens: itens.slice(0, 10)})); }
 window.pnAvisos = pnAvisos;
+/* ---------- depoimentos: card de story (1080x1920) ou feed (1080x1350), anônimo ou identificado quando autorizado ---------- */
+const DEPO_ID = 2; // opção "Sim, pode mostrar meu nome, foto e clube" do questionário de satisfação
+const depoIdentificavel = r => r.r.aut === DEPO_ID;
+function depoimentos() { const out = []; DB.pacientes.forEach(p => (p.resp || []).filter(r => r.fid === 'satisf' && (r.r.aut === 0 || r.r.aut === DEPO_ID) && String(r.r.dep || '').trim()).forEach(r => out.push({p, r}))); return out.sort((a, b) => b.r.d.localeCompare(a.r.d)); }
+function depoStory(txt, nota, o = {}) {
+  const st = o.fmt !== 'feed', W = 1080, H = st ? 1920 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = '"Inter", "Segoe UI", system-ui, sans-serif', AZ = '#1d4ed8', NV = '#0b2a6b', CZ = '#5b6476', LN = '#dbe4f5';
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  // linhas de campo discretas: grande área no topo e meio-campo no rodapé (só no story)
+  g.strokeStyle = '#e8eefb'; g.lineWidth = 6;
+  g.strokeRect(W / 2 - 300, -6, 600, st ? 170 : 70); g.strokeRect(W / 2 - 130, -6, 260, st ? 70 : 30);
+  if (st) { g.beginPath(); g.arc(W / 2, H + 120, 220, Math.PI, 2 * Math.PI); g.stroke(); }
+  // logo
+  const ly = st ? 330 : 150; if (LOGOIMG.complete && LOGOIMG.naturalWidth) { const lw = st ? 320 : 260, lh = lw / LOGO_R; g.drawImage(LOGOIMG, W / 2 - lw / 2, ly - lh / 2, lw, lh); } else { g.fillStyle = AZ; g.textAlign = 'center'; g.font = `800 46px ${F}`; g.fillText('BASE FORTE', W / 2, ly + 16); }
+  const fy = st ? 1660 : 1250, yA = ly + (st ? 110 : 80), yB = fy - (st ? 110 : 70), id = o.id;
+  // mede o bloco (aspas, texto, nota, quem escreveu) para centralizar entre o logo e o rodapé
+  const qH = st ? 120 : 100, idH = id ? (st ? 200 : 160) : (st ? 110 : 90), nH = nota != null ? (st ? 100 : 80) : 0, gap = st ? 70 : 50;
+  let sz = st ? 72 : 56; const wrap = () => { g.font = `600 ${sz}px ${F}`; const ws = txt.trim().split(/\s+/), ls = []; let cur = ''; ws.forEach(w => { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > 860) { ls.push(cur); cur = w; } else cur = t; }); if (cur) ls.push(cur); return ls; };
+  let ls = wrap(); const livre = () => yB - yA - qH - nH - idH - gap * 2; while (ls.length * sz * 1.34 > livre() && sz > 30) { sz -= 2; ls = wrap(); }
+  const tH = ls.length * sz * 1.34, tot = qH + tH + nH + gap * 2 + idH; let y = yA + Math.max(0, (yB - yA - tot) / 2);
+  g.fillStyle = AZ; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `700 ${st ? 230 : 190}px Georgia, serif`; g.fillText('“', 96, y + qH + (st ? 40 : 30)); y += qH;
+  g.fillStyle = '#0f172a'; g.font = `600 ${sz}px ${F}`; ls.forEach((l, i) => g.fillText(l, 110, y + sz + i * sz * 1.34)); y += tH;
+  if (nota != null) { y += st ? 40 : 30; const n5 = Math.round(nota / 2); g.font = `700 ${st ? 50 : 42}px ${F}`; for (let i = 0; i < 5; i++) { g.fillStyle = i < n5 ? '#f5b400' : '#e5e7eb'; g.fillText('★', 110 + i * (st ? 58 : 50), y + 40); } g.fillStyle = CZ; g.font = `600 ${st ? 30 : 26}px ${F}`; g.fillText(`Nota ${nota} de 10`, 110 + 5 * (st ? 58 : 50) + 20, y + 34); y += nH - (st ? 40 : 30); }
+  // quem escreveu
+  const by = y + gap;
+  g.strokeStyle = LN; g.lineWidth = 2; g.beginPath(); g.moveTo(110, by); g.lineTo(970, by); g.stroke();
+  if (id) { const R = st ? 74 : 58, cx = 110 + R, cy = by + 36 + R;
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+    if (id.img) { const s = Math.max(2 * R / id.img.width, 2 * R / id.img.height), dw = id.img.width * s, dh = id.img.height * s; g.drawImage(id.img, cx - dw / 2, cy - dh / 2, dw, dh); }
+    else { g.fillStyle = '#eef3ff'; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.fillStyle = AZ; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${R}px ${F}`; g.fillText((id.nome || '?')[0].toUpperCase(), cx, cy + 4); g.textBaseline = 'alphabetic'; }
+    g.restore(); g.lineWidth = 6; g.strokeStyle = AZ; g.beginPath(); g.arc(cx, cy, R + 3, 0, Math.PI * 2); g.stroke();
+    g.textAlign = 'left'; g.fillStyle = NV; let f = st ? 50 : 42; g.font = `800 ${f}px ${F}`; while (g.measureText(id.nome).width > 640 && f > 28) { f -= 2; g.font = `800 ${f}px ${F}`; } g.fillText(id.nome, cx + R + 36, cy - (id.linha ? 6 : -14));
+    if (id.linha) { g.fillStyle = AZ; g.font = `600 ${st ? 34 : 30}px ${F}`; g.fillText(id.linha, cx + R + 36, cy + (st ? 44 : 38)); } }
+  else { g.textAlign = 'left'; g.fillStyle = NV; g.font = `700 ${st ? 40 : 34}px ${F}`; g.fillText(o.anon || 'Atleta acompanhado pelo BASE FORTE', 110, by + (st ? 80 : 66)); }
+  // rodapé
+  g.textAlign = 'center'; g.fillStyle = '#0f172a'; g.font = `700 ${st ? 36 : 30}px ${F}`; g.fillText('Diogo Trindade · nutrição esportiva', W / 2, fy); g.fillStyle = CZ; g.font = `500 ${st ? 30 : 26}px ${F}`; g.fillText('@diogotrindaded', W / 2, fy + (st ? 48 : 40));
+  return c;
+}
+async function depoCard(x) {
+  let txt = x.r.r.dep; const nota = x.r.r.nps, pode = depoIdentificavel(x.r), p = x.p, img = pode ? await cardImg(p.foto) : null;
+  const prim = (p.nome || '').trim().split(/\s+/), nome = prim.length > 1 ? prim[0] + ' ' + prim[prim.length - 1] : prim[0] || '', linha = [p.atleta && p.posicao, cardLinha(p)].filter(Boolean).join(' · ');
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Card do depoimento</h2><button class="ghost sm" data-x>Fechar</button></div>
+   <div class="dprev dstory"><div id="dcv"></div><div>
+    <div class="seg" role="group" aria-label="Formato"><button type="button" class="on" data-fmt="story">Story</button><button type="button" data-fmt="feed">Feed</button></div>
+    <label class="full" style="margin-top:10px">Texto do card<textarea id="dtx" rows="6">${esc(txt)}</textarea></label><p class="note">Edite só para encurtar, sem mudar o sentido do que o paciente escreveu.</p>
+    <label class="tgl" style="margin-top:8px"><input type="checkbox" id="dnt" checked><i></i><span>Mostrar a nota (${nota}/10)</span></label>
+    ${pode ? `<label class="tgl" style="margin-top:8px"><input type="checkbox" id="did" checked><i></i><span>Mostrar foto, nome e ${p.atleta ? 'clube' : 'cidade'} (autorizado na resposta)</span></label>${p.foto ? '' : '<p class="note">Sem foto no cadastro: aparece a inicial. Coloque a foto em Editar dados.</p>'}` : '<p class="note">Autorizado só sem identificação: o card sai sem nome, foto ou clube.</p>'}
+    ${x.r.exemplo ? '<p class="note" style="color:var(--o)">Este é um texto de exemplo do protótipo, não use como depoimento.</p>' : ''}
+    <div class="row" style="margin-top:12px"><button class="pri" id="dbx">Baixar imagem</button><button class="ghost" id="dsh">Compartilhar</button></div></div></div>`, m => {
+    m.querySelector('.card').classList.add('wide'); let fmt = 'story';
+    const draw = () => { const ident = pode && m.querySelector('#did')?.checked; const c = depoStory(txt, m.querySelector('#dnt').checked ? nota : null, {fmt, id: ident ? {img, nome, linha} : null, anon: p.atleta ? 'Atleta acompanhado pelo BASE FORTE' : 'Paciente acompanhado pelo BASE FORTE'});
+      c.style.width = '100%'; c.style.height = 'auto'; c.style.borderRadius = '12px'; c.style.border = '1px solid var(--line)'; const h = m.querySelector('#dcv'); h.innerHTML = ''; h.appendChild(c); return c; };
+    (document.fonts?.ready || Promise.resolve()).then(draw);
+    m.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { fmt = b.dataset.fmt; m.querySelectorAll('[data-fmt]').forEach(z => z.classList.toggle('on', z === b)); draw(); });
+    m.querySelector('#dtx').oninput = e => { txt = e.target.value; draw(); }; m.querySelector('#dnt').onchange = draw; m.querySelector('#did') && (m.querySelector('#did').onchange = draw);
+    const arq = async () => { const c = draw(), blob = await new Promise(r => c.toBlob(r, 'image/png')); return {blob, nome: `depoimento-base-forte-${fmt}-${x.r.d}.png`}; };
+    m.querySelector('#dbx').onclick = async e => { const b = e.currentTarget, {blob, nome} = await arq();
+      try { const D = await getDL(); if (D) await D.save({filename: nome, data: await blob.arrayBuffer()}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); } b.textContent = 'Imagem salva'; } catch (er) { b.textContent = er?.code === 'declined' ? 'Download cancelado' : 'Não foi possível salvar'; } };
+    m.querySelector('#dsh').onclick = async e => { const {blob, nome} = await arq(), f = new File([blob], nome, {type: 'image/png'});
+      try { if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f]}); else { e.currentTarget.textContent = 'Use Baixar imagem neste aparelho'; } } catch (er) {} };
+  });
+}
+
 let DB = window.BFR.db;
 /* ---------- pontos para ajustar: somem quando você age; ajustes dentro dos alimentos do plano ---------- */
 let BALMS = {};
@@ -5071,7 +5136,7 @@ function pacientes(v) {
 
 /* ---------- ficha do paciente ---------- */
 const PT = [['resumo', 'Resumo'], ['avaliacoes', 'Avaliações'], ['crescimento', 'Crescimento e maturação'], ['energia', 'Energia e metas'], ['plano', 'Plano alimentar'], ['monitor', 'Monitoramento'], ['diario', 'Diário e avisos'], ['prescricoes', 'Metas'], ['exames', 'Exames'], ['anamnese', 'Anamnese'], ['prontuario', 'Prontuário'], ['consultas', 'Consultas'], ['acesso', 'Gestão'], ['acao', 'Plano de ação']];
-const PGR = [['Visão geral', [['resumo', 'Resumo']]], ['Avaliação', [['avaliacoes', 'Avaliações'], ['crescimento', 'Crescimento e maturação'], ['composicao', 'Composição corporal'], ['desempenho', 'Desempenho físico'], ['recordatorios', 'Recordatórios']]], ['Conduta', [['periodizacao', 'Periodização do treino'], ['treinos', 'Prescrição de treino'], ['energia', 'Cálculo energético'], ['nutricional', 'Periodização nutricional'], ['plano', 'Plano alimentar'], ['suplementacao', 'Suplementação'], ['prescricoes', 'Metas'], ['protocolos', 'Protocolos'], ['acao', 'Plano de ação'], ['viagens', 'Viagens e torneios']]], ['Acompanhamento', [['diario', 'Diário e avisos'], ['monitor', 'Monitoramento'], ['formularios', 'Formulários'], ['exames', 'Exames'], ['lesoes', 'Lesões'], ['ciclo', 'Ciclo menstrual'], ['atividade', 'Passos e sono']]], ['Registros', [['anamnese', 'Anamnese'], ['prontuario', 'Prontuário'], ['consultas', 'Consultas'], ['acesso', 'Gestão']]]];
+const PGR = [['Atendimento', [['resumo', 'Resumo'], ['consultas', 'Consultas']]], ['1. Anamnese', [['anamnese', 'Anamnese'], ['exames', 'Exames'], ['lesoes', 'Lesões'], ['ciclo', 'Ciclo menstrual']]], ['2. Antropometria', [['avaliacoes', 'Avaliações'], ['composicao', 'Composição corporal'], ['crescimento', 'Crescimento e maturação'], ['desempenho', 'Desempenho físico']]], ['3. Avaliação nutricional', [['recordatorios', 'Recordatórios'], ['periodizacao', 'Periodização do treino'], ['energia', 'Cálculo energético'], ['nutricional', 'Periodização nutricional']]], ['4. Plano alimentar', [['plano', 'Plano alimentar'], ['suplementacao', 'Suplementação'], ['protocolos', 'Protocolos']]], ['5. Metas e orientações', [['prescricoes', 'Metas'], ['acao', 'Plano de ação'], ['treinos', 'Prescrição de treino'], ['viagens', 'Viagens e torneios']]], ['Acompanhamento', [['diario', 'Diário e avisos'], ['monitor', 'Monitoramento'], ['formularios', 'Formulários'], ['atividade', 'Passos e sono']]], ['Registros', [['prontuario', 'Prontuário'], ['acesso', 'Gestão']]]];
 function paciente(v, pid, tab) {
   const p = getP(pid); if (!p) { v.innerHTML = '<div class="empty">Paciente não encontrado.</div>'; return; }
   syncMicro(p);
@@ -6149,12 +6214,12 @@ function recMassa(pid) {
 }
 
 /* ---------- depoimentos autorizados e card para o Instagram ---------- */
-function depoimentos() { const out = []; DB.pacientes.forEach(p => (p.resp || []).filter(r => r.fid === 'satisf' && r.r.aut === 0 && String(r.r.dep || '').trim()).forEach(r => out.push({p, r}))); return out.sort((a, b) => b.r.d.localeCompare(a.r.d)); }
+function depoimentos_antigo() { const out = []; DB.pacientes.forEach(p => (p.resp || []).filter(r => r.fid === 'satisf' && r.r.aut === 0 && String(r.r.dep || '').trim()).forEach(r => out.push({p, r}))); return out.sort((a, b) => b.r.d.localeCompare(a.r.d)); }
 function depoModal() {
   const l = depoimentos();
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Depoimentos autorizados</h2><button class="ghost sm" data-x>Fechar</button></div>
-   <p class="note">Só aparecem respostas do questionário de satisfação em que o paciente (ou o responsável, se menor de 18) autorizou o uso sem identificação. O card sai sem nome nem dados do paciente.</p>
-   ${l.length ? `<div class="dlist">${l.map((x, i) => `<div class="dcard${x.r.exemplo ? ' ex' : ''}"><div class="row" style="justify-content:space-between"><span class="note">${dBR(x.r.d)} · nota ${x.r.r.nps}/10${x.r.exemplo ? ' · <b>exemplo</b>' : ''}</span></div><p>“${esc(x.r.r.dep)}”</p><button class="sm pri" data-dc="${i}">Gerar card</button></div>`).join('')}</div>` : '<div class="empty">Nenhum depoimento autorizado ainda.</div>'}`, m => {
+   <p class="note">Só aparecem respostas do questionário de satisfação em que o paciente (ou o responsável, se menor de 18) autorizou o uso. O card sai sem nome nem foto, a não ser que ele tenha marcado que pode mostrar nome, foto e clube.</p>
+   ${l.length ? `<div class="dlist">${l.map((x, i) => `<div class="dcard${x.r.exemplo ? ' ex' : ''}"><div class="row" style="justify-content:space-between"><span class="note">${dBR(x.r.d)} · nota ${x.r.r.nps}/10 · ${x.r.r.aut === 2 ? `<b>${esc(x.p.nome.split(' ')[0])}</b>, pode identificar` : 'sem identificar'}${x.r.exemplo ? ' · <b>exemplo</b>' : ''}</span></div><p>“${esc(x.r.r.dep)}”</p><button class="sm pri" data-dc="${i}">Gerar card</button></div>`).join('')}</div>` : '<div class="empty">Nenhum depoimento autorizado ainda.</div>'}`, m => {
     m.querySelector('.card').classList.add('wide');
     m.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => { const x = l[+b.dataset.dc]; closeModal(); setTimeout(() => depoCard(x), 50); });
   });
@@ -6172,7 +6237,7 @@ function depoCanvas(txt, nota) {
   g.textAlign = 'right'; g.fillStyle = '#0f172a'; g.font = `600 28px ${F}`; g.fillText('Diogo Trindade', 970, y + 62); g.fillStyle = '#5b6476'; g.font = `400 24px ${F}`; g.fillText('@diogotrindaded', 970, y + 100);
   return c;
 }
-function depoCard(x) {
+function depoCard_antigo(x) {
   let txt = x.r.r.dep, nota = x.r.r.nps;
   modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Card do depoimento</h2><button class="ghost sm" data-x>Fechar</button></div>
    <div class="dprev"><div id="dcv"></div><div><label class="full">Texto do card<textarea id="dtx" rows="6">${esc(txt)}</textarea></label><p class="note">Edite só para encurtar, sem mudar o sentido do que o paciente escreveu.</p><label class="tgl" style="margin-top:8px"><input type="checkbox" id="dnt" checked><i></i><span>Mostrar a nota (${nota}/10)</span></label>${x.r.exemplo ? '<p class="note" style="color:var(--o)">Este é um texto de exemplo do protótipo, não use como depoimento.</p>' : ''}<div class="row" style="margin-top:12px"><button class="pri" id="dbx">Baixar PNG (1080 × 1350)</button></div></div></div>`, m => {
@@ -7045,7 +7110,7 @@ function pendencias(p) {
   metaLembretes(p).filter(x => x.passou).forEach(({m}) => out.push({k: 'meta', t: m.t, s: `lembrete das ${m.hora} · faça o check-in e ganhe ${m.pontos} pontos`, href: 'portal-metas'}));
   if (L.wellness && !p.reg.wellness.some(w => w.d === dAdd(0))) out.push({k: 'well', t: 'Como você acordou hoje?', s: '4 perguntas rápidas', href: 'portal-reg'});
   if (L.hidrat && p.atleta && hojeT !== 'folga' && !p.reg.hidrat.some(x => x.d === dAdd(0))) out.push({k: 'hid', t: 'Pese antes e depois do treino', s: `hoje é dia de ${TIPOS[hojeT].nome.toLowerCase()}`, href: 'portal-reg'});
-  if (L.peso) { const u = p.reg.peso[p.reg.peso.length - 1]; const dias = u ? Math.round((TODAY - ts(u.d)) / 864e5) : 99; if (dias >= 7) out.push({k: 'peso', t: 'Registre o peso da semana', s: u ? `último há ${dias} dias` : 'em jejum, ao acordar', href: 'portal-reg'}); }
+  if (L.peso) { const u = p.reg.peso[p.reg.peso.length - 1]; const dias = u ? Math.round((TODAY - ts(u.d)) / 864e5) : 99; if (dias >= 7) out.push({k: 'peso', t: 'Registre o peso da semana', s: u ? `último há ${dias} dias` : 'em jejum, ao acordar', href: 'portal-reg-peso'}); }
   if (L.fotos) { const pl = planosHoje(p)[0]; const ate = pl ? pl.refeicoes.filter(m => m.hora <= hr).length : 0; const env = (p.fotos || []).filter(f => f.d === dAdd(0) && f.tipo !== 'diario').length; const ck = (p.checks || {})[dAdd(0)] || []; const falta = (p.habitos || []).length - ck.length; const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round(aguaMeta(p).ml / 250);
     if (ate > env) out.push({k: 'foto', t: `Fotos das refeições: ${env} de ${ate} até agora`, s: 'tire a foto antes de comer', href: 'portal-diario'}); }
   if (L.fotos !== undefined) { const ag = (p.aguaReg || {})[dAdd(0)] || 0, metaC = Math.round(aguaMeta(p).ml / 250); if (ag < metaC / 2 && new Date().getHours() >= 12) out.push({k: 'agua', t: `Água: ${ag} de ${metaC} copos`, s: 'ainda dá tempo, toque no copo para registrar', href: 'portal-hoje'}); }
@@ -7158,7 +7223,9 @@ function portal0(h) {
     const cardH = !suor ? '' : `<div class="card"><h3>Teste de suor no treino</h3><p class="note">Faça só quando o Diogo pedir. Pese-se com o mínimo de roupa antes e depois do treino: o app calcula quanto você perde de líquido.</p>
       ${H && !edH ? `<p>${resH(H)}</p><button class="sm ghost" id="hed">Fazer de novo</button>` : `<details${edH ? ' open' : ''}><summary class="btn sm">Fiz o teste hoje</summary>${formH}</details>`}</div>`;
 
-    v.innerHTML = `<div class="top"><div><h1>Registrar</h1><p>O Diogo vê na hora. O que já foi enviado fica marcado aqui.</p></div></div><div class="grid g2">${cardW}<div class="grid" style="align-content:start">${cardP}${cardH}</div></div>`;
+    const temW = p.lembretes?.wellness || W || p.atleta;
+    v.innerHTML = tab === 'reg-peso' ? `<div class="top"><div><h1>Peso da semana</h1><p>Só o peso, uma vez por semana. O Diogo vê na hora.</p></div></div><div class="grid g2"><div class="grid" style="align-content:start">${cardP}</div></div><p style="margin-top:14px"><a href="#portal-reg" class="btn ghost sm">Ver os outros registros</a></p>`
+      : `<div class="top"><div><h1>Registrar</h1><p>O Diogo vê na hora. O que já foi enviado fica marcado aqui.</p></div></div><div class="grid g2"><div class="grid" style="align-content:start">${cardP}${cardH}</div>${temW ? cardW : ''}</div>`;
     v.querySelectorAll('[data-sc]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); val[g.dataset.sc] = +b.dataset.v; }));
     $('#wed') && ($('#wed').onclick = () => { RS.edW = p.id + hj; render(); });
     $('#wcan') && ($('#wcan').onclick = () => { RS.edW = null; render(); });
