@@ -694,7 +694,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797852906"><script src="real.js?v=1797852906" defer></script>
+<meta name="bf-versao" content="1797865354"><script src="real.js?v=1797865354" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -1845,8 +1845,8 @@ function testeExtra_base(p, k, v) { const W = lastAv(p)?.peso;
   if (k === 'cmj' && W) return `Potência estimada ${f0(60.7 * v + 45.3 * W - 2055)} W (Sayers)`;
   if (k === 'yoyo') return `VO₂máx estimado ${nf(v * 0.0084 + 36.4, 1)} ml/kg/min (Bangsbo)`;
   if (k === 's30') return `Velocidade média ${nf(30 / v * 3.6, 1)} km/h`; return ''; }
-function testeRank(p, k) { const age = ageAt(p.nasc, TODAY), viz = DB.pacientes.filter(q => q.atleta && Math.abs(ageAt(q.nasc, TODAY) - age) <= 1.5 && q.sexo === p.sexo).map(q => ({q, v: (q.testes || []).filter(x => x.k === k).sort((a, b) => a.d.localeCompare(b.d)).pop()?.v})).filter(x => x.v != null);
-  if (viz.length < 3) return ''; viz.sort((a, b) => TESTES[k].alto ? b.v - a.v : a.v - b.v); const i = viz.findIndex(x => x.q === p); return i < 0 ? '' : `${i + 1}º de ${viz.length} atletas da mesma idade na sua base`; }
+function testeRank(p, k) { const age = ageAt(p.nasc, TODAY), viz = DB.pacientes.filter(q => !!q.atleta === !!p.atleta && Math.abs(ageAt(q.nasc, TODAY) - age) <= 1.5 && q.sexo === p.sexo).map(q => ({q, v: (q.testes || []).filter(x => x.k === k).sort((a, b) => a.d.localeCompare(b.d)).pop()?.v})).filter(x => x.v != null);
+  if (viz.length < 3) return ''; viz.sort((a, b) => TESTES[k].alto ? b.v - a.v : a.v - b.v); const i = viz.findIndex(x => x.q === p); return i < 0 ? '' : `${i + 1}º de ${viz.length} ${p.atleta ? 'atletas' : 'pacientes'} da mesma idade na sua base`; }
 function miniLinha(vals, inv) { const v = vals.filter(x => x != null); if (v.length < 2) return ''; const w = 120, h = 34, mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1, X = i => 3 + i / (v.length - 1) * (w - 6), Y = x => { const y = (x - mn) / r; return h - 4 - (inv ? 1 - y : y) * (h - 8); };
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="var(--pri)" stroke-width="2" points="${v.map((x, i) => X(i) + ',' + Y(x)).join(' ')}"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="3" fill="var(--pri)"/></svg>`; }
 function gpsMedia(p) { const g = (p.gps || []).slice(-28); return g.length ? avg(g.map(x => x.dist)) : null; }
@@ -1857,7 +1857,7 @@ function desempenho_base(t, p) {
   p.testes = p.testes || []; p.gps = p.gps || [];
   const ks = Object.keys(TESTES).filter(k => p.testes.some(x => x.k === k)), g14 = p.gps.slice().sort((a, b) => b.d.localeCompare(a.d)).slice(0, 14), gm = gpsMedia(p);
   const sem = (() => { const w = dAdd(-6), s = p.gps.filter(x => x.d >= w); return s.length ? {dist: s.reduce((a, x) => a + (x.dist || 0), 0), spr: s.reduce((a, x) => a + (x.spr || 0), 0), hsr: s.reduce((a, x) => a + (x.hsr || 0), 0)} : null; })();
-  t.innerHTML = `<div class="exhead"><div><h3 style="margin:0">Testes físicos</h3><p class="note" style="margin:4px 0 0">Evolução do atleta junto com a nutrição. A posição compara com atletas da mesma idade e sexo da sua base.</p></div><div class="row"><button class="pri" id="tsnovo">Registrar testes</button><button id="tspdf" ${p.testes.length ? '' : 'disabled'}>PDF</button></div></div>
+  t.innerHTML = `<div class="exhead"><div><h3 style="margin:0">Testes físicos</h3><p class="note" style="margin:4px 0 0">Evolução ${p.atleta ? 'do atleta' : 'do paciente'} junto com a nutrição. A posição compara com ${p.atleta ? 'atletas' : 'pacientes'} da mesma idade e sexo da sua base.</p></div><div class="row"><button class="pri" id="tsnovo">Registrar testes</button><button id="tspdf" ${p.testes.length ? '' : 'disabled'}>PDF</button></div></div>
   ${ks.length ? `<div class="tsgrid">${ks.map(k => { const l = p.testes.filter(x => x.k === k).sort((a, b) => a.d.localeCompare(b.d)), u = l[l.length - 1], a = l[l.length - 2], best = l.reduce((b, x) => !b || melhorou(k, x.v, b.v) ? x : b, null), dv = a ? u.v - a.v : null, ok = a && melhorou(k, u.v, a.v), rk = testeRank(p, k), ex = testeExtra(p, k, u.v);
     return `<div class="card tscard"><span class="note">${TESTES[k].n}</span><div class="row" style="justify-content:space-between;align-items:flex-end"><div class="num">${fmtT(k, u.v)}</div>${miniLinha(l.map(x => x.v), !TESTES[k].alto)}</div>
      <em>${a ? `<b class="${ok ? 'bom' : dv === 0 ? '' : 'neg'}">${dv > 0 ? '+' : ''}${TESTES[k].dec ? nf(dv, TESTES[k].dec) : f0(dv)} ${TESTES[k].un}</b> desde ${dBR(a.d).slice(0, 5)} · ` : ''}${dBR(u.d)}${best !== u ? ` · melhor ${fmtT(k, best.v)}` : l.length > 1 ? ' · melhor marca' : ''}</em>${ex ? `<span class="note">${ex}</span>` : ''}${rk ? `<span class="note"><b>${rk}</b></span>` : ''}</div>`; }).join('')}</div>` : '<div class="empty" style="margin:12px 0">Nenhum teste registrado. Clique em Registrar testes.</div>'}
@@ -3259,13 +3259,13 @@ function tAvalia(p, x) { tlibInit(); const L = TLIB[x.k]; if (!L) return null; c
   if (a && L.cv && x.v != null && a.v) { const pct = (x.v - a.v) / Math.abs(a.v) * 100, bom = L.alto ? pct > 0 : pct < 0; o.mud = Math.abs(pct) <= L.cv ? {t: 'dentro do erro do teste', c: ''} : bom ? {t: `melhora real (${pct > 0 ? '+' : ''}${nf(pct, 1)}%)`, c: 'bom'} : {t: `piora real (${pct > 0 ? '+' : ''}${nf(pct, 1)}%)`, c: 'neg'}; }
   if (x.dor) { o.nivel = 'alerta'; o.dor = true; }
   return o; }
-function tPerc(p, k) { const age = ageAt(p.nasc, TODAY); const viz = DB.pacientes.filter(q => q.atleta && q.sexo === p.sexo && Math.abs(ageAt(q.nasc, TODAY) - age) <= 1.5).map(q => { const l = (q.testes || []).filter(x => x.k === k && x.v != null).sort((a, b) => a.d.localeCompare(b.d)); return l.length ? {q, v: l[l.length - 1].v} : null; }).filter(Boolean);
+function tPerc(p, k) { const age = ageAt(p.nasc, TODAY); const viz = DB.pacientes.filter(q => !!q.atleta === !!p.atleta && q.sexo === p.sexo && Math.abs(ageAt(q.nasc, TODAY) - age) <= 1.5).map(q => { const l = (q.testes || []).filter(x => x.k === k && x.v != null).sort((a, b) => a.d.localeCompare(b.d)); return l.length ? {q, v: l[l.length - 1].v} : null; }).filter(Boolean);
   if (viz.length < 3) return null; const me = viz.find(x => x.q === p); if (!me) return null; const al = TESTES[k].alto, pior = viz.filter(x => al ? x.v < me.v : x.v > me.v).length; return pior / (viz.length - 1) * 100; }
 function tConduta(p, x, av) { const L = TLIB[x.k]; if (!L || !av) return ''; const c = L.cond || {}, o = [];
   if (av.dor) o.push(TDOR);
   const nv = av.nivel === 'alerta' ? (c.alerta || c.atencao) : av.nivel === 'atencao' ? c.atencao : av.nivel === 'bom' ? c.bom : null; if (nv) o.push(nv);
   if (av.mud?.c === 'neg' && c.piora) o.push(c.piora);
-  if (!o.length) o.push(av.nivel === 'medio' ? 'Resultado na média do grupo. Siga acompanhando a evolução e reavalie em 6 a 8 semanas.' : 'Sem base para comparar ainda (precisa de 3 atletas da mesma idade e sexo com este teste). Por enquanto, compare com os testes anteriores.');
+  if (!o.length) o.push(av.nivel === 'medio' ? 'Resultado na média do grupo. Siga acompanhando a evolução e reavalie em 6 a 8 semanas.' : `Sem base para comparar ainda (precisa de 3 ${p.atleta ? 'atletas' : 'pacientes'} da mesma idade e sexo com este teste). Por enquanto, compare com os testes anteriores.`);
   return o.join(' '); }
 const TNV = {bom: ['Bom', 'bom'], medio: ['Na média', ''], atencao: ['Atenção', 'warn'], alerta: ['Alerta', 'neg']};
 
@@ -3290,7 +3290,7 @@ function tBiblio(p) { tlibInit();
 function tDetalhe(p, k) { tlibInit(); const x = TLIB[k];
   modal(`<div class="row" style="justify-content:space-between"><button class="ghost" id="tsvolta">‹ Testes</button><button class="ghost" data-x aria-label="Fechar">×</button></div>
    <h3 style="margin:4px 0 2px">${esc(x.n)}</h3><p class="note" style="margin:0 0 10px">${esc(x.mede)}</p>
-   <div class="tsdet">${tIlus(k) ? `<h4>Passo a passo</h4>${tIlus(k)}` : ''}<h4>Fotos do seu atleta</h4><p class="note" style="margin:0 0 6px">Fotos que você tirar fazendo o teste ficam aqui para consultar depois.</p>${tFotos(k)}<h4>Material</h4><p>${esc(x.mat)}</p><h4>Montagem</h4><p>${esc(x.mont)}</p><h4>Como fazer</h4><ol>${x.passos.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+   <div class="tsdet">${tIlus(k) ? `<h4>Passo a passo</h4>${tIlus(k)}` : ''}<h4>Suas fotos deste teste</h4><p class="note" style="margin:0 0 6px">Fotos que você tirar fazendo o teste ficam aqui para consultar depois.</p>${tFotos(k)}<h4>Material</h4><p>${esc(x.mat)}</p><h4>Montagem</h4><p>${esc(x.mont)}</p><h4>Como fazer</h4><ol>${x.passos.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <h4>Resultado</h4><p>${esc(x.res)}</p><h4>Como interpretar</h4><p>${esc(x.interp)}</p>${x.cv ? `<p class="note">Erro típico aproximado: ${nf(x.cv, 1)}%. Mudanças menores que isso entre dois testes podem ser só variação.</p>` : ''}
    <h4>O que fazer</h4><ul>${x.cond.alerta ? `<li><b class="neg">Alerta:</b> ${esc(x.cond.alerta)}</li>` : ''}${x.cond.atencao ? `<li><b>Atenção:</b> ${esc(x.cond.atencao)}</li>` : ''}${x.cond.bom ? `<li><b class="bom">Bom:</b> ${esc(x.cond.bom)}</li>` : ''}${x.cond.piora ? `<li><b>Piora real:</b> ${esc(x.cond.piora)}</li>` : ''}</ul>
    <p class="note">${TDOR}</p><p class="note">Referência: ${esc(x.ref)}</p></div>
@@ -5077,7 +5077,7 @@ function paciente(v, pid, tab) {
   syncMicro(p);
   const age = ageAt(p.nasc, TODAY);
   const cnt = {diario: (p.fotos || []).filter(pendente).length, exames: exAlertas(p).length, acesso: p.fin.filter(f => !f.pago).length + (contrato(p).ok && !(contrato(p).dias <= 7) ? 0 : 1), suplementacao: (p.supl || []).filter(x => x.status === 'rascunho').length, prescricoes: (p.resg || []).filter(r => r.st === 'pendente').length};
-  const groups = PGR.map(([g, it]) => [g, it.filter(([k]) => (age < 19 || k !== 'crescimento') && (p.atleta || !['viagens', 'desempenho', 'lesoes'].includes(k)) && (p.sexo === 'F' || k !== 'ciclo'))]);
+  const groups = PGR.map(([g, it]) => [g, it.filter(([k]) => (age < 19 || k !== 'crescimento') && (p.atleta || !['viagens', 'lesoes'].includes(k)) && (p.sexo === 'F' || k !== 'ciclo'))]);
   const cur = groups.flatMap(g => g[1]).find(x => x[0] === tab) || ['resumo', 'Resumo'];
   const meta = p.atleta ? [catBase(p), p.posicao].filter(Boolean).map(esc).join(' · ') : esc(perfilResumo(p));
   v.innerHTML = `<div class="pwrap"><aside class="pside" id="pside">
