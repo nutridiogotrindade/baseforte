@@ -82,7 +82,8 @@
     salvando = true; denovo = false; const db = BFR.db, nutri = perfil.papel === 'nutri', tarefas = [];
     try {
       if (nutri) { const cur = est(Object.fromEntries(Object.entries(db).filter(([k]) => k !== 'pacientes'))), d = diff(cur, snap.c);
-        if (d.n) tarefas.push(sb.rpc('salvar_consultorio', {p_patch: d.patch, p_remover: d.rem}).then(r => { if (r.error) throw r.error; snap.c = cur; })); }
+        const pnNovas = peneirasPublicadas(cur, snap.c);
+        if (d.n) tarefas.push(sb.rpc('salvar_consultorio', {p_patch: d.patch, p_remover: d.rem}).then(r => { if (r.error) throw r.error; snap.c = cur; if (pnNovas.length) avisarPeneiras(pnNovas); })); }
       const ids = new Set();
       for (const p of db.pacientes) { ids.add(p.id); if (perfil.papel === 'resp') continue; atualizarAgenda(p); const cur = est(p), old = snap.p[p.id] || {}, d = diff(cur, old); if (!d.n) continue;
         const pub = parte(d, PRIV, false), pri = parte(d, PRIV, true), novo = !snap.p[p.id];
@@ -151,6 +152,15 @@
     } catch (e) { console.warn(e); }
     return out.slice(0, 10);
   }
+  /* peneira publicada agora (não estava publicada no último salvamento): avisa no celular quem é da categoria */
+  function peneirasPublicadas(cur, old) {
+    if (!old || old.peneiras === undefined || !cur.peneiras) return [];
+    const ler = t => { try { return JSON.parse(t || '[]'); } catch (e) { return []; } }, antes = new Set(ler(old.peneiras).filter(x => !x.rasc).map(x => x.id));
+    return ler(cur.peneiras).filter(x => !x.rasc && !antes.has(x.id)); }
+  async function avisarPeneiras(lista) {
+    if (typeof window.pnAvisos !== 'function') return; const env = window.pnAvisos(lista); if (!env.length) { toast('Peneira publicada. Nenhum paciente ativo é da categoria.'); return; }
+    let ok = 0, cel = 0; await Promise.all(env.map(async ({p, itens}) => { try { const {data, error} = await sb.functions.invoke('lembretes', {body: {acao: 'agora', paciente_id: p.id, itens}}); if (!error && !data?.erro) { ok++; if (data.aparelhos) cel++; } } catch (e) { console.warn(e); } }));
+    toast(`Peneira publicada. Aviso enviado para ${cel} paciente${cel === 1 ? '' : 's'} com o app no celular${ok - cel > 0 ? ` (${ok - cel} ainda sem lembretes ativados; veem no app)` : ''}.`); }
   async function notificarAgora(p, itens) {
     try { const {data, error} = await sb.functions.invoke('lembretes', {body: {acao: 'agora', paciente_id: p.id, itens}});
       const nome = (p.nome || '').split(' ')[0];
@@ -181,7 +191,7 @@
       } catch (er) { console.warn(er); b.disabled = false; b.textContent = 'Tentar de novo'; } };
   };
   BFR.notifCard = async (p, el) => {
-    if (!el) return; const N = {bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, cats = window.NOTIF_CAT || [];
+    if (!el) return; const N = {bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, peneiras: true, ...(p.notif || {})}, cats = window.NOTIF_CAT || [];
     const {data: subs} = await sb.from('push_subs').select('aparelho,criado_em').eq('paciente_id', p.id);
     const prox = (typeof window.agendaPush === 'function' ? window.agendaPush(p) : []).slice(0, 4), pend = typeof window.pendHoje === 'function' ? window.pendHoje(p) : [];
     const tel = String(p.responsavel?.tel || p.tel || '').replace(/\D/g, ''), nome = (p.nome || '').split(' ')[0];
