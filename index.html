@@ -695,7 +695,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1798132315"><script src="real.js?v=1798132315" defer></script>
+<meta name="bf-versao" content="1798132601"><script src="real.js?v=1798132601" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2292,9 +2292,10 @@ async function natalHoje() { try {
   const motivo = !SES ? 'sem sessão' : SES.role !== 'nutri' ? 'não é nutri' : !['2026-12-24', '2026-12-25'].includes(dAdd(0)) ? 'fora da data ' + dAdd(0) : DB.natal2026 ? 'já enviada em ' + DB.natal2026 : !window.BFR?.sb ? 'sem conexão' : '';
   console.info('[natal]', motivo || 'enviando'); if (motivo) return;
   const alvo = (DB.pacientes || []).filter(p => p.status !== 'Inativo' && (p.notif || {}).datas !== false); if (!alvo.length) return;
-  DB.natal2026 = new Date().toISOString(); save(); if (window.BFR.salvarAgora && !(await window.BFR.salvarAgora())) { delete DB.natal2026; return; }
+  DB.natal2026 = new Date().toISOString(); save(); try { const okS = await window.BFR.salvarAgora?.(); console.info('[natal] salvo antes do envio:', okS); } catch (e) { console.warn('[natal] salvar', e); }
   let ok = 0, cel = 0; await Promise.all(alvo.map(async p => { const m = natalMsg(p); try { const {data, error} = await window.BFR.sb.functions.invoke('lembretes', {body: {acao: 'agora', paciente_id: p.id, itens: [{ti: m.ti, co: m.co, url: '#portal-hoje'}]}}); if (!error && !data?.erro) { ok++; if (data.aparelhos) cel++; } } catch (e) { console.warn('natal', e); } }));
-  DB.natal2026r = {em: DB.natal2026, pacientes: alvo.length, celulares: cel}; save();
+  DB.natal2026r = {em: DB.natal2026, pacientes: alvo.length, ok, celulares: cel}; save(); console.info('[natal] resultado', JSON.stringify(DB.natal2026r));
+  if (!ok) { delete DB.natal2026; save(); }
   window.BFR.toast?.(`Mensagem de Natal enviada: ${cel} paciente${cel === 1 ? '' : 's'} receberam no celular${alvo.length - cel > 0 ? ` (${alvo.length - cel} sem lembretes ativados no aparelho)` : ''}.`);
 } catch (e) { console.warn('[natal] erro', e); } }
 function agendaPush(p) {
