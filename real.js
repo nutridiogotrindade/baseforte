@@ -167,6 +167,7 @@
       toast(error || data?.erro ? 'Salvo no app, mas a notificação não foi enviada.' : data.aparelhos ? `Notificação enviada para o celular de ${nome}.` : `Salvo no app. ${nome} ainda não ativou os lembretes no celular.`);
     } catch (e) { console.warn(e); } }
   let toastT; function toast(t) { aviso(t); clearTimeout(toastT); toastT = setTimeout(() => aviso(null), 4500); }
+  BFR.toast = t => { aviso(t); clearTimeout(toastT); toastT = setTimeout(() => aviso(null), 9000); };
 
   /* ---------- lembretes no celular ---------- */
   const b64u = s => { const pad = '='.repeat((4 - s.length % 4) % 4), b = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };

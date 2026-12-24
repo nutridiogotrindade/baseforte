@@ -695,7 +695,7 @@ label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);bo
 <div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<meta name="bf-versao" content="1797875688"><script src="real.js?v=1797875688" defer></script>
+<meta name="bf-versao" content="1798132115"><script src="real.js?v=1798132115" defer></script>
 <script type="text/bf-app" id="bfapp">
 {
 /* ---------- dados de referência ---------- */
@@ -2203,7 +2203,7 @@ function reduzImg(file, max) { return new Promise((ok, no) => { const r = new Fi
 
 /* ---------- agenda de lembretes no celular (calculada no app, enviada pelo servidor) ---------- */
 // Cada lembrete pode levar uma condição (c). O servidor confere na hora de enviar e não manda o que já foi feito.
-const NOTIF_CAT = [['peneiras', 'Novas peneiras da categoria (na hora em que forem publicadas)'], ['motiv', 'Mensagem de motivação (06:00)'], ['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários pendentes (10:00 e 19:00, com o nome)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água ao longo do dia (10h, 13h, 16h e 18h30) e hidratação antes do treino e do jogo'], ['urina', 'Cor do xixi (11:00)'], ['semana', 'Plano da semana (segunda, 08:00)']];
+const NOTIF_CAT = [['datas', 'Aniversário e datas comemorativas (Natal, Ano Novo, Páscoa)'], ['peneiras', 'Novas peneiras da categoria (na hora em que forem publicadas)'], ['motiv', 'Mensagem de motivação (06:00)'], ['bem', 'Bem-estar ao acordar (07:30)'], ['metas', 'Metas com lembrete (no horário de cada meta)'], ['forms', 'Questionários pendentes (10:00 e 19:00, com o nome)'], ['treino', 'Antes e depois do treino'], ['agua', 'Água ao longo do dia (10h, 13h, 16h e 18h30) e hidratação antes do treino e do jogo'], ['urina', 'Cor do xixi (11:00)'], ['semana', 'Plano da semana (segunda, 08:00)']];
 const AGUA_HORAS = ['10:00', '13:00', '16:00', '18:30'];
 function hhmmDesl(h, dm) { const [a, b] = String(h).split(':').map(Number), t = a * 60 + (b || 0) + dm, tt = Math.max(0, Math.min(1439, t)); return `${String(Math.floor(tt / 60)).padStart(2, '0')}:${String(tt % 60).padStart(2, '0')}`; }
 const URINA_MSG = [
@@ -2275,6 +2275,27 @@ function motivacao(p, d) {
   return {ti: tit, co: L[idx % L.length]};
 }
 
+/* ---------- aniversário e datas comemorativas (lembretes no celular) ---------- */
+function pascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return `${y}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`; }
+function datasMsg(p, d) { const nome = (p.nome || '').trim().split(/\s+/)[0] || '', md = d.slice(5), y = +d.slice(0, 4), at = p.atleta, out = [];
+  if (p.nasc && p.nasc.slice(5, 10) === md) { const anos = y - +p.nasc.slice(0, 4);
+    out.push({k: 'aniv', ti: `Feliz aniversário, ${nome}! 🎂`, co: at ? `Hoje é dia de comemorar ${anos} anos. Que venha um ano de muita saúde, treino bem feito e gol. Aproveite o bolo sem culpa! Um abraço, Diogo.` : `Hoje é dia de comemorar ${anos} anos. Que venha um ano de muita saúde e conquistas. Aproveite o bolo sem culpa! Um abraço, Diogo.`}); }
+  if (md === '12-25' && d !== '2026-12-25') out.push(natalMsg(p));
+  if (md === '01-01') out.push({k: 'anonovo', ti: `Feliz Ano Novo, ${nome}! 🎆`, co: at ? 'Que este ano venha com evolução em campo e fora dele. Seguimos juntos, um passo de cada vez. Um abraço, Diogo.' : 'Que este ano venha com muita saúde e evolução. Seguimos juntos, um passo de cada vez. Um abraço, Diogo.'});
+  if (d === pascoa(y)) out.push({k: 'pascoa', ti: `Feliz Páscoa, ${nome}! 🐣`, co: 'Pode aproveitar o chocolate com a família. Depois é só voltar à rotina normal do plano. Um abraço, Diogo.'});
+  if (md === '10-12' && p.nasc && y - +p.nasc.slice(0, 4) <= 12) out.push({k: 'criancas', ti: `Feliz Dia das Crianças, ${nome}! ⚽`, co: 'Hoje é dia de brincar, jogar bola e se divertir muito. Um abraço, Diogo.'});
+  return out; }
+function natalMsg(p) { const nome = (p.nome || '').trim().split(/\s+/)[0] || ''; return {k: 'natal', ti: `Feliz Natal, ${nome}! 🎄`, co: `Obrigado por confiar no BASE FORTE este ano. Aproveite a ceia com a família, sem culpa${p.atleta ? ', e depois é vida normal de atleta' : ''}. Um abraço, Diogo.`}; }
+function datasPush(p, d, at) { datasMsg(p, d).forEach(x => at('09:00', x.ti, x.co, '#portal-hoje', x.k)); }
+/* mensagem de Natal de 2026: enviada uma vez, quando o nutricionista abre o sistema em 24 ou 25/12 */
+async function natalHoje() { try {
+  if (!SES || SES.role !== 'nutri' || !['2026-12-24', '2026-12-25'].includes(dAdd(0)) || DB.natal2026 || !window.BFR?.sb) return;
+  const alvo = (DB.pacientes || []).filter(p => p.status !== 'Inativo' && (p.notif || {}).datas !== false); if (!alvo.length) return;
+  DB.natal2026 = new Date().toISOString(); save(); if (window.BFR.salvarAgora && !(await window.BFR.salvarAgora())) { delete DB.natal2026; return; }
+  let ok = 0, cel = 0; await Promise.all(alvo.map(async p => { const m = natalMsg(p); try { const {data, error} = await window.BFR.sb.functions.invoke('lembretes', {body: {acao: 'agora', paciente_id: p.id, itens: [{ti: m.ti, co: m.co, url: '#portal-hoje'}]}}); if (!error && !data?.erro) { ok++; if (data.aparelhos) cel++; } } catch (e) { console.warn('natal', e); } }));
+  DB.natal2026r = {em: DB.natal2026, pacientes: alvo.length, celulares: cel}; save();
+  window.BFR.toast?.(`Mensagem de Natal enviada: ${cel} paciente${cel === 1 ? '' : 's'} receberam no celular${alvo.length - cel > 0 ? ` (${alvo.length - cel} sem lembretes ativados no aparelho)` : ''}.`);
+} catch (e) { console.warn('natal', e); } }
 function agendaPush(p) {
   if (!p || !contrato(p).ok || p.status === 'Inativo') return [];
   const N = {urina: true, motiv: true, bem: true, metas: true, forms: true, treino: true, agua: true, semana: true, ...(p.notif || {})}, out = [], hoje = dAdd(0), agora = Date.now();
@@ -2303,6 +2324,7 @@ function agendaPush(p) {
         at(x.h2, 'Como está a cor do xixi?', `Olhe e marque no app. Se estiver escuro (4 ou mais), beba mais ${x.extra} ml agora. Leve ${gar} L para o ${x.nome}.`, '#portal-hoje', 'hid2-' + j, {tipo: 'hid2', d, ml: x.extra, gar, nome: x.nome}); });
       if (atividades(p, addD(d, 1)).some(a => a.k === 'jogo')) at('20:00', 'Amanhã tem jogo', 'Chegue hidratado: beba água até a hora de dormir e confira se o xixi está claro. Amanhã o app avisa quanto beber antes do jogo.', '#portal-hoje', 'vesp');
     }
+    if (N.datas !== false) datasPush(p, d, at);
     if (N.urina) at('11:00', 'Olhe a cor do xixi', URINA_MSG[Math.round(Date.parse(d + 'T12:00:00Z') / 864e5) % URINA_MSG.length], '#portal-hoje', 'urina', {tipo: 'urina', d});
     if (N.semana && new Date(d + 'T12:00').getDay() === 1 && p.acao?.[d]?.lib) at('08:00', 'Seu plano da semana chegou', 'Veja o que fazer em cada dia.', '#portal-acao', 'acao');
   }
@@ -4985,6 +5007,7 @@ function bindViewbar() {
 }
 let LASTH = null;
 function render() {
+  if (!window.__natal) { window.__natal = 1; setTimeout(natalHoje, 5000); }
   try { mesclarProprios(); } catch (e) {}
   try { if (SES && SES.role === 'nutri') { syncConsultas(); preconAuto(); } } catch (e) { console.warn('consultas', e); }
   try { (DB.pacientes || []).forEach(p => { if (p.status !== 'Inativo' && aguaAuto(p)) { p.aguaModo = 'auto'; const ml = aguaMeta(p).ml; if (p.agua !== ml) p.agua = ml; } }); } catch (e) { console.warn('agua', e); }
